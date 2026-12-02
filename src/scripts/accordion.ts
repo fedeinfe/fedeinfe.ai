@@ -57,7 +57,7 @@ for (const group of document.querySelectorAll<HTMLDetailsElement>("details.group
     event.preventDefault();
     const expanding = group.dataset.expanded !== "true";
     if (expanding) {
-      const siblings = group.closest("ul")!.querySelectorAll<HTMLDetailsElement>(":scope > li > details.group");
+      const siblings = group.closest("ul")?.querySelectorAll<HTMLDetailsElement>(":scope > li > details.group") ?? [];
       for (const sibling of siblings) {
         if (sibling !== group) setExpanded(sibling, false);
       }

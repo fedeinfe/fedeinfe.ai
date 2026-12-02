@@ -1,0 +1,22 @@
+---
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+
+interface Props {
+  title: string;
+  animationDelay: string;
+}
+
+const { title, animationDelay } = Astro.props;
+---
+
+<details class="glass group overflow-hidden rounded-[1.75rem]" style={{ animationDelay }}>
+  <summary class="row">
+    <h2 class="flex flex-1 items-center justify-between gap-3 text-[1.0625rem] font-semibold">
+      {title}
+      <ChevronRight class="chevron flex-none text-accent-ink" size={18} stroke-width={2.25} aria-hidden="true" />
+    </h2>
+  </summary>
+  <div class="children">
+    <slot />
+  </div>
+</details>

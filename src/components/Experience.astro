@@ -1,12 +1,21 @@
 ---
 import ArrowUpRight from "@lucide/astro/icons/arrow-up-right";
+import Download from "@lucide/astro/icons/download";
 import { experience } from "../links";
 import Icon from "./Icon.astro";
 ---
 
-<section aria-labelledby="experience-title" class="flex flex-col gap-2">
-  <h2 id="experience-title" class="section-title">Experience</h2>
-  <ol class="glass tree overflow-hidden rounded-[1.75rem] [animation-delay:160ms]" role="list">
+<div class="flex flex-col gap-3 border-t border-(--hairline) pt-3">
+  <a
+    class="row mx-4 min-h-12 rounded-xl border border-(--hairline) font-semibold text-accent-ink"
+    href="/federico-infelici-cv.pdf"
+    download="Federico Infelici CV.pdf"
+    lang="it"
+  >
+    <Download class="flex-none" size={18} stroke-width={2.25} aria-hidden="true" />
+    Scarica il CV
+  </a>
+  <ol class="tree border-t border-(--hairline)" role="list">
     {
       experience.map((job) => {
         const body = (
@@ -37,4 +46,4 @@ import Icon from "./Icon.astro";
       })
     }
   </ol>
-</section>
+</div>
