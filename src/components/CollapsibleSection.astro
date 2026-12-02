@@ -9,7 +9,7 @@ interface Props {
 const { title, animationDelay } = Astro.props;
 ---
 
-<details class="glass group overflow-hidden rounded-[1.75rem]" style={{ animationDelay }}>
+<details class="glass group overflow-hidden rounded-[1.75rem]" style={{ animationDelay }} open>
   <summary class="row">
     <h2 class="flex flex-1 items-center justify-between gap-3 text-[1.0625rem] font-semibold">
       {title}
