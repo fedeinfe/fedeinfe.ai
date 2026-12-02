@@ -34,7 +34,7 @@ export const profile = {
   bio: "I'm Federico Infelici, a software developer since 2014, now a product engineer and consultant specializing in mobile apps and AI-driven development.",
   socials: [
     { label: "LinkedIn", href: "https://www.linkedin.com/in/fedeinfe/", icon: "linkedin" },
-    { label: "Instagram", href: "https://www.instagram.com/fede.dmg/", icon: "instagram" },
+    { label: "Instagram", href: "https://www.instagram.com/fedeinfe.ai/", icon: "instagram" },
     { label: "GitHub", href: "https://github.com/fedeinfe", icon: "github" },
     { label: "Email", href: "mailto:info@fedeinfe.ai", icon: "mail" },
   ] satisfies Social[],
