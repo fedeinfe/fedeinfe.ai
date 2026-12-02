@@ -195,7 +195,7 @@ export const experience: Experience[] = [
     company: "Hetalab",
     period: "2022–23",
     summary: "Backends and APIs for custom B2B software, including a 3D store-layout platform used by Guess.",
-    icon: "work",
+    icon: appIcon("hetalab"),
   },
   {
     role: "Co-founder & Mobile Developer",
@@ -211,5 +211,12 @@ export const experience: Experience[] = [
     summary: "The whole mobile front end of a remote field-assistance platform, with chat and augmented-reality video calls.",
     icon: appIcon("livemote"),
     href: "https://www.livemote.com/enterprise/it/",
+  },
+  {
+    role: "Mobile Application Developer",
+    company: "Esimple",
+    period: "Sep 2018 – Apr 2019",
+    summary: "Developed augmented reality mobile apps with Unity 3D and C# during an apprenticeship in Arezzo, Italy.",
+    icon: "work",
   },
 ];
