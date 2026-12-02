@@ -217,6 +217,6 @@ export const experience: Experience[] = [
     company: "Esimple",
     period: "Sep 2018 – Apr 2019",
     summary: "Developed augmented reality mobile apps with Unity 3D and C# during an apprenticeship in Arezzo, Italy.",
-    icon: "work",
+    icon: appIcon("esimple"),
   },
 ];
