@@ -98,7 +98,7 @@
     position: absolute;
     border-radius: 50%;
     will-change: transform;
-    animation: drift 28s ease-in-out infinite alternate;
+    animation: drift 12s ease-in-out infinite;
   }
 
   .aurora i:nth-child(1) {
@@ -117,7 +117,8 @@
     width: 56vmax;
     height: 56vmax;
     background: radial-gradient(closest-side, var(--blob-2) 78%, transparent);
-    animation-duration: 34s;
+    animation-duration: 15s;
+    animation-delay: -4s;
     --dx: -20vmax;
     --dy: 18vmax;
   }
@@ -128,7 +129,8 @@
     width: 66vmax;
     height: 66vmax;
     background: radial-gradient(closest-side, var(--blob-3) 78%, transparent);
-    animation-duration: 24s;
+    animation-duration: 11s;
+    animation-delay: -6s;
     --dx: 18vmax;
     --dy: -20vmax;
   }
@@ -139,7 +141,8 @@
     width: 44vmax;
     height: 44vmax;
     background: radial-gradient(closest-side, var(--blob-4) 78%, transparent);
-    animation-duration: 31s;
+    animation-duration: 14s;
+    animation-delay: -9s;
     --dx: -16vmax;
     --dy: -14vmax;
   }
@@ -323,8 +326,16 @@
 }
 
 @keyframes drift {
-  to {
-    transform: translate3d(var(--dx), var(--dy), 0) scale(1.15);
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  33% {
+    transform: translate3d(var(--dx), calc(var(--dy) * 0.35), 0) scale(1.1);
+  }
+
+  67% {
+    transform: translate3d(calc(var(--dx) * 0.4), var(--dy), 0) scale(1.15);
   }
 }
 
