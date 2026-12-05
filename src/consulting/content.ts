@@ -33,7 +33,7 @@ export const faqs = [
   },
   {
     question: "Come avviene la call?",
-    answer: "Al telefono o in videochiamata, scegli tu. Ricevi un invito via email con giorno e ora.",
+    answer: "Al telefono o in videochiamata, scegli tu. Ricevi subito un’email di conferma con giorno, ora e l’invito per il calendario.",
   },
   {
     question: "Cosa succede dopo?",
@@ -41,7 +41,7 @@ export const faqs = [
   },
   {
     question: "Posso spostare o annullare?",
-    answer: "Sì. Rispondi all’invito che ricevi oppure scrivi a info@fedeinfe.ai.",
+    answer: "Sì. Rispondi all’email di conferma oppure scrivi a info@fedeinfe.ai.",
   },
   {
     question: "Che fine fanno i dati che scrivo?",

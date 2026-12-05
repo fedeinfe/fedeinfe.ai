@@ -100,3 +100,59 @@ test("public holidays are closed, Easter Monday included", async () => {
   const open = iso(freeSlots({ ...rules, minNoticeHours: 0, closed: italianHoliday }, [], now)).map((slot) => slot.slice(0, 10));
   assert.deepEqual([...new Set(open)], ["2026-12-07", "2026-12-09"]);
 });
+
+// ---- Emails
+
+const { confirmation, notice, invitation, googleLink } = await import("../src/consulting/mail.ts");
+const booked = {
+  start: Date.parse("2026-12-07T08:00:00Z"),
+  end: Date.parse("2026-12-07T08:30:00Z"),
+  name: "Anna <b>Rossi</b>",
+  email: "anna@example.com",
+  phone: "+39 333 123 4567",
+  company: "Studio & Partner, Roma",
+  team: "2–10",
+  topics: ["Preventivi e offerte", "Report e numeri"],
+  note: "Ricopiamo i preventivi\na mano <script>",
+  channel: "phone",
+  uid: "abc123@google.com",
+};
+
+test("the confirmation says when, how and what the visitor wrote, with what they typed escaped", () => {
+  const message = confirmation(booked);
+  assert.equal(message.to, "anna@example.com");
+  assert.equal(message.replyTo, "info@fedeinfe.ai");
+  assert.equal(message.subject, "Call confermata: lunedì 7 dicembre alle 9:00");
+  assert.match(message.html, /Lunedì 7 dicembre 2026, 9:00–9:30/);
+  assert.match(message.html, /Ti chiamo io al \+39 333 123 4567/);
+  assert.match(message.html, /Studio &#38; Partner, Roma/);
+  assert.match(message.html, /Ricopiamo i preventivi<br>a mano &#60;script&#62;/);
+  assert.doesNotMatch(message.html, /<script>|<b>Rossi/);
+  assert.match(message.text, /Cosa vorresti automatizzare: Preventivi e offerte, Report e numeri/);
+  assert.equal(message.attachments[0].filename, "invito.ics");
+});
+
+test("a video call's confirmation leads with the Meet link", () => {
+  const message = confirmation({ ...booked, channel: "video", phone: "", videoUrl: "https://meet.google.com/abc-defg-hij" });
+  assert.match(message.html, /href="https:\/\/meet.google.com\/abc-defg-hij"[^>]*>Entra nella call/);
+  assert.doesNotMatch(message.html, /Ti chiamo io/);
+});
+
+test("the notice to Federico answers to the visitor", () => {
+  const message = notice({ ...booked, link: "https://www.google.com/calendar/event?eid=x" }, "me@example.com");
+  assert.equal(message.to, "me@example.com");
+  assert.equal(message.replyTo, "anna@example.com");
+  assert.equal(message.subject, "Nuova call: Studio & Partner, Roma · lun 7 dic, 9:00");
+  assert.match(message.html, /href="tel:\+393331234567"/);
+  assert.match(message.html, /Apri nel calendario/);
+});
+
+test("the calendar file is valid: escaped text, folded lines, times in UTC", () => {
+  const text = invitation(booked);
+  const lines = text.split("\r\n");
+  assert.ok(lines.every((line) => Buffer.byteLength(line) <= 75));
+  assert.ok(lines.includes("DTSTART:20261207T080000Z"));
+  assert.ok(lines.includes("UID:abc123@google.com"));
+  assert.match(text.replace(/\r\n /g, ""), /DESCRIPTION:Call conoscitiva di 30 minuti sull’automazione dei processi di Studio & Partner\\, Roma\.\\nTi chiamo io/);
+  assert.match(googleLink(booked), /dates=20261207T080000Z%2F20261207T083000Z/);
+});

@@ -20,8 +20,23 @@ export interface Booking {
 export interface Calendar {
   /** What is already taken between two instants, across every calendar that counts. */
   busy(from: number, to: number): Promise<Interval[]>;
-  /** Writes the call and invites the visitor. Returns the video link when the call is a video call. */
-  book(booking: Booking): Promise<{ videoUrl?: string }>;
+  /**
+   * Writes the call with the visitor as guest. With invite, Google emails them its own invitation;
+   * without, the site sends its confirmation instead.
+   */
+  book(booking: Booking, invite: boolean): Promise<Event>;
+  /** Removes a call without telling anyone: used when the confirmation could not be sent. */
+  cancel(id: string): Promise<void>;
+}
+
+export interface Event {
+  id: string;
+  /** The iCalendar UID, shared with the file attached to the confirmation. */
+  uid: string;
+  /** The Google Meet link, for video calls. */
+  videoUrl?: string;
+  /** The event in Google Calendar. */
+  link?: string;
 }
 
 const API = "https://www.googleapis.com/calendar/v3";
@@ -72,7 +87,7 @@ function google(clientId: string, clientSecret: string, refreshToken: string): C
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error("Google Calendar " + response.status + " on " + path.split("?")[0]);
-    return (await response.json()) as T;
+    return (response.status === 204 ? undefined : await response.json()) as T;
   }
 
   /** The calendars that make a time busy: every calendar the account can write to. */
@@ -98,10 +113,10 @@ function google(clientId: string, clientSecret: string, refreshToken: string): C
       );
     },
 
-    async book(booking) {
+    async book(booking, invite) {
       const video = booking.channel === "video";
-      const event = await call<{ hangoutLink?: string }>(
-        "/calendars/" + encodeURIComponent(target) + "/events?sendUpdates=all&conferenceDataVersion=1",
+      const event = await call<{ id: string; iCalUID: string; htmlLink?: string; hangoutLink?: string }>(
+        "/calendars/" + encodeURIComponent(target) + "/events?sendUpdates=" + (invite ? "all" : "none") + "&conferenceDataVersion=1",
         {
           method: "POST",
           body: JSON.stringify({
@@ -120,7 +135,11 @@ function google(clientId: string, clientSecret: string, refreshToken: string): C
           }),
         },
       );
-      return { videoUrl: event.hangoutLink };
+      return { id: event.id, uid: event.iCalUID, videoUrl: event.hangoutLink, link: event.htmlLink };
+    },
+
+    async cancel(id) {
+      await call("/calendars/" + encodeURIComponent(target) + "/events/" + encodeURIComponent(id) + "?sendUpdates=none", { method: "DELETE" });
     },
   };
 }
@@ -134,11 +153,13 @@ function standIn(): Calendar {
       const evening = Math.floor(from / day) * day + 2 * day + 17 * 60 * 60_000;
       return [{ start: evening, end: evening + 45 * 60_000 }, ...taken];
     },
-    async book(booking) {
+    async book(booking, invite) {
+      const id = randomUUID();
       taken.push({ start: booking.start, end: booking.end });
-      console.log("[consulenza] prenotazione di prova\n" + summary(booking) + "\n" + new Date(booking.start).toISOString() + "\n" + description(booking));
-      return booking.channel === "video" ? { videoUrl: "https://meet.google.com/prova-locale" } : {};
+      console.log("[consulenza] prenotazione di prova" + (invite ? " (invito di Google)" : "") + "\n" + summary(booking) + "\n" + new Date(booking.start).toISOString() + "\n" + description(booking));
+      return { id, uid: id + "@fedeinfe.ai", videoUrl: booking.channel === "video" ? "https://meet.google.com/prova-locale" : undefined };
     },
+    async cancel() {},
   };
 }
 
@@ -162,6 +183,7 @@ export function calendar() {
     current = {
       busy: async (from, to) => (await Promise.all(sources.map((source) => source(from, to)))).flat(),
       book: main.book,
+      cancel: main.cancel,
     };
   } else if (import.meta.env.DEV || env.BOOKING_DEMO === "1") current = standIn();
   else current = null;

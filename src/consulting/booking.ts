@@ -1,6 +1,7 @@
 // What the two endpoints do: list the free times, and turn a filled form into a calendar event.
 import { calendar, type Booking } from "./calendar";
 import { channels, limits, rules, teams, topics } from "./config";
+import { confirmation, mailer, notice, type Booked } from "./mail";
 import { freeSlots, horizon } from "./slots";
 
 const MINUTE = 60_000;
@@ -98,12 +99,27 @@ export async function book(input: Record<string, unknown>, visitor: string) {
   const source = calendar();
   if (!source) throw new Refusal(503, "unavailable");
 
+  const mail = mailer();
   const result = queue.then(async () => {
     if (!(await slots(true)).includes(start)) throw new Refusal(409, "slot-taken");
     const booking: Booking = { ...details, start, end };
-    const { videoUrl } = await source.book(booking);
+    let event = await source.book(booking, !mail);
     cache = undefined;
-    return { start: new Date(start).toISOString(), end: new Date(end).toISOString(), channel: details.channel, videoUrl };
+    if (mail) {
+      try {
+        await mail.send(confirmation({ ...booking, ...event }), "confirmation-" + event.id);
+      } catch (cause) {
+        // The visitor must hear back: without our email, Google's invitation goes out instead.
+        console.error("[consulenza] conferma non inviata, uso l’invito di Google", cause);
+        await source.cancel(event.id);
+        event = await source.book(booking, true);
+      }
+      if (mail.notifyTo) {
+        const booked: Booked = { ...booking, ...event };
+        await mail.send(notice(booked, mail.notifyTo), "notice-" + event.id).catch((cause) => console.error("[consulenza] avviso non inviato", cause));
+      }
+    }
+    return { start: new Date(start).toISOString(), end: new Date(end).toISOString(), channel: details.channel, videoUrl: event.videoUrl };
   });
   queue = result.catch(() => {});
   return result;

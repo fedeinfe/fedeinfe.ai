@@ -19,7 +19,7 @@ pnpm test     # the rules that decide which call times are free
 
 ## Consulting call
 
-The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a sales page with a four-step form that ends in a calendar of free times. Booking writes the call into Google Calendar, and Google emails the invitation to the visitor.
+The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a sales page with a four-step form that ends in a calendar of free times. Booking writes the call into Google Calendar and sends two emails in the site's look ([`src/consulting/mail.ts`](src/consulting/mail.ts)): a confirmation to the visitor, with what they wrote and the call as an `invito.ics` file, and a notice to me that answers to them.
 
 - **Hours and answers**: [`src/consulting/config.ts`](src/consulting/config.ts) holds the weekly hours, call length, notice, how far ahead the calendar opens, the choices in the form and the limits against abuse. Italy's national holidays are closed.
 - **Words**: [`src/consulting/content.ts`](src/consulting/content.ts). The facts about me repeat [`src/links.ts`](src/links.ts): change them together.
@@ -36,8 +36,11 @@ The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a
 | `BOOKING_ICLOUD_USER`, `BOOKING_ICLOUD_PASSWORD` | optional: an Apple ID and an app-specific password, to read the iCloud calendars too |
 | `BOOKING_ICLOUD_CALENDARS` | optional: names of the iCloud calendars that count. Defaults to all of them |
 | `BOOKING_CALENDAR` | optional: the Google calendar the calls go into. Defaults to the account's main one |
+| `RESEND_API_KEY` | a [Resend](https://resend.com) key for the verified domain fedeinfe.ai. Without it Google sends its own invitation instead of the confirmation |
+| `BOOKING_NOTIFY_TO` | optional: where the notice of a new booking goes |
+| `BOOKING_MAIL_FROM` | optional: the sender. Defaults to `Federico Infelici <noreply@fedeinfe.ai>`; replies go to info@fedeinfe.ai |
 
-A time is offered only when it is free in every connected calendar. If one of them cannot be read, no time is offered and the page asks to write instead.
+A time is offered only when it is free in every connected calendar. If one of them cannot be read, no time is offered and the page asks to write instead. If the confirmation cannot be sent, the event is written again with Google's invitation, so the visitor always hears back.
 
 [`scripts/booking-calendar.mjs`](scripts/booking-calendar.mjs) gets the Google tokens: give it the OAuth client's JSON file, once per account (`--busy` for the read-only ones), and it keeps the variables in `~/.config/fedeinfe-site/booking.env`.
 
