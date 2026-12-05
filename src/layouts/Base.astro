@@ -4,15 +4,18 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description: string;
+  lang?: string;
+  /** A wider column, for pages that are more than a list of links. */
+  wide?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, lang = "en", wide = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL("/og.png", Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -35,7 +38,12 @@ const ogImage = new URL("/og.png", Astro.site);
   <body class="font-sans antialiased">
     <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <main
-      class="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]"
+      class:list={[
+        "mx-auto flex min-h-dvh w-full flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))]",
+        wide
+          ? "max-w-xl gap-12 pt-[max(1.25rem,env(safe-area-inset-top))] lg:max-w-[68rem] lg:gap-20 lg:px-8"
+          : "max-w-md gap-4 pt-[max(2.5rem,env(safe-area-inset-top))]",
+      ]}
     >
       <slot />
       <footer class="mt-auto pt-6 text-center text-xs leading-snug text-ink-soft">

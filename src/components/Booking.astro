@@ -1,0 +1,157 @@
+---
+// The booking form: four short steps, then the confirmation. src/scripts/booking.ts drives it.
+import ArrowLeft from "@lucide/astro/icons/arrow-left";
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import CalendarCheck from "@lucide/astro/icons/calendar-check";
+import Check from "@lucide/astro/icons/check";
+import ChevronLeft from "@lucide/astro/icons/chevron-left";
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import { channels, contactEmail, rules, teams, topics } from "../consulting/config";
+
+const steps = ["Cosa automatizzare", "La tua attività", "Giorno e ora", "I tuoi contatti"];
+---
+
+<section class="cs-book glass" id="prenota" aria-labelledby="prenota-titolo" data-book>
+  <header class="cs-book-head">
+    <h2 id="prenota-titolo">Prenota la tua call</h2>
+    <p data-book-label aria-live="polite">Passo 1 di {steps.length} · {steps[0]}</p>
+    <div class="cs-progress" aria-hidden="true"><i data-book-bar style={`--ratio:${1 / steps.length}`}></i></div>
+  </header>
+
+  <form class="cs-book-form" novalidate data-book-form data-steps={JSON.stringify(steps)}>
+    <fieldset class="cs-panel" data-panel="topics">
+      <legend tabindex="-1">Cosa vorresti automatizzare?</legend>
+      <p class="cs-hint">Scegli una o più voci.</p>
+      <div class="cs-chips">
+        {
+          topics.map((topic) => (
+            <label class="cs-chip">
+              <input type="checkbox" name="topics" value={topic.id} />
+              <span><Check size={15} stroke-width={3} aria-hidden="true" />{topic.label}</span>
+            </label>
+          ))
+        }
+      </div>
+      <p class="cs-error" data-error="topics" role="alert"></p>
+      <div class="cs-nav">
+        <button type="button" class="cs-button" data-next>Continua <ArrowRight size={18} stroke-width={2.4} aria-hidden="true" /></button>
+      </div>
+    </fieldset>
+
+    <fieldset class="cs-panel" data-panel="company" hidden>
+      <legend tabindex="-1">Parlami della tua attività</legend>
+      <label class="cs-field">
+        <span>Azienda o attività</span>
+        <input type="text" name="company" autocomplete="organization" maxlength="100" placeholder="Es. Studio Rossi" />
+        <small class="cs-error" data-error="company" role="alert"></small>
+      </label>
+      <div class="cs-field" role="group" aria-labelledby="team-label">
+        <span id="team-label">Quante persone siete?</span>
+        <div class="cs-chips cs-chips-row">
+          {
+            teams.map((team) => (
+              <label class="cs-chip">
+                <input type="radio" name="team" value={team.id} />
+                <span>{team.label}</span>
+              </label>
+            ))
+          }
+        </div>
+        <small class="cs-error" data-error="team" role="alert"></small>
+      </div>
+      <label class="cs-field">
+        <span>Il compito che vi porta via più tempo <i>facoltativo</i></span>
+        <textarea name="note" rows="3" maxlength="800" placeholder="Es. ogni preventivo lo ricopiamo a mano dal listino"></textarea>
+      </label>
+      <div class="cs-nav">
+        <button type="button" class="cs-back" data-back><ArrowLeft size={18} stroke-width={2.4} aria-hidden="true" />Indietro</button>
+        <button type="button" class="cs-button" data-next>Continua <ArrowRight size={18} stroke-width={2.4} aria-hidden="true" /></button>
+      </div>
+    </fieldset>
+
+    <fieldset class="cs-panel" data-panel="slot" hidden>
+      <legend tabindex="-1">Quando ci sentiamo?</legend>
+      <p class="cs-hint">La call dura {rules.durationMinutes} minuti. <span data-zone></span></p>
+      <input type="hidden" name="slot" />
+      <div class="cs-cal" data-cal aria-busy="true">
+        <div class="cs-cal-head">
+          <button type="button" class="cs-cal-move" data-month="-1" aria-label="Mese precedente" disabled><ChevronLeft size={20} stroke-width={2.4} aria-hidden="true" /></button>
+          <p data-month-label aria-live="polite">&nbsp;</p>
+          <button type="button" class="cs-cal-move" data-month="1" aria-label="Mese successivo" disabled><ChevronRight size={20} stroke-width={2.4} aria-hidden="true" /></button>
+        </div>
+        <div class="cs-cal-week" aria-hidden="true">
+          {["L", "M", "M", "G", "V", "S", "D"].map((day) => <span>{day}</span>)}
+        </div>
+        <div class="cs-cal-grid" data-days>
+          {Array.from({ length: 35 }, () => <span class="cs-day cs-day-ghost" />)}
+        </div>
+        <div class="cs-times" data-times></div>
+        <p class="cs-cal-note" data-cal-note hidden>
+          <span></span>
+          <a href={"mailto:" + contactEmail}>{contactEmail}</a>
+          <button type="button" class="cs-link" data-retry hidden>Riprova</button>
+        </p>
+      </div>
+      <p class="cs-error" data-error="slot" role="alert"></p>
+      <div class="cs-nav">
+        <button type="button" class="cs-back" data-back><ArrowLeft size={18} stroke-width={2.4} aria-hidden="true" />Indietro</button>
+        <button type="button" class="cs-button" data-next>Continua <ArrowRight size={18} stroke-width={2.4} aria-hidden="true" /></button>
+      </div>
+    </fieldset>
+
+    <fieldset class="cs-panel" data-panel="contact" hidden>
+      <legend tabindex="-1">Dove ti trovo?</legend>
+      <p class="cs-chosen"><CalendarCheck size={18} stroke-width={2.2} aria-hidden="true" /><span data-chosen></span><button type="button" class="cs-link" data-goto="slot">Cambia</button></p>
+      <label class="cs-field">
+        <span>Nome e cognome</span>
+        <input type="text" name="name" autocomplete="name" maxlength="80" />
+        <small class="cs-error" data-error="name" role="alert"></small>
+      </label>
+      <label class="cs-field">
+        <span>Email</span>
+        <input type="email" name="email" autocomplete="email" inputmode="email" maxlength="120" placeholder="nome@azienda.it" />
+        <small class="cs-error" data-error="email" role="alert"></small>
+      </label>
+      <div class="cs-field" role="group" aria-labelledby="channel-label">
+        <span id="channel-label">Come preferisci parlare?</span>
+        <div class="cs-chips cs-chips-row">
+          {
+            channels.map((channel, index) => (
+              <label class="cs-chip cs-chip-wide">
+                <input type="radio" name="channel" value={channel.id} checked={index === 0} />
+                <span><b>{channel.label}</b><small>{channel.detail}</small></span>
+              </label>
+            ))
+          }
+        </div>
+      </div>
+      <label class="cs-field">
+        <span>Telefono <i data-phone-optional hidden>facoltativo</i></span>
+        <input type="tel" name="phone" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="+39 333 123 4567" />
+        <small class="cs-error" data-error="phone" role="alert"></small>
+      </label>
+      <!-- People never see this field. Programs that fill every field do, and give themselves away. -->
+      <label class="cs-trap" aria-hidden="true">Sito web <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+      <p class="cs-error" data-error="form" role="alert"></p>
+      <div class="cs-nav">
+        <button type="button" class="cs-back" data-back><ArrowLeft size={18} stroke-width={2.4} aria-hidden="true" />Indietro</button>
+        <button type="submit" class="cs-button" data-submit>Conferma la call <Check size={18} stroke-width={2.6} aria-hidden="true" /></button>
+      </div>
+      <p class="cs-fine">Uso questi dati solo per preparare la call. <a href="#privacy">Come li tratto</a>.</p>
+    </fieldset>
+  </form>
+
+  <div class="cs-panel cs-done" data-panel="done" hidden>
+    <span class="cs-done-mark" aria-hidden="true"><Check size={30} stroke-width={3} /></span>
+    <h3 tabindex="-1">Ci sentiamo <span data-done-when></span></h3>
+    <p data-done-how></p>
+    <p class="cs-fine">Ti ho mandato l’invito a <b data-done-email></b>: accettalo per averlo in calendario. Se devi spostare la call rispondi all’invito o scrivi a <a href={"mailto:" + contactEmail}>{contactEmail}</a>.</p>
+    <a class="cs-back" href="/"><ArrowLeft size={18} stroke-width={2.4} aria-hidden="true" />Torna al sito</a>
+  </div>
+
+  <noscript><p class="cs-fine">Per prenotare serve JavaScript. In alternativa scrivi a <a href={"mailto:" + contactEmail}>{contactEmail}</a>.</p></noscript>
+</section>
+
+<script>
+  import "../scripts/booking";
+</script>

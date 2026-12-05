@@ -1,0 +1,32 @@
+---
+// The home's invitation to book a consulting call. The whole card is one link.
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import "../styles/consulting.css";
+---
+
+<a href="/consulenza/" lang="it" class="cs-card" data-consult-card>
+  <span class="cs-eyebrow"><i aria-hidden="true"></i>Per aziende e professionisti</span>
+  <h2>Hai un’azienda? <em>Fai fare all’AI il lavoro ripetitivo.</em></h2>
+  <p>In una call di 30 minuti mi racconti come lavorate e ti dico cosa si può automatizzare.</p>
+  <span class="cs-card-foot">
+    <span class="cs-button">Prenota la call <ArrowRight size={18} stroke-width={2.4} aria-hidden="true" /></span>
+    <span class="cs-card-next" data-consult-next hidden>Primo orario libero <b></b></span>
+  </span>
+</a>
+
+<script>
+  // Shows the first time that is really free. Without an answer the card stays as it is.
+  const next = document.querySelector<HTMLElement>("[data-consult-next]");
+  if (next) {
+    fetch("/api/consulenza/slots")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { slots?: string[] } | null) => {
+        const first = data?.slots?.[0];
+        if (!first) return;
+        const text = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        next.querySelector("b")!.textContent = text.format(new Date(first));
+        next.hidden = false;
+      })
+      .catch(() => {});
+  }
+</script>

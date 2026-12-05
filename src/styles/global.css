@@ -64,6 +64,11 @@
   }
 }
 
+/* Moving between the home and a page fades instead of flashing. */
+@view-transition {
+  navigation: auto;
+}
+
 @layer base {
   html {
     background: var(--page);

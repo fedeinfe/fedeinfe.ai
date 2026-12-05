@@ -1,5 +1,6 @@
 ---
 import CollapsibleSection from "../components/CollapsibleSection.astro";
+import ConsultingCard from "../components/ConsultingCard.astro";
 import Experience from "../components/Experience.astro";
 import Profile from "../components/Profile.astro";
 import Tree from "../components/Tree.astro";
@@ -9,6 +10,7 @@ import { links, profile } from "../links";
 
 <Base title={profile.name} description={profile.bio}>
   <Profile />
+  <ConsultingCard />
   <CollapsibleSection title="Projects" animationDelay="80ms">
     <nav aria-label="Projects" class="border-t border-(--hairline)">
       <Tree nodes={links} />
