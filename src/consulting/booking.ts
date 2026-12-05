@@ -44,6 +44,8 @@ export async function listSlots() {
   return {
     timeZone: rules.timeZone,
     durationMinutes: rules.durationMinutes,
+    /** The end of the bookable window: the page lets people browse up to this month. */
+    until: new Date(horizon(rules, Date.now())).toISOString(),
     slots: (await slots()).map((slot) => new Date(slot).toISOString()),
   };
 }

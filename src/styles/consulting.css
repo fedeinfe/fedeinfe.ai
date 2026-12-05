@@ -926,6 +926,11 @@ button.cs-day[aria-pressed="true"] {
   display: none;
 }
 
+.cs-times > p.cs-times-none {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
 .cs-time-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));

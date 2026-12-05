@@ -113,14 +113,15 @@ if (root && form) {
     loading = fetch("/api/consulenza/slots")
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status));
-        const data = (await response.json()) as { slots: string[]; durationMinutes: number };
+        const data = (await response.json()) as { slots: string[]; durationMinutes: number; until: string };
         duration = data.durationMinutes;
         byDay = new Map();
         for (const slot of data.slots) {
           const key = dayKey.format(new Date(slot));
           byDay.set(key, [...(byDay.get(key) ?? []), slot]);
         }
-        months = [...new Set([...byDay.keys()].map((key) => key.slice(0, 7)))];
+        // Every month from this one to the last bookable day, free days or not, so the arrows always lead somewhere.
+        months = monthsBetween(dayKey.format(new Date()).slice(0, 7), dayKey.format(new Date(Date.parse(data.until) - 1)).slice(0, 7));
         const kept = text("slot");
         // A time picked earlier can be gone by now.
         if (kept && !data.slots.includes(kept)) choose("");
@@ -135,6 +136,18 @@ if (root && form) {
       })
       .finally(() => cal.setAttribute("aria-busy", "false"));
     return loading;
+  }
+
+  function monthsBetween(first: string, last: string) {
+    const list: string[] = [];
+    let [year, number] = first.split("-").map(Number) as [number, number];
+    while (list.length < 24) {
+      const key = `${year}-${String(number).padStart(2, "0")}`;
+      list.push(key);
+      if (key >= last) break;
+      [year, number] = number === 12 ? [year + 1, 1] : [year, number + 1];
+    }
+    return list;
   }
 
   function draw() {
@@ -174,7 +187,12 @@ if (root && form) {
     const slots = byDay.get(day) ?? [];
     const chosen = text("slot");
     const heading = document.createElement("p");
-    heading.textContent = slots.length ? longDay.format(new Date(slots[0]!)).replace(/^./, (letter) => letter.toUpperCase()) : "";
+    heading.textContent = slots.length
+      ? longDay.format(new Date(slots[0]!)).replace(/^./, (letter) => letter.toUpperCase())
+      : byDay.size
+        ? "In questo mese non ho orari liberi."
+        : "";
+    heading.classList.toggle("cs-times-none", slots.length === 0);
     const list = document.createElement("div");
     list.className = "cs-time-list";
     list.append(
@@ -212,6 +230,9 @@ if (root && form) {
     if (!target) return;
     if (target.dataset.month) {
       month = months[months.indexOf(month) + Number(target.dataset.month)] ?? month;
+      // The new month opens on the day already chosen there, or on its first free day.
+      const chosen = text("slot") ? dayKey.format(new Date(text("slot"))) : "";
+      day = chosen.startsWith(month) ? chosen : ([...byDay.keys()].find((key) => key.startsWith(month)) ?? "");
       draw();
     } else if (target.dataset.day) {
       day = target.dataset.day;

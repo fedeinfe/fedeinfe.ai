@@ -7,7 +7,7 @@ export const rules: Rules = {
   stepMinutes: 30,
   bufferMinutes: 0,
   minNoticeHours: 18,
-  daysAhead: 28,
+  daysAhead: 56,
   closed: italianHoliday,
   week: {
     1: [["09:00", "18:00"]],
