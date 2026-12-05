@@ -1,6 +1,7 @@
 // The calendar the calls are booked in. Google Calendar in production; a stand-in for local work.
 import { randomUUID } from "node:crypto";
 import { rules, type Channel } from "./config";
+import { icloud } from "./icloud";
 import type { Interval } from "./slots";
 
 export interface Booking {
@@ -74,10 +75,8 @@ function google(clientId: string, clientSecret: string, refreshToken: string): C
     return (await response.json()) as T;
   }
 
-  /** The calendars that make a time busy: the listed ones, or every calendar the account can write to. */
+  /** The calendars that make a time busy: every calendar the account can write to. */
   async function busyCalendars() {
-    const listed = process.env.BOOKING_BUSY_CALENDARS;
-    if (listed) return listed.split(",").map((id) => id.trim()).filter(Boolean);
     if (calendars.expires > Date.now()) return calendars.ids;
     const data = await call<{ items?: { id: string }[] }>("/users/me/calendarList?minAccessRole=writer&maxResults=50");
     calendars = { ids: (data.items ?? []).map((item) => item.id), expires: Date.now() + 10 * 60_000 };
@@ -145,12 +144,26 @@ function standIn(): Calendar {
 
 let current: Calendar | null | undefined;
 
-/** The calendar in use, or null when none is connected and the page has to say so. */
+/**
+ * The calendar in use, or null when none is connected and the page has to say so.
+ * Calls are written to one Google account. Other Google accounts and iCloud are only read,
+ * so a time is free when it is free everywhere. If one of them cannot be read no time is offered:
+ * better a page that asks to write than a call on top of another commitment.
+ */
 export function calendar() {
   if (current !== undefined) return current;
-  const { BOOKING_GOOGLE_CLIENT_ID: id, BOOKING_GOOGLE_CLIENT_SECRET: secret, BOOKING_GOOGLE_REFRESH_TOKEN: refresh } = process.env;
-  if (id && secret && refresh) current = google(id, secret, refresh);
-  else if (import.meta.env.DEV || process.env.BOOKING_DEMO === "1") current = standIn();
+  const env = process.env;
+  const { BOOKING_GOOGLE_CLIENT_ID: id, BOOKING_GOOGLE_CLIENT_SECRET: secret, BOOKING_GOOGLE_REFRESH_TOKEN: refresh } = env;
+  if (id && secret && refresh) {
+    const main = google(id, secret, refresh);
+    const others = (env.BOOKING_GOOGLE_BUSY_TOKENS ?? "").split(",").map((token) => token.trim()).filter(Boolean);
+    const sources = [main.busy, ...others.map((token) => google(id, secret, token).busy)];
+    if (env.BOOKING_ICLOUD_USER && env.BOOKING_ICLOUD_PASSWORD) sources.push(icloud(env.BOOKING_ICLOUD_USER, env.BOOKING_ICLOUD_PASSWORD));
+    current = {
+      busy: async (from, to) => (await Promise.all(sources.map((source) => source(from, to)))).flat(),
+      book: main.book,
+    };
+  } else if (import.meta.env.DEV || env.BOOKING_DEMO === "1") current = standIn();
   else current = null;
   return current;
 }

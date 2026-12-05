@@ -23,18 +23,23 @@ The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a
 
 - **Hours and answers**: [`src/consulting/config.ts`](src/consulting/config.ts) holds the weekly hours, call length, notice, how far ahead the calendar opens, the choices in the form and the limits against abuse.
 - **Words**: [`src/consulting/content.ts`](src/consulting/content.ts). The facts about me repeat [`src/links.ts`](src/links.ts): change them together.
-- **Free times**: the weekly hours minus every busy stretch in the calendars the account can edit ([`src/consulting/slots.ts`](src/consulting/slots.ts)). Set `BOOKING_BUSY_CALENDARS` to a comma-separated list of calendar ids to count only those.
+- **Free times**: the weekly hours minus every busy stretch in the connected calendars ([`src/consulting/slots.ts`](src/consulting/slots.ts)). For Google these are the calendars each account can edit.
 - **Endpoints**: `GET /api/consulenza/slots` and `POST /api/consulenza/prenota`, the only two routes that run on the server. Everything else is prerendered.
 
-`pnpm dev` uses a stand-in calendar: one evening is taken and bookings are printed in the terminal. In production the calendar needs three variables, set on the app in Coolify:
+`pnpm dev` uses a stand-in calendar: one evening is taken and bookings are printed in the terminal. In production the calendar is set with variables on the app in Coolify:
 
 | Variable | Value |
 |---|---|
 | `BOOKING_GOOGLE_CLIENT_ID`, `BOOKING_GOOGLE_CLIENT_SECRET` | an OAuth client of a Google Cloud project with the Calendar API enabled |
-| `BOOKING_GOOGLE_REFRESH_TOKEN` | a refresh token of the account that owns the calendar, with the scopes `calendar.events`, `calendar.freebusy` and `calendar.calendarlist.readonly` |
-| `BOOKING_CALENDAR` | optional: the calendar the calls go into. Defaults to the account's main one |
+| `BOOKING_GOOGLE_REFRESH_TOKEN` | the Google account the calls are written to |
+| `BOOKING_GOOGLE_BUSY_TOKENS` | optional: other Google accounts, comma-separated, read only for their commitments |
+| `BOOKING_ICLOUD_USER`, `BOOKING_ICLOUD_PASSWORD` | optional: an Apple ID and an app-specific password, to read the iCloud calendars too |
+| `BOOKING_ICLOUD_CALENDARS` | optional: names of the iCloud calendars that count. Defaults to all of them |
+| `BOOKING_CALENDAR` | optional: the Google calendar the calls go into. Defaults to the account's main one |
 
-[`scripts/booking-calendar.mjs`](scripts/booking-calendar.mjs) gets the refresh token: give it the OAuth client's JSON file and it writes the three variables to `~/.config/fedeinfe-site/booking.env`.
+A time is offered only when it is free in every connected calendar. If one of them cannot be read, no time is offered and the page asks to write instead.
+
+[`scripts/booking-calendar.mjs`](scripts/booking-calendar.mjs) gets the Google tokens: give it the OAuth client's JSON file, once per account (`--busy` for the read-only ones), and it keeps the variables in `~/.config/fedeinfe-site/booking.env`.
 
 Without them the page says the calendar cannot be read and offers the email address instead. To try the production server locally: `pnpm build && BOOKING_DEMO=1 PORT=4321 node server.mjs`.
 

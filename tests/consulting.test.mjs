@@ -46,3 +46,47 @@ test("a call never runs past the end of a window", () => {
   const slots = iso(freeSlots({ ...rules, durationMinutes: 45 }, [], now)).filter((slot) => slot.startsWith("2027-01-12"));
   assert.deepEqual(slots, ["2027-01-12T17:00:00.000Z", "2027-01-12T17:30:00.000Z"]);
 });
+
+// ---- Calendar files, as iCloud sends them
+
+const { busyInFile } = await import("../src/consulting/icloud.ts");
+const file = (...events) => ["BEGIN:VCALENDAR", "VERSION:2.0", ...events.flat(), "END:VCALENDAR"].join("\r\n");
+const event = (...lines) => ["BEGIN:VEVENT", "DTSTAMP:20270101T000000Z", ...lines, "END:VEVENT"];
+const range = [Date.parse("2027-01-11T00:00:00Z"), Date.parse("2027-01-25T00:00:00Z")];
+const spans = (busy) => busy.map((span) => new Date(span.start).toISOString() + "/" + new Date(span.end).toISOString()).sort();
+
+test("a calendar file gives its events as instants, whatever zone they are written in", () => {
+  const text = file(
+    event("UID:a", "DTSTART;TZID=Europe/Rome:20270112T100000", "DTEND;TZID=Europe/Rome:20270112T110000"),
+    event("UID:b", "DTSTART:20270113T140000Z", "DTEND:20270113T150000Z"),
+    event("UID:c", "DTSTART;TZID=America/New_York:20270114T090000", "DTEND;TZID=America/New_York:20270114T093000"),
+  );
+  assert.deepEqual(spans(busyInFile(text, ...range)), [
+    "2027-01-12T09:00:00.000Z/2027-01-12T10:00:00.000Z",
+    "2027-01-13T14:00:00.000Z/2027-01-13T15:00:00.000Z",
+    "2027-01-14T14:00:00.000Z/2027-01-14T14:30:00.000Z",
+  ]);
+});
+
+test("free, cancelled and out-of-range events do not take time", () => {
+  const text = file(
+    event("UID:a", "DTSTART;VALUE=DATE:20270112", "DTEND;VALUE=DATE:20270113", "TRANSP:TRANSPARENT"),
+    event("UID:b", "DTSTART:20270113T140000Z", "DTEND:20270113T150000Z", "STATUS:CANCELLED"),
+    event("UID:c", "DTSTART:20270301T140000Z", "DTEND:20270301T150000Z"),
+    event("UID:d", "DTSTART;VALUE=DATE:20270115", "DTEND;VALUE=DATE:20270116"),
+  );
+  // Only the whole day without a "free" mark is left, from midnight to midnight in Rome.
+  assert.deepEqual(spans(busyInFile(text, ...range)), ["2027-01-14T23:00:00.000Z/2027-01-15T23:00:00.000Z"]);
+});
+
+test("a repeating event takes every occurrence, minus the skipped and with the moved ones", () => {
+  const text = file(
+    event("UID:w", "DTSTART;TZID=Europe/Rome:20261201T180000", "DTEND;TZID=Europe/Rome:20261201T190000", "RRULE:FREQ=WEEKLY;BYDAY=TU,TH", "EXDATE;TZID=Europe/Rome:20270114T180000"),
+    event("UID:w", "RECURRENCE-ID;TZID=Europe/Rome:20270119T180000", "DTSTART;TZID=Europe/Rome:20270119T160000", "DTEND;TZID=Europe/Rome:20270119T163000"),
+  );
+  assert.deepEqual(spans(busyInFile(text, ...range)), [
+    "2027-01-12T17:00:00.000Z/2027-01-12T18:00:00.000Z",
+    "2027-01-19T15:00:00.000Z/2027-01-19T15:30:00.000Z",
+    "2027-01-21T17:00:00.000Z/2027-01-21T18:00:00.000Z",
+  ]);
+});
