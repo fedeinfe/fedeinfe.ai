@@ -34,6 +34,8 @@ The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a
 | `BOOKING_GOOGLE_REFRESH_TOKEN` | a refresh token of the account that owns the calendar, with the scopes `calendar.events`, `calendar.freebusy` and `calendar.calendarlist.readonly` |
 | `BOOKING_CALENDAR` | optional: the calendar the calls go into. Defaults to the account's main one |
 
+[`scripts/booking-calendar.mjs`](scripts/booking-calendar.mjs) gets the refresh token: give it the OAuth client's JSON file and it writes the three variables to `~/.config/fedeinfe-site/booking.env`.
+
 Without them the page says the calendar cannot be read and offers the email address instead. To try the production server locally: `pnpm build && BOOKING_DEMO=1 PORT=4321 node server.mjs`.
 
 ## Deploy
