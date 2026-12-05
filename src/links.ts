@@ -31,7 +31,7 @@ export interface Social {
 
 export const profile = {
   name: "Federico Infelici",
-  bio: "I'm Federico Infelici, a software developer since 2014, now a product engineer and consultant specializing in mobile apps and AI-driven development.",
+  bio: "I'm Federico Infelici, a software developer since 2014. Today I'm all in on AI: I help companies automate their processes and I build products with AI agents.",
   socials: [
     { label: "LinkedIn", href: "https://www.linkedin.com/in/fedeinfe/", icon: "linkedin" },
     { label: "Instagram", href: "https://www.instagram.com/fedeinfe.ai/", icon: "instagram" },
