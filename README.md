@@ -21,7 +21,7 @@ pnpm test     # the rules that decide which call times are free
 
 The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a sales page with a four-step form that ends in a calendar of free times. Booking writes the call into Google Calendar, and Google emails the invitation to the visitor.
 
-- **Hours and answers**: [`src/consulting/config.ts`](src/consulting/config.ts) holds the weekly hours, call length, notice, how far ahead the calendar opens, the choices in the form and the limits against abuse.
+- **Hours and answers**: [`src/consulting/config.ts`](src/consulting/config.ts) holds the weekly hours, call length, notice, how far ahead the calendar opens, the choices in the form and the limits against abuse. Italy's national holidays are closed.
 - **Words**: [`src/consulting/content.ts`](src/consulting/content.ts). The facts about me repeat [`src/links.ts`](src/links.ts): change them together.
 - **Free times**: the weekly hours minus every busy stretch in the connected calendars ([`src/consulting/slots.ts`](src/consulting/slots.ts)). For Google these are the calendars each account can edit.
 - **Endpoints**: `GET /api/consulenza/slots` and `POST /api/consulenza/prenota`, the only two routes that run on the server. Everything else is prerendered.

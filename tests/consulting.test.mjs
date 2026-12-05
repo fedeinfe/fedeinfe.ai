@@ -90,3 +90,13 @@ test("a repeating event takes every occurrence, minus the skipped and with the m
     "2027-01-21T17:00:00.000Z/2027-01-21T18:00:00.000Z",
   ]);
 });
+
+test("public holidays are closed, Easter Monday included", async () => {
+  const { italianHoliday } = await import("../src/consulting/slots.ts");
+  for (const date of ["2026-12-08", "2027-01-01", "2027-03-29", "2026-04-06", "2027-10-04"]) assert.equal(italianHoliday(date), true, date);
+  for (const date of ["2026-12-09", "2027-03-28", "2027-03-30"]) assert.equal(italianHoliday(date), false, date);
+  // Tuesday 8 December 2026 is a holiday: nothing that day, Wednesday is open.
+  const now = Date.parse("2026-12-07T07:00:00Z");
+  const open = iso(freeSlots({ ...rules, minNoticeHours: 0, closed: italianHoliday }, [], now)).map((slot) => slot.slice(0, 10));
+  assert.deepEqual([...new Set(open)], ["2026-12-07", "2026-12-09"]);
+});

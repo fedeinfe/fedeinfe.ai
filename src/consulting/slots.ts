@@ -21,6 +21,25 @@ export interface Rules {
   daysAhead: number;
   /** Hours per weekday, 0 = Sunday. Each entry is a window as ["HH:MM", "HH:MM"]. */
   week: Record<number, [string, string][]>;
+  /** Days with no calls whatever the weekday, such as public holidays. Takes a date as YYYY-MM-DD. */
+  closed?: (date: string) => boolean;
+}
+
+/** Italy's national holidays: the fixed dates and Easter Monday. */
+export function italianHoliday(date: string) {
+  const fixed = ["01-01", "01-06", "04-25", "05-01", "06-02", "08-15", "10-04", "11-01", "12-08", "12-25", "12-26"];
+  if (fixed.includes(date.slice(5))) return true;
+  // Easter Sunday by the Gregorian computus, then the day after.
+  const year = Number(date.slice(0, 4));
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return date === addDays(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`, 1);
 }
 
 const MINUTE = 60_000;
@@ -72,6 +91,7 @@ export function freeSlots(rules: Rules, busy: Interval[], now: number) {
 
   for (let index = 0; index < rules.daysAhead; index++) {
     const date = addDays(today, index);
+    if (rules.closed?.(date)) continue;
     const weekday = new Date(date + "T00:00:00Z").getUTCDay();
     for (const [from, to] of rules.week[weekday] ?? []) {
       const end = wallTime(date, to, rules.timeZone);

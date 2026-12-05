@@ -1,5 +1,5 @@
 // Everything about the consulting call that changes without touching code: hours, answers and limits.
-import type { Rules } from "./slots";
+import { italianHoliday, type Rules } from "./slots.ts";
 
 export const rules: Rules = {
   timeZone: "Europe/Rome",
@@ -8,6 +8,7 @@ export const rules: Rules = {
   bufferMinutes: 0,
   minNoticeHours: 18,
   daysAhead: 28,
+  closed: italianHoliday,
   week: {
     1: [["09:00", "18:00"]],
     2: [["09:00", "18:00"]],
