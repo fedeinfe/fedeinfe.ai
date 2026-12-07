@@ -124,7 +124,7 @@ test("the confirmation says when, how and what the visitor wrote, with what they
   assert.equal(message.replyTo, "info@fedeinfe.ai");
   assert.equal(message.subject, "Call confermata: lunedì 7 dicembre alle 9:00");
   assert.match(message.html, /Lunedì 7 dicembre 2026, 9:00–9:30/);
-  assert.match(message.html, /Ti chiamo io al \+39 333 123 4567/);
+  assert.match(message.html, /Ti chiamo io al \+39 333 123 4567<br><span[^>]*>dal \+39 392 591 0822/);
   assert.match(message.html, /Studio &#38; Partner, Roma/);
   assert.match(message.html, /Ricopiamo i preventivi<br>a mano &#60;script&#62;/);
   assert.doesNotMatch(message.html, /<script>|<b>Rossi/);

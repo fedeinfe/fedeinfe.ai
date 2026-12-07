@@ -2,7 +2,7 @@
 // They leave through Resend from a fedeinfe.ai address; without RESEND_API_KEY Google's own invitation goes out instead.
 import { Buffer } from "node:buffer";
 import type { Booking } from "./calendar.ts";
-import { contactEmail, rules } from "./config.ts";
+import { callerPhone, contactEmail, rules } from "./config.ts";
 
 /** A booking once it is in the calendar. */
 export interface Booked extends Booking {
@@ -86,13 +86,13 @@ function fold(line: string) {
 }
 
 function where(booked: Booked) {
-  return booked.channel === "video" ? (booked.videoUrl ?? "Google Meet") : `Telefonata: ti chiamo al ${booked.phone}`;
+  return booked.channel === "video" ? (booked.videoUrl ?? "Google Meet") : `Telefonata: ti chiamo al ${booked.phone} dal ${callerPhone}`;
 }
 
 function eventDetails(booked: Booked) {
   return [
     `Call conoscitiva di ${rules.durationMinutes} minuti sull’automazione dei processi di ${booked.company}.`,
-    booked.channel === "video" ? `Google Meet: ${booked.videoUrl ?? "il link arriva nell’invito"}` : `Ti chiamo io al ${booked.phone}.`,
+    booked.channel === "video" ? `Google Meet: ${booked.videoUrl ?? "il link arriva nell’invito"}` : `Ti chiamo io al ${booked.phone} dal ${callerPhone}.`,
     `Per spostarla scrivi a ${contactEmail}.`,
   ].join("\n");
 }
@@ -238,7 +238,7 @@ export function confirmation(booked: Booked): Message {
   const video = booked.channel === "video";
   const how = video
     ? `Videochiamata su Google Meet<br><a href="${escape(booked.videoUrl ?? "")}" style="color:${color.saffron};text-decoration:underline;">${escape((booked.videoUrl ?? "").replace(/^https:\/\//, ""))}</a>`
-    : `Ti chiamo io al ${escape(booked.phone)}`;
+    : `Ti chiamo io al ${escape(booked.phone)}<br><span style="color:${color.soft};">dal ${escape(callerPhone)}</span>`;
   const actions = [
     video && booked.videoUrl ? button(booked.videoUrl, "Entra nella call") : "",
     button(googleLink(booked), "Aggiungi a Google Calendar", !(video && booked.videoUrl)),
@@ -283,7 +283,7 @@ export function confirmation(booked: Booked): Message {
     `la call è confermata: ci sentiamo ${when(booked)}.`,
     "",
     `Quando: ${span(booked)} (ora italiana)`,
-    video ? `Come: videochiamata su Google Meet, ${booked.videoUrl ?? ""}` : `Come: ti chiamo io al ${booked.phone}`,
+    video ? `Come: videochiamata su Google Meet, ${booked.videoUrl ?? ""}` : `Come: ti chiamo io al ${booked.phone} dal ${callerPhone}`,
     `Aggiungi a Google Calendar: ${googleLink(booked)}`,
     "Usi Apple Calendar o Outlook? Apri l’allegato invito.ics.",
     "",

@@ -1,6 +1,6 @@
 // The calendar the calls are booked in. Google Calendar in production; a stand-in for local work.
 import { randomUUID } from "node:crypto";
-import { rules, type Channel } from "./config";
+import { callerPhone, rules, type Channel } from "./config";
 import { icloud } from "./icloud";
 import type { Interval } from "./slots";
 
@@ -122,7 +122,7 @@ function google(clientId: string, clientSecret: string, refreshToken: string): C
           body: JSON.stringify({
             summary: summary(booking),
             description: description(booking),
-            location: video ? undefined : "Telefonata: ti chiamo al " + booking.phone,
+            location: video ? undefined : "Telefonata: ti chiamo al " + booking.phone + " dal " + callerPhone,
             start: { dateTime: new Date(booking.start).toISOString(), timeZone: rules.timeZone },
             end: { dateTime: new Date(booking.end).toISOString(), timeZone: rules.timeZone },
             attendees: [{ email: booking.email, displayName: booking.name }],

@@ -9,13 +9,13 @@ export const rules: Rules = {
   minNoticeHours: 18,
   daysAhead: 56,
   closed: italianHoliday,
-  // Monday to Friday, with 13:00–15:00 kept free for lunch.
+  // Monday to Friday from 9:30, with 13:00–15:00 kept free for lunch.
   week: {
-    1: [["09:00", "13:00"], ["15:00", "18:00"]],
-    2: [["09:00", "13:00"], ["15:00", "18:00"]],
-    3: [["09:00", "13:00"], ["15:00", "18:00"]],
-    4: [["09:00", "13:00"], ["15:00", "18:00"]],
-    5: [["09:00", "13:00"], ["15:00", "18:00"]],
+    1: [["09:30", "13:00"], ["15:00", "18:00"]],
+    2: [["09:30", "13:00"], ["15:00", "18:00"]],
+    3: [["09:30", "13:00"], ["15:00", "18:00"]],
+    4: [["09:30", "13:00"], ["15:00", "18:00"]],
+    5: [["09:30", "13:00"], ["15:00", "18:00"]],
   },
 };
 
@@ -54,3 +54,6 @@ export const limits = {
 };
 
 export const contactEmail = "info@fedeinfe.ai";
+
+/** The number phone calls come from, so the visitor recognises it when it rings. */
+export const callerPhone = "+39 392 591 0822";
