@@ -1,0 +1,88 @@
+/* The courses page. It reuses the pieces of consulting.css, larger: most of its readers are over 45. */
+
+.cr-title {
+  font-size: 1.625rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+html:has(#lista) :is(.cs-field > span, .cs-examples p, .cs-who p, .cs-who ul, .cs-faq summary, .cs-faq p, .cs-sub, .cs-done p, .cs-assure) {
+  font-size: 1.125rem;
+}
+
+html:has(#lista) :is(.cs-lead, .cs-examples h3) {
+  font-size: 1.25rem;
+}
+
+html:has(#lista) :is(.cs-fine, .cs-error, .cs-privacy, .cs-eyebrow, .cs-link) {
+  font-size: 1rem;
+}
+
+html:has(#lista) .cs-field :is(input, textarea) {
+  min-height: 3.5rem;
+  font-size: 1.125rem;
+}
+
+.cr-title ~ .cs-field i {
+  white-space: nowrap;
+}
+
+.cr-submit {
+  width: 100%;
+  min-height: 3.5rem;
+  font-size: 1.1875rem;
+}
+
+.cr-level {
+  color: var(--accent-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cs-examples .cr-result {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--hairline);
+  padding-top: 0.875rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cr-result svg {
+  flex: none;
+  margin-top: 0.25rem;
+  color: var(--accent-ink);
+}
+
+/* The page the email's button opens */
+
+.cr-confirm {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  margin-block: auto;
+  border-radius: 1.75rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.cr-confirm h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.cr-confirm h1:focus {
+  outline: none;
+}
+
+.cr-confirm p {
+  max-width: 28rem;
+  color: var(--ink-soft);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}

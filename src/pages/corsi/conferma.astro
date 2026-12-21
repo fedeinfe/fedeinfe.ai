@@ -1,0 +1,41 @@
+---
+// The page the email's button opens. The script sends the link's code: programs that only scan links confirm nobody.
+import Base from "../../layouts/Base.astro";
+import "../../styles/consulting.css";
+import "../../styles/courses.css";
+---
+
+<Base title="Conferma la tua email · Federico Infelici" description="Conferma dell’iscrizione alla lista d’attesa dei corsi." lang="it" wide>
+  <meta name="robots" content="noindex" slot="head" />
+  <section class="cr-confirm glass" data-confirm aria-live="polite">
+    <h1 tabindex="-1">Un attimo…</h1>
+    <p>Sto confermando la tua email.</p>
+    <a class="cs-button" href="https://guide.fedeinfe.ai" hidden>Leggi le guide gratuite</a>
+    <noscript><p>Per confermare serve JavaScript. In alternativa rispondi all’email che hai ricevuto.</p></noscript>
+  </section>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-confirm]")!;
+  const link = root.querySelector("a")!;
+  const show = (heading: string, text: string, href: string, label: string) => {
+    root.querySelector("h1")!.textContent = heading;
+    root.querySelector("p")!.textContent = text;
+    link.href = href;
+    link.textContent = label;
+    link.hidden = false;
+  };
+  const token = new URLSearchParams(location.search).get("t");
+  try {
+    const response = await fetch("/api/corsi/conferma", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (response.ok) show("Sei in lista!", "Ti scrivo quando apre il corso base. Intanto puoi iniziare dalle guide gratuite.", "https://guide.fedeinfe.ai", "Leggi le guide gratuite");
+    else if (response.status === 410) show("Questo link non vale più", "Iscriviti di nuovo: ti mando subito un’altra email.", "/corsi/#lista", "Torna al modulo");
+    else throw new Error();
+  } catch {
+    show("Non ha funzionato", "Non sono riuscito a confermare la tua email. Riprova tra qualche minuto.", location.href, "Riprova");
+  }
+</script>

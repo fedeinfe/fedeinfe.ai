@@ -16,5 +16,9 @@ const server = http.createServer((request, response) => {
   handler(request, response);
 });
 
-server.listen(port, host, () => console.log("fedeinfe.ai on http://" + host + ":" + port));
+server.listen(port, host, () => {
+  console.log("fedeinfe.ai on http://" + host + ":" + port);
+  // Endpoints load on their first request. This one starts the waiting list's round of late confirmation emails.
+  fetch("http://127.0.0.1:" + port + "/api/corsi/conferma").catch((cause) => console.error("[corsi] avvio", cause));
+});
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.close(() => process.exit(0)));

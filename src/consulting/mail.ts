@@ -22,10 +22,10 @@ export interface Message {
   attachments?: { filename: string; content: string; contentType: string }[];
 }
 
-const SITE = "https://fedeinfe.ai";
+export const SITE = "https://fedeinfe.ai";
 const zone = rules.timeZone;
 
-const color = {
+export const color = {
   page: "#14110f",
   card: "#221d19",
   rim: "#3a322b",
@@ -54,9 +54,9 @@ export function when(booked: Booked) {
 }
 
 const span = (booked: Booked) => `${upper(fullDay.format(booked.start))}, ${hour.format(booked.start)}–${hour.format(booked.end)}`;
-const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
+export const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
 
-function escape(text: string) {
+export function escape(text: string) {
   return text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 }
 
@@ -140,7 +140,7 @@ export function googleLink(booked: Booked) {
 
 // ---- Layout
 
-function button(href: string, label: string, primary = true) {
+export function button(href: string, label: string, primary = true) {
   const look = primary
     ? `background:${color.saffron};color:${color.onSaffron};border:1px solid ${color.saffron};`
     : `background:${color.card};color:${color.ink};border:1px solid ${color.rim};`;
@@ -181,7 +181,7 @@ function topicsList(topics: string[]) {
     .join("");
 }
 
-function page(options: { title: string; preheader: string; badge: string; heading: string; intro: string; actions: string; cards: string; closing: string; footer: string }) {
+export function page(options: { title: string; preheader: string; badge: string; heading: string; intro: string; actions: string; cards: string; closing: string; footer: string }) {
   return `<!doctype html>
 <html lang="it">
 <head>

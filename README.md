@@ -46,6 +46,16 @@ A time is offered only when it is free in every connected calendar. If one of th
 
 Without them the page says the calendar cannot be read and offers the email address instead. To try the production server locally: `pnpm build && BOOKING_DEMO=1 PORT=4321 node server.mjs`.
 
+## Courses waiting list
+
+[`/corsi/`](src/pages/corsi/index.astro) collects the people who want to know when the courses open. The words are in [`src/courses/content.ts`](src/courses/content.ts), the limits in [`src/courses/config.ts`](src/courses/config.ts).
+
+- **Where people are**: in Resend, with the same `RESEND_API_KEY` as the bookings. The form puts them in the segment "Corsi · da confermare"; the button in the email moves them to "Corsi · lista d’attesa", the only one to write to. Addresses not confirmed in 60 days are deleted.
+- **Emails**: Resend's free plan sends 100 a day, shared with the bookings. The list stops at 75. Whoever comes after is saved and gets the email when the quota resets: a round every 30 minutes takes care of it ([`src/courses/list.ts`](src/courses/list.ts)).
+- **Where they come from**: `?da=<name>` in the link is saved with the person.
+- **Reading it**: `node scripts/courses-list.mjs` prints the numbers, the sources and what people would like to do.
+- **Writing to the list**: a Resend Broadcast to the confirmed segment, always with its unsubscribe link.
+
 ## Deploy
 
 Pushing to `main` deploys to [fedeinfe.ai](https://fedeinfe.ai): a GitHub webhook tells Coolify to rebuild the `Dockerfile`. The image builds the site and runs [`server.mjs`](server.mjs), a Node server on port 80 that serves the prerendered pages and answers the booking endpoints.

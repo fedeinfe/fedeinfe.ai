@@ -1,0 +1,44 @@
+---
+// The form of the courses' waiting list. src/scripts/waiting-list.ts drives it.
+import ArrowRight from "@lucide/astro/icons/arrow-right";
+import MailOpen from "@lucide/astro/icons/mail-open";
+import { contactEmail } from "../consulting/config";
+---
+
+<section class="cs-book glass" id="lista" aria-labelledby="lista-titolo" data-list>
+  <form class="cs-panel" novalidate data-list-form>
+    <h2 id="lista-titolo" class="cr-title">Entra in lista d’attesa</h2>
+    <label class="cs-field">
+      <span>La tua email</span>
+      <input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="120" required aria-describedby="lista-errore" />
+      <small class="cs-error" id="lista-errore" data-error="email" role="alert"></small>
+    </label>
+    <label class="cs-field">
+      <span>Il tuo nome <i>(se vuoi)</i></span>
+      <input type="text" name="name" autocomplete="given-name" maxlength="60" />
+    </label>
+    <label class="cs-field">
+      <span>Cosa vorresti far fare a Claude? <i>(se vuoi)</i></span>
+      <textarea name="wish" rows="3" maxlength="500" placeholder="Es. mettere in ordine le bollette di casa"></textarea>
+    </label>
+    <!-- People never see this field. Programs that fill every field do, and give themselves away. -->
+    <label class="cs-trap" aria-hidden="true">Sito web <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+    <p class="cs-error" data-error="form" role="alert"></p>
+    <button type="submit" class="cs-button cr-submit">Mettimi in lista <ArrowRight size={20} stroke-width={2.4} aria-hidden="true" /></button>
+    <p class="cs-fine">Ti scrivo solo per i corsi e ti cancelli quando vuoi. <a href="#privacy">Come tratto i tuoi dati</a>.</p>
+  </form>
+
+  <div class="cs-panel cs-done" data-list-done hidden>
+    <span class="cs-done-mark" aria-hidden="true"><MailOpen size={30} stroke-width={2.2} /></span>
+    <h3 tabindex="-1" data-list-heading></h3>
+    <p data-list-text></p>
+    <p class="cs-fine">Non la trovi? Guarda nella posta indesiderata, oppure scrivi a <a href={"mailto:" + contactEmail}>{contactEmail}</a>.</p>
+    <button type="button" class="cs-link" data-list-again>Ho sbagliato indirizzo</button>
+  </div>
+
+  <noscript><p class="cs-fine">Per iscriverti serve JavaScript. In alternativa scrivi a <a href={"mailto:" + contactEmail}>{contactEmail}</a>.</p></noscript>
+</section>
+
+<script>
+  import "../scripts/waiting-list";
+</script>

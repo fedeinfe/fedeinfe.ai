@@ -3,7 +3,7 @@ import node from "@astrojs/node";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
-// The pages are prerendered. Only the two booking endpoints under /api/consulenza run on the server.
+// The pages are prerendered. Only the endpoints under /api (the booking and the courses' waiting list) run on the server.
 export default defineConfig({
   site: "https://fedeinfe.ai",
   adapter: node({ mode: "standalone" }),

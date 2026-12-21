@@ -19,7 +19,7 @@ export class Refusal extends Error {
 const hits = new Map<string, number[]>();
 
 /** Counts one more request under a key and refuses past the limit. Memory only: a restart clears it. */
-function limit(key: string, max: number, windowMinutes: number) {
+export function limit(key: string, max: number, windowMinutes: number) {
   const since = Date.now() - windowMinutes * MINUTE;
   const recent = (hits.get(key) ?? []).filter((time) => time > since);
   if (recent.length >= max) throw new Refusal(429, "too-many");
@@ -52,9 +52,11 @@ export async function listSlots() {
 }
 
 /** One line of text: no line breaks or control characters, trimmed, cut to length. */
-function line(value: unknown, max: number) {
+export function line(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max) : "";
 }
+
+export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text);
 
 function read(input: Record<string, unknown>) {
   const fields: Record<string, string> = {};
@@ -68,7 +70,7 @@ function read(input: Record<string, unknown>) {
   const note = typeof input.note === "string" ? input.note.replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, " ").trim().slice(0, 800) : "";
 
   if (name.length < 2) fields.name = "Scrivi il tuo nome.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fields.email = "Controlla l’indirizzo email.";
+  if (!isEmail(email)) fields.email = "Controlla l’indirizzo email.";
   const digits = phone.replace(/\D/g, "").length;
   if (phone && (!/^[+\d][\d\s().-]*$/.test(phone) || digits < 6 || digits > 15)) fields.phone = "Controlla il numero di telefono.";
   else if (!phone && channel === "phone") fields.phone = "Mi serve un numero a cui chiamarti.";
@@ -125,8 +127,20 @@ export async function book(input: Record<string, unknown>, visitor: string) {
   return result;
 }
 
+/** The JSON sent by a form on this site. */
+export async function readForm(request: Request, site: URL | undefined) {
+  // Only this site's own page may post: a page on another site gets nothing.
+  // A browser sets both headers itself, so a foreign page cannot make them agree.
+  const origin = URL.parse(request.headers.get("origin") ?? "");
+  if (!origin || (origin.host !== request.headers.get("host") && origin.origin !== site?.origin)) throw new Refusal(403, "forbidden");
+  if (Number(request.headers.get("content-length")) > 10_000) throw new Refusal(413, "too-large");
+  const input = await request.json().catch(() => null);
+  if (!input || typeof input !== "object") throw new Refusal(400, "invalid");
+  return input as Record<string, unknown>;
+}
+
 /** Turns a handler's outcome into the JSON the page reads. */
-export async function respond(work: () => Promise<unknown>) {
+export async function respond(work: () => Promise<unknown>, area = "consulenza") {
   const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
   try {
     return new Response(JSON.stringify(await work()), { headers });
@@ -134,7 +148,7 @@ export async function respond(work: () => Promise<unknown>) {
     if (cause instanceof Refusal) {
       return new Response(JSON.stringify({ error: cause.code, fields: cause.fields }), { status: cause.status, headers });
     }
-    console.error("[consulenza]", cause);
+    console.error("[" + area + "]", cause);
     return new Response(JSON.stringify({ error: "failed" }), { status: 502, headers });
   }
 }
