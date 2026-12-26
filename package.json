@@ -16,7 +16,7 @@
     "school:import": "node scripts/school-import.mjs",
     "school": "astro dev --host 127.0.0.1 --port 4386",
     "test:school": "node scripts/school-browser.mjs",
-    "test:release": "node scripts/school-closed-test.mjs && node scripts/school-release-test.mjs"
+    "test:release": "node scripts/school-closed-test.mjs && node scripts/school-release-test.mjs && node scripts/school-launch-test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "11.1.15",

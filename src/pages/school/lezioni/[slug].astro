@@ -24,7 +24,7 @@ const media = "/api/school/media/" + l.id + "/";
 const rows = user ? store().progress(user.id) : [];
 const current = rows.find((r) => r.lesson === l.id);
 const done = rows.filter((r) => r.completed).length;
-const next = user?.enrolled ? lessons[l.id] : l.id === 2 ? lessons[6] : undefined;
+const next = user?.enrolled ? lessons[l.id] : l.id === 2 && lib.hasVideo(lessons[6]) ? lessons[6] : undefined;
 const [question, right, wrong, other, why] = quizzes[l.id - 1];
 const choices = [wrong, other];
 choices.splice((l.id * 7 + 1) % 3, 0, right);

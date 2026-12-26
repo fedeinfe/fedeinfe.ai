@@ -5,7 +5,7 @@
     "title": "Cosa sa fare Claude: il giro completo",
     "module": "1. Conoscere Claude",
     "plan": "Gratis",
-    "seconds": 294
+    "seconds": 303
   },
   {
     "id": 2,
@@ -13,7 +13,7 @@
     "title": "Chiedere bene: la richiesta in quattro pezzi",
     "module": "1. Conoscere Claude",
     "plan": "Gratis",
-    "seconds": 308
+    "seconds": 313
   },
   {
     "id": 3,
@@ -69,7 +69,7 @@
     "title": "Fargli creare Word, Excel, PDF e presentazioni",
     "module": "2. Documenti e ricerche",
     "plan": "Gratis",
-    "seconds": 199
+    "seconds": 198
   },
   {
     "id": 10,
@@ -109,7 +109,7 @@
     "title": "Come si struttura un progetto vero",
     "module": "3. Organizzarsi",
     "plan": "Gratis, fino a 5",
-    "seconds": 217
+    "seconds": 218
   },
   {
     "id": 15,
