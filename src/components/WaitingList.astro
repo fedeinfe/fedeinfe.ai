@@ -7,7 +7,9 @@ import { contactEmail } from "../consulting/config";
 
 <section class="cs-book glass" id="lista" aria-labelledby="lista-titolo" data-list>
   <form class="cs-panel" novalidate data-list-form>
-    <h2 id="lista-titolo" class="cr-title">Entra in lista d’attesa</h2>
+    <h2 id="lista-titolo" class="cr-title">Blocca il prezzo</h2>
+    <p class="lock"><span data-lock-name>Tutti e tre i corsi</span> <strong data-lock-total></strong> <a href="#prezzi">Cambia</a></p>
+    <input type="hidden" name="pick" data-lock />
     <label class="cs-field">
       <span>La tua email</span>
       <input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="120" required aria-describedby="lista-errore" />
@@ -18,14 +20,14 @@ import { contactEmail } from "../consulting/config";
       <input type="text" name="name" autocomplete="given-name" maxlength="60" />
     </label>
     <label class="cs-field">
-      <span>Quale corso ti interessa? <i>(se vuoi)</i></span>
-      <textarea name="wish" rows="3" maxlength="500" placeholder="Es. il pacchetto con tutti e tre i corsi"></textarea>
+      <span>Cosa vorresti far fare a Claude? <i>(se vuoi)</i></span>
+      <textarea name="wish" rows="3" maxlength="500" placeholder="Es. i preventivi, le mail ai clienti, i turni"></textarea>
     </label>
     <!-- People never see this field. Programs that fill every field do, and give themselves away. -->
     <label class="cs-trap" aria-hidden="true">Sito web <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
     <p class="cs-error" data-error="form" role="alert"></p>
-    <button type="submit" class="cs-button cr-submit">Mettimi in lista <ArrowRight size={20} stroke-width={2.4} aria-hidden="true" /></button>
-    <p class="cs-fine">Ti scrivo solo per i corsi e ti cancelli quando vuoi. <a href="#privacy">Come tratto i tuoi dati</a>.</p>
+    <button type="submit" class="cs-button cr-submit">Blocca il prezzo <ArrowRight size={20} stroke-width={2.4} aria-hidden="true" /></button>
+    <p class="cs-fine">È gratis: oggi non paghi. Ti scrivo solo per i corsi e ti cancelli quando vuoi. <a href="#privacy">Come tratto i tuoi dati</a>.</p>
   </form>
 
   <div class="cs-panel cs-done" data-list-done hidden>
@@ -41,4 +43,37 @@ import { contactEmail } from "../consulting/config";
 
 <script>
   import "../scripts/waiting-list";
+  import { bill, euro, name, watch } from "../school/home/pick";
+  const form = document.querySelector<HTMLFormElement>("[data-list-form]")!;
+  watch(() => {
+    const q = bill();
+    const chosen = q.chosen.length > 0;
+    form.querySelector("[data-lock-name]")!.textContent = chosen ? name(q) : "Tutti i corsi";
+    form.querySelector("[data-lock-total]")!.textContent = chosen ? euro(q.total) : "";
+    form.querySelector<HTMLInputElement>("[data-lock]")!.value = chosen ? `Prezzo bloccato: ${name(q)}, ${euro(q.total)}` : "";
+  });
 </script>
+
+<style>
+  .lock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #ffc53d17;
+    color: #fff;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .lock strong {
+    font: 780 1.5rem/1.1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.03em;
+    color: var(--gold);
+  }
+  .lock a {
+    margin-left: auto;
+    font-size: 0.93rem;
+  }
+</style>

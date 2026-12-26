@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import Layout from "../../school/Layout.astro";
 import Wordmark from "../../school/SchoolWordmark.astro";
 import { lessons } from "../../school/catalog";
+import { pad } from "../../school/home/signature";
 import { student, store, demo } from "../../school/server";
 const user = student(Astro);
 if (!user?.enrolled) return Astro.redirect("/school/area");
@@ -42,12 +43,35 @@ const code = createHash("sha256")
       <h1>{user.name || "Nome e cognome"}</h1>
       <p>ha completato le {lessons.length} lezioni del corso</p>
       <h2>Claude per intero</h2>
+      <svg viewBox={`0 0 ${pad.width} ${pad.height}`} role="img" aria-label="La tua firma" data-mine style="display:none">
+        <path />
+      </svg>
       <p>
         Federico Infelici · {date} · {code}
       </p>
     </article>
   </div>
 </Layout>
+<style>
+  svg {
+    width: 220px;
+    border-bottom: 1px solid #ffffff59;
+  }
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
 <script>
+  import { path, read } from "../../school/home/signature";
+  const mine = document.querySelector<SVGSVGElement>("[data-mine]");
+  const strokes = read();
+  if (mine && strokes.length) {
+    mine.querySelector("path")!.setAttribute("d", path(strokes));
+    mine.style.display = "";
+  }
   document.getElementById("print")?.addEventListener("click", () => window.print());
 </script>

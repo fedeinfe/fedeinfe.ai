@@ -1,0 +1,521 @@
+---
+// The till: three courses on the desk and the receipt that prints while the visitor chooses.
+import Arrow from "@lucide/astro/icons/arrow-right";
+import Check from "@lucide/astro/icons/check";
+import Down from "@lucide/astro/icons/chevron-down";
+import { bundleOf, coming, euro, launch, refundDays } from "../../courses/content";
+import { lessons, minutes } from "../catalog";
+interface Props {
+  items: { slug: string; title: string; price: number; text: string }[];
+  /** The base course can be bought right now. */
+  buyable: boolean;
+  demo: boolean;
+  /** Places left at the launch price, once sales are open. */
+  left: number;
+}
+const { items, buyable, demo, left } = Astro.props;
+const offer = bundleOf(items);
+const [base, ...pair] = items;
+const two = pair.reduce((sum, item) => sum + item.price, 0);
+const steal = two > offer.price;
+const early = base.price === launch.price;
+---
+
+<section
+  id="prezzi"
+  class="prices block"
+  data-till
+  data-items={JSON.stringify(items.map(({ slug, title, price }) => ({ slug, title, price })))}
+  data-now={buyable ? (demo ? "Prova l’acquisto" : "Compra ora") : undefined}
+>
+  <div class="wrap">
+    <div class="intro">
+      <h2>{steal ? "Due corsi costano più di tre." : "Tutti e tre, con uno sconto del " + offer.discount + "%."}</h2>
+      <p>
+        {pair.map((item) => item.title).join(" e ")}, da soli, fanno {euro(two)}. Con {base.title} insieme il conto scende a{" "}
+        <strong>{euro(offer.price)}</strong>.
+      </p>
+    </div>
+    <div class="till">
+      <div class="picks">
+        {items.map((item) => {
+          const next = coming.find((c) => c.slug === item.slug);
+          return (
+            <article class="pick" data-item={item.slug}>
+              <button type="button" aria-pressed="true" data-pick={item.slug}>
+                <img src={"/scuola/" + item.slug + ".webp"} alt="" width="540" height="540" loading="lazy" />
+                <span class="what">
+                  <strong>{item.title}</strong>
+                  <span>{item.text}</span>
+                  <small>{next ? "In preparazione" : `Esce per primo · ${lessons.length} lezioni, ${minutes} minuti`}</small>
+                </span>
+                <span class="cost">
+                  {euro(item.price)}
+                  <i>
+                    <Check size={18} stroke-width={3.4} />
+                  </i>
+                </span>
+              </button>
+              {next && (
+                <details>
+                  <summary>
+                    Cosa ci costruisci <Down size={17} />
+                  </summary>
+                  <p>{next.project}</p>
+                  <ol>
+                    {next.steps.map((step) => (
+                      <li>{step}</li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      <div class="printer">
+        <div class="slot" aria-hidden="true"></div>
+        <div class="paper">
+          <div class="receipt" data-receipt>
+            <p class="shop">Fede Infe School</p>
+            <div aria-live="polite">
+              <dl data-lines>
+                {items.map((item) => (
+                  <div>
+                    <dt>{item.title}</dt>
+                    <dd>{euro(item.price)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <dl class="off" data-off>
+                <div>
+                  <dt>Uno per uno</dt>
+                  <dd>
+                    <s>{euro(offer.total)}</s>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pacchetto −{offer.discount}%</dt>
+                  <dd>−{euro(offer.saving)}</dd>
+                </div>
+              </dl>
+              <div class="total">
+                <span>Totale</span>
+                <strong data-total>{euro(offer.price)}</strong>
+              </div>
+              <p class="once" data-once data-early={early ? `Prezzo dei primi ${launch.seats} iscritti, poi ${euro(launch.then)}` : undefined}>
+                Una volta sola, senza abbonamento
+              </p>
+            </div>
+            <button type="button" class="nudge" data-nudge hidden>
+              <span></span>
+              <Arrow size={18} />
+            </button>
+            <a class="button" href="#lista" data-buy>
+              <span>Blocca questo prezzo</span> <Arrow size={19} />
+            </a>
+            <p class="calm" data-calm>
+              Oggi non paghi niente. Entri in lista e, quando esce, il prezzo resta il tuo.
+            </p>
+            {buyable && (
+              <a class="solo" href="/school/acquista" data-solo>
+                Oppure parti subito da {base.title}, {euro(base.price)}
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="terms">
+      {early && (
+        <li>
+          <strong>
+            {euro(launch.price)} per i primi {launch.seats}
+          </strong>
+          {left < launch.seats ? `Ne restano ${left}. ` : ""}Poi {base.title} passa a {euro(launch.then)}.
+        </li>
+      )}
+      <li>
+        <strong>Paghi solo la differenza</strong>
+        Parti dal base e completi il pacchetto quando escono gli altri.
+      </li>
+      <li>
+        <strong>{refundDays} giorni per ripensarci</strong>
+        Ti restituisco tutto, anche se hai già visto le lezioni.
+      </li>
+      <li>
+        <strong>Resta tuo</strong>
+        Accesso senza scadenza, con i file e gli aggiornamenti.
+      </li>
+    </ul>
+  </div>
+</section>
+<script>
+  import { bill, euro, has, items, pick, watch } from "./pick";
+  const till = document.querySelector<HTMLElement>("[data-till]")!;
+  const find = <T extends HTMLElement>(name: string) => till.querySelector<T>("[data-" + name + "]")!;
+  const receipt = find("receipt");
+  const buy = find<HTMLAnchorElement>("buy");
+  const nudge = find("nudge");
+  const calm = find("calm");
+  const later = calm.textContent;
+  const once = find("once");
+  const usual = once.textContent;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const row = (what: string, cost: string) => {
+    const div = document.createElement("div");
+    div.append(Object.assign(document.createElement("dt"), { textContent: what }), Object.assign(document.createElement("dd"), { textContent: cost }));
+    return div;
+  };
+  let ready = false;
+  watch(() => {
+    const q = bill();
+    for (const b of till.querySelectorAll<HTMLButtonElement>("[data-pick]")) b.ariaPressed = String(has(b.dataset.pick!));
+    find("lines").replaceChildren(...q.chosen.map((c) => row(c.title, euro(c.price))));
+    find("off").hidden = !q.all;
+    find("total").textContent = euro(q.total);
+    nudge.hidden = q.all;
+    const others = q.missing.map((c) => c.title).join(" e ");
+    nudge.querySelector("span")!.textContent = !q.chosen.length
+      ? "Mettili tutti e tre nel conto"
+      : q.more < 0
+        ? `Aggiungi ${others} e spendi ${euro(-q.more)} in meno`
+        : `Con altri ${euro(q.more)} prendi anche ${others}, invece di ${euro(q.missing.reduce((sum, c) => sum + c.price, 0))}`;
+    const now = till.dataset.now && q.chosen.length === 1 && has("base");
+    once.textContent = q.chosen.length === 1 && has("base") && once.dataset.early ? once.dataset.early : usual;
+    buy.hidden = !q.chosen.length;
+    buy.href = now ? "/school/acquista" : "#lista";
+    buy.querySelector("span")!.textContent = now ? till.dataset.now! : "Blocca questo prezzo";
+    calm.textContent = now ? "Entri in aula appena il pagamento è confermato." : later;
+    const solo = till.querySelector<HTMLElement>("[data-solo]");
+    if (solo) solo.hidden = !!now;
+    if (ready && !still)
+      receipt.animate([{ transform: "translateY(-26px)" }, { transform: "translateY(-9px)", offset: 0.4 }, { transform: "none" }], {
+        duration: 340,
+        easing: "steps(7)",
+      });
+    ready = true;
+  });
+  for (const b of till.querySelectorAll<HTMLButtonElement>("[data-pick]"))
+    b.onclick = () => {
+      const slug = b.dataset.pick!;
+      pick(items.map((c) => c.slug).filter((s) => (s === slug ? !has(s) : has(s))));
+    };
+  nudge.onclick = () => pick(items.map((c) => c.slug));
+</script>
+<style>
+  .prices {
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(70px, 8vw, 120px);
+  }
+  .prices::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--bg), transparent 16% 84%, var(--bg)), url("/scuola/scrivania.webp") center/cover;
+  }
+  .intro {
+    max-width: 880px;
+    margin-bottom: 44px;
+  }
+  .intro h2 {
+    font-size: clamp(2.5rem, 5.6vw, 4.7rem);
+  }
+  .intro p {
+    margin-top: 18px;
+    font-size: 1.2rem;
+    max-width: 44em;
+    color: #e4ddd2;
+  }
+  .intro strong {
+    color: var(--gold);
+    white-space: nowrap;
+  }
+  .till {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: clamp(28px, 4.4vw, 60px);
+    align-items: start;
+  }
+  .picks {
+    display: grid;
+    gap: 14px;
+  }
+  .pick {
+    background: #191613eb;
+    border: 1.5px solid #ffffff24;
+    border-radius: 18px;
+    transition: border-color 0.2s;
+  }
+  .pick:has([aria-pressed="true"]) {
+    border-color: var(--gold);
+  }
+  .pick button {
+    display: grid;
+    grid-template-columns: 104px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    width: 100%;
+    padding: 18px 22px 18px 16px;
+    text-align: left;
+  }
+  .pick img {
+    transition:
+      transform 0.35s var(--ease),
+      filter 0.25s;
+    filter: drop-shadow(3px 10px 9px #0009);
+  }
+  .pick button:hover img {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+  .pick [aria-pressed="false"] img {
+    filter: grayscale(0.85) brightness(0.72);
+  }
+  .what {
+    display: grid;
+    gap: 5px;
+    line-height: 1.45;
+    font-size: 0.96rem;
+    color: #d5cec3;
+  }
+  .what strong {
+    font: 780 1.38rem/1.15 Archivo, Arial, sans-serif;
+    letter-spacing: -0.025em;
+    color: #fff;
+  }
+  .what small {
+    color: #b3aa9c;
+  }
+  .cost {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font: 780 1.4rem/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  .cost i {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 2px solid #ffffff59;
+    color: transparent;
+  }
+  [aria-pressed="true"] .cost i {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink);
+  }
+  .pick details {
+    border: 0;
+    border-top: 1px solid #ffffff1c;
+    margin: 0 22px;
+  }
+  .pick summary {
+    padding: 13px 0;
+    font: 650 0.95rem Manrope, Arial, sans-serif;
+    letter-spacing: 0;
+    gap: 6px;
+    color: #d5cec3;
+  }
+  .pick summary svg {
+    margin: 0;
+  }
+  .pick details[open] summary svg {
+    transform: rotate(180deg);
+  }
+  .pick details p {
+    color: #e4ddd2;
+  }
+  .pick ol {
+    margin: 10px 0 20px;
+    padding-left: 20px;
+    color: #d5cec3;
+  }
+  .printer {
+    position: sticky;
+    top: 26px;
+  }
+  .slot {
+    height: 22px;
+    margin-inline: -12px;
+    border-radius: 11px;
+    background: linear-gradient(#3a3531, #0f0d0b 62%);
+    box-shadow:
+      inset 0 1px 0 #fff3,
+      0 12px 18px #0008;
+    position: relative;
+    z-index: 1;
+  }
+  .paper {
+    overflow: hidden;
+    margin: -11px -14px 0;
+    padding: 0 14px 24px;
+  }
+  .receipt {
+    --tooth: 14px;
+    position: relative;
+    padding: 34px 26px 40px;
+    color: var(--ink);
+    background: linear-gradient(128deg, #fbf7ee, #f5f0e5 38%, #e9e1d0);
+    mask:
+      linear-gradient(#000 0 0) top/100% calc(100% - var(--tooth) / 2 + 0.5px) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/var(--tooth) calc(var(--tooth) / 2) repeat-x;
+    -webkit-mask-composite: source-over;
+  }
+  .shop {
+    text-align: center;
+    color: var(--ink);
+    font: 780 1.15rem/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.02em;
+    padding-bottom: 18px;
+    border-bottom: 2px dashed #1e130255;
+  }
+  dl {
+    margin: 0;
+    padding: 12px 0;
+    font: 500 0.95rem/1.45 Plex, monospace;
+    letter-spacing: -0.03em;
+  }
+  .receipt :global(dl > div) {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0;
+  }
+  .receipt :global(dd) {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .off {
+    border-top: 2px dashed #1e130255;
+  }
+  .off div:last-child {
+    margin-inline: -8px;
+    padding-inline: 8px;
+    background: linear-gradient(var(--gold), #ffb02e);
+  }
+  .total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 16px;
+    border-top: 2px solid var(--ink);
+    font: 780 1.2rem/1 Archivo, Arial, sans-serif;
+  }
+  .total strong {
+    font-size: clamp(2.3rem, 3.7vw, 3.15rem);
+    font-weight: 820;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+  .once,
+  .calm {
+    color: #5c4d36;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .once {
+    text-align: right;
+    margin-top: 6px;
+  }
+  .nudge {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 18px;
+    padding: 13px 15px;
+    text-align: left;
+    line-height: 1.35;
+    font-weight: 750;
+    background: linear-gradient(var(--gold), #ffb02e);
+    border-radius: 9px;
+  }
+  .nudge svg {
+    flex-shrink: 0;
+  }
+  .receipt .button {
+    width: 100%;
+    margin-top: 16px;
+    background: var(--ink);
+    color: #fff;
+    min-height: 58px;
+    font-size: 1.08rem;
+  }
+  .calm {
+    margin-top: 12px;
+    text-align: center;
+  }
+  .solo {
+    display: block;
+    margin-top: 10px;
+    padding: 8px 0;
+    text-align: center;
+    font-size: 0.93rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .terms {
+    list-style: none;
+    padding: 34px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+    gap: 26px 34px;
+    color: #d5cec3;
+    font-size: 0.97rem;
+  }
+  .terms strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #fff;
+    font: 780 1.12rem/1.2 Archivo, Arial, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  @media (max-width: 960px) {
+    .till {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .printer {
+      position: relative;
+      top: 0;
+      width: min(100%, 460px);
+      margin-inline: auto;
+    }
+    .slot {
+      margin-inline: -6px;
+    }
+  }
+  @media (max-width: 560px) {
+    .pick button {
+      grid-template-columns: 62px 1fr;
+      gap: 6px 14px;
+      padding: 15px;
+    }
+    .pick img {
+      grid-row: 1/3;
+      align-self: start;
+    }
+    .cost {
+      justify-content: space-between;
+    }
+    .pick details {
+      margin: 0 15px;
+    }
+    .receipt {
+      padding: 32px 18px 36px;
+    }
+    dl {
+      font-size: 0.86rem;
+    }
+    .terms {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+  }
+</style>

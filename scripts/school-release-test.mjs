@@ -55,10 +55,11 @@ try {
     assert.equal(page.status, 200);
     const html = await page.text();
     assert.doesNotMatch(html, /Prova l’acquisto|Guarda la prima lezione|Demo locale/);
-    assert.equal(html.match(/data-course="/g)?.length, 3);
-    assert.match(html, /href="#lista" data-interest="Mi interessa il pacchetto con tutti e tre i corsi\."/);
-    assert.match(html, /href="#lista" data-interest="Mi interessa il corso «Claude per intero»\."/);
-    assert.match(html, /245,25\s€/);
+    assert.deepEqual([...html.matchAll(/data-pick="(\w+)"/g)].map((match) => match[1]), ["base", "programmazione", "montaggio"]);
+    assert.match(html, /<a class="button" href="#lista" data-buy[^>]*>\s*<span[^>]*>Blocca questo prezzo/);
+    assert.doesNotMatch(html, /school\/acquista|Ne restano/);
+    assert.match(html, /data-total[^>]*>245,25\s€/);
+    assert.match(html, /Due corsi costano più di tre/);
   }
   assert.equal((await request("/school/studio")).status, 404);
   assert.equal((await request("/api/school/media/2/video.mp4", { method: "HEAD" })).status, 200);
@@ -103,8 +104,17 @@ try {
   await webhook("charge.refunded", { refunded: true, payment_intent: paid.payment_intent });
   assert.equal((await request(video)).status, 404);
   assert.match((await submit({ action: "buy", terms: "on" })).headers.get("location"), /#lista/);
+  // The hundredth order moves the price, on the whole page. A checkout opened before it is still honoured.
+  const more = new DatabaseSync(process.env.SCHOOL_DB);
+  for (let i = 1; i < 100; i++) more.prepare("INSERT INTO orders(payment,student,paid) VALUES(?,?,1)").run("pi_" + i, null);
+  more.close();
+  const later = (await (await request("/school/")).text()).replaceAll("\u00a0", " ");
+  for (const now of [/data-total[^>]*>275,25 €/, /data-bar-total[^>]*>275,25 €/, /data-price="119"/]) assert.ok(now.test(later), String(now));
+  for (const old of [/245,25/, /Due corsi costano più di tre/, /79 €/]) assert.ok(!old.test(later), String(old));
+  await webhook("checkout.session.completed", { ...paid, amount_total: 11900, payment_intent: "pi_later" });
+  assert.equal((await request(video)).status, 200);
   console.log(
-    "Built site: no demo, private content, passwordless email, session, Stripe signature, purchase and refund OK. No real transactions.",
+    "Built site: no demo, private content, passwordless email, session, Stripe signature, purchase, refund and launch price OK. No real transactions.",
   );
 } finally {
   server.closeAllConnections();

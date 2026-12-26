@@ -39,10 +39,12 @@ if (root && form) {
         heading.focus();
         return;
       }
+      // The chosen courses and their price travel with the answer, so the promise is written down.
+      const data = Object.fromEntries(new FormData(form));
       const response = await fetch("/api/corsi/iscriviti", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), source, elapsed: performance.now() - opened }),
+        body: JSON.stringify({ ...data, wish: [data.pick, data.wish].filter(Boolean).join(" · "), source, elapsed: performance.now() - opened }),
       });
       const answer = (await response.json().catch(() => ({}))) as { sent?: boolean; fields?: Record<string, string> };
       if (response.status === 422) {

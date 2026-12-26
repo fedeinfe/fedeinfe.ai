@@ -1,6 +1,8 @@
 import type { APIContext } from "astro";
 import { openStore, lifetime } from "./store";
 import { library } from "./catalog";
+import { basePrice, courses, launch } from "../courses/content";
+import { early } from "../courses/list";
 import { resolve } from "node:path";
 // Static build-time flag. No request parameter or production environment switch can issue a demo login.
 export const demo = import.meta.env.DEV;
@@ -17,6 +19,14 @@ export function store() {
   if (!demo && !env.SCHOOL_DB) throw Error("School database unavailable");
   return (connection ??= openStore(demo ? resolve(".school-local/dev.sqlite") : env.SCHOOL_DB!));
 }
+/** Today's price of the base course, and the three courses with it. */
+export const price = () => basePrice(demo || env.SCHOOL_DB ? store().sold() : 0);
+/** The same, for one person: who was on the list before the opening keeps the launch price. */
+export async function priceFor(email: string) {
+  const now = price();
+  return demo || now === launch.price || !(await early(email)) ? now : launch.price;
+}
+export const offers = () => courses.map((item) => (item.slug === "base" ? { ...item, price: price() } : item));
 const key = demo ? "school_dev" : "__Host-school";
 type Context = Pick<APIContext, "cookies" | "request" | "url">;
 export const session = ({ cookies }: Context) => cookies.get(key)?.value ?? "";

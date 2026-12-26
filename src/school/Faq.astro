@@ -3,15 +3,18 @@ import ChevronRight from "@lucide/astro/icons/chevron-right";
 import { faqs, jsonLd } from "../courses/content";
 
 interface Props {
+  /** The base course today. */
+  price: number;
   /** Adds the FAQPage structured data. Only one page should carry it. */
   structured?: boolean;
 }
 
-const { structured = false } = Astro.props;
+const { price, structured = false } = Astro.props;
+const items = faqs(price);
 const data = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: faqs.map((item) => ({
+  mainEntity: items.map((item) => ({
     "@type": "Question",
     name: item.question,
     acceptedAnswer: { "@type": "Answer", text: item.answer },
@@ -21,11 +24,10 @@ const data = {
 
 <section class="school-stack" aria-labelledby="faq-title">
   <div class="school-section-heading" data-reveal>
-    <p class="school-kicker">Prima di iniziare</p>
-    <h2 id="faq-title">Domande frequenti</h2>
+    <h2 id="faq-title">Prima di comprare</h2>
   </div>
   <div class="glass school-faq" data-reveal>
-    {faqs.map((item) => (
+    {items.map((item) => (
       <details>
         <summary>
           {item.question}

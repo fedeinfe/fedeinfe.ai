@@ -1,0 +1,155 @@
+---
+// The visitor's own numbers: the hours that go every year, and how soon the course pays for itself.
+import { minutes } from "../catalog";
+interface Props {
+  price: number;
+}
+const { price } = Astro.props;
+const weeks = 46;
+// The first Monday of the next year to start.
+const now = new Date();
+const start = new Date(Date.UTC(now.getUTCFullYear() + (now.getUTCMonth() === 11 ? 1 : 0), 0, 1));
+start.setUTCDate(1 + ((8 - start.getUTCDay()) % 7));
+---
+
+<section class="wrap block hours" data-hours data-price={price} data-start={start.toISOString()}>
+  <div>
+    <h2>Quanto ti costa continuare così?</h2>
+    <p>Conta le ore che passi su mail, tabelle e documenti da rifare. I numeri li metti tu.</p>
+    <label for="ore">
+      <span>Ore alla settimana</span>
+      <output for="ore" data-h>5</output>
+    </label>
+    <input id="ore" type="range" min="1" max="20" value="5" />
+    <label for="tariffa">
+      <span>Quanto vale una tua ora</span>
+      <output for="tariffa" data-r>20 €</output>
+    </label>
+    <input id="tariffa" type="range" min="10" max="80" step="5" value="20" />
+  </div>
+  <div class="year" aria-live="polite">
+    <p class="big">
+      <strong data-days>29 giornate</strong> di lavoro ogni anno
+    </p>
+    <div class="cells" aria-hidden="true">
+      {Array.from({ length: weeks * 5 }, () => (
+        <i />
+      ))}
+    </div>
+    <p data-until></p>
+    <p class="back" data-back></p>
+    <small>
+      {weeks} settimane da 5 giorni, 8 ore al giorno. Il corso intero dura {minutes} minuti. Quante ore recuperi dipende dal lavoro che fai.
+    </small>
+  </div>
+</section>
+<script>
+  const root = document.querySelector<HTMLElement>("[data-hours]")!;
+  const [hours, rate] = root.querySelectorAll<HTMLInputElement>("input");
+  const cells = root.querySelectorAll(".cells i");
+  const put = (name: string, text: string) => (root.querySelector("[data-" + name + "]")!.textContent = text);
+  const month = new Intl.DateTimeFormat("it-IT", { month: "long", timeZone: "UTC" });
+  const day = (d: Date) => ([1, 8, 11].includes(d.getUTCDate()) ? "all’" : "al ") + d.getUTCDate() + " " + month.format(d);
+  const cost = Number(root.dataset.price);
+  function show() {
+    const year = hours.valueAsNumber * 46;
+    const days = Math.max(1, Math.round(year / 8));
+    const last = new Date(root.dataset.start!);
+    const from = last.getUTCDate() + " " + month.format(last);
+    last.setUTCDate(last.getUTCDate() + Math.floor((days - 1) / 5) * 7 + ((days - 1) % 5));
+    // One column is a week, filled from the top.
+    cells.forEach((cell, i) => cell.classList.toggle("lit", (i % 46) * 5 + Math.floor(i / 46) < days));
+    put("h", String(hours.valueAsNumber));
+    put("r", rate.value + " €");
+    put("days", days + " giornate");
+    put("until", `È come lavorare dal ${from} ${day(last)} solo per questo.`);
+    const enough = Math.ceil(cost / rate.valueAsNumber);
+    put(
+      "back",
+      enough === 1
+        ? `Con ${cost} € il corso si ripaga alla prima ora che Claude ti toglie, su ${year}.`
+        : `Con ${cost} € il corso si ripaga quando Claude te ne toglie ${enough}, su ${year}.`,
+    );
+  }
+  hours.oninput = rate.oninput = show;
+  show();
+</script>
+<style>
+  .hours {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 40px clamp(36px, 6vw, 90px);
+    align-items: center;
+  }
+  h2 + p {
+    margin: 16px 0 30px;
+    font-size: 1.12rem;
+  }
+  label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 20px;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  output {
+    font: 780 1.75rem/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.03em;
+    color: var(--gold);
+  }
+  input {
+    display: block;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+  .big {
+    font: 640 clamp(1.25rem, 2vw, 1.6rem)/1.15 Archivo, Arial, sans-serif;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+  .big strong {
+    display: block;
+    font-size: clamp(3rem, 6.6vw, 5.4rem);
+    font-weight: 820;
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(46, 1fr);
+    gap: 3px;
+    margin: 26px 0 20px;
+  }
+  .cells i {
+    aspect-ratio: 1/1.7;
+    border-radius: 2px;
+    background: #ffffff1c;
+    transition: background 0.2s;
+  }
+  .cells .lit {
+    background: linear-gradient(var(--gold), #ffb02e);
+  }
+  .year p:not(.big) {
+    font-size: 1.12rem;
+    color: #fff;
+  }
+  .year .back {
+    margin: 8px 0 18px;
+    font-weight: 750;
+  }
+  @media (max-width: 860px) {
+    .hours {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cells {
+      gap: 2px;
+    }
+  }
+</style>

@@ -1,0 +1,286 @@
+---
+// The sheet of the hero: Claude's work, ready, and the line where the visitor signs.
+import { pad } from "./signature";
+const rows = [
+  ["Sala", "900 €"],
+  ["Pranzo", "1.800 €"],
+  ["Pullman", "780 €"],
+  ["Attività di squadra", "1.200 €"],
+  ["Materiali", "320 €"],
+  ["Fotografo", "450 €"],
+];
+---
+
+<div class="scene">
+  <img class="machine" src="/scuola/computer.webp" alt="" width="1280" height="1280" fetchpriority="high" draggable="false" />
+  <figure class="sheet deal" data-sign>
+    <span class="tag">Preparato da Claude</span>
+    <h2>Giornata aziendale, 40 persone</h2>
+    <dl>
+      {rows.map(([what, cost]) => (
+        <div>
+          <dt>{what}</dt>
+          <dd>{cost}</dd>
+        </div>
+      ))}
+      <div class="sum">
+        <dt>
+          Totale <small>su 6.000 €</small>
+        </dt>
+        <dd>
+          <mark>5.450 €</mark>
+        </dd>
+      </div>
+    </dl>
+    <div class="pad">
+      <svg viewBox={`0 0 ${pad.width} ${pad.height}`} preserveAspectRatio="none" role="img" aria-label="Spazio per la tua firma">
+        <path data-ink />
+      </svg>
+      <span class="hint" data-hint>Firma qui, col dito o col mouse</span>
+    </div>
+    <figcaption>
+      <span data-say role="status">Tu controlli e firmi. La firma resta sul tuo dispositivo.</span>
+      <button type="button" data-auto>Firma al posto mio</button>
+    </figcaption>
+    <span class="stamp" data-stamp hidden>Approvato</span>
+  </figure>
+</div>
+<script>
+  import { long, pad, path, read, sample, save, type Strokes } from "./signature";
+  const sheet = document.querySelector<HTMLElement>("[data-sign]")!;
+  const svg = sheet.querySelector("svg")!;
+  const ink = sheet.querySelector<SVGPathElement>("[data-ink]")!;
+  const hint = sheet.querySelector<HTMLElement>("[data-hint]")!;
+  const say = sheet.querySelector<HTMLElement>("[data-say]")!;
+  const auto = sheet.querySelector<HTMLButtonElement>("[data-auto]")!;
+  const stamp = sheet.querySelector<HTMLElement>("[data-stamp]")!;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const first = say.textContent!;
+  let strokes: Strokes = read();
+  let wait = 0;
+
+  const draw = () => {
+    ink.setAttribute("d", path(strokes));
+    hint.hidden = strokes.length > 0;
+  };
+  function approve(slam = true) {
+    stamp.hidden = false;
+    if (slam && !calm)
+      stamp.animate(
+        [
+          { opacity: 0, transform: "rotate(-4deg) scale(2.1)" },
+          { opacity: 1, transform: "rotate(-11deg) scale(0.95)", offset: 0.7 },
+          { opacity: 1, transform: "rotate(-11deg) scale(1)" },
+        ],
+        { duration: 320, easing: "cubic-bezier(.3,0,.2,1)" },
+      );
+    say.textContent = "Approvato. Un foglio così lo prepari nella lezione 9.";
+    auto.textContent = "Cancella la firma";
+  }
+  const done = () => {
+    save(strokes);
+    approve();
+  };
+  function clear() {
+    clearTimeout(wait);
+    strokes = [];
+    save(strokes);
+    draw();
+    stamp.hidden = true;
+    say.textContent = first;
+    auto.textContent = "Firma al posto mio";
+  }
+  const at = (e: PointerEvent) => {
+    const box = svg.getBoundingClientRect();
+    return [((e.clientX - box.left) / box.width) * pad.width, ((e.clientY - box.top) / box.height) * pad.height].map(
+      (n) => Math.round(n * 10) / 10,
+    );
+  };
+  svg.onpointerdown = (e) => {
+    if (!stamp.hidden) clear();
+    clearTimeout(wait);
+    svg.setPointerCapture(e.pointerId);
+    strokes.push(at(e));
+    draw();
+  };
+  svg.onpointermove = (e) => {
+    if (!svg.hasPointerCapture(e.pointerId)) return;
+    strokes.at(-1)!.push(...at(e));
+    draw();
+  };
+  svg.onpointerup = svg.onpointercancel = () => {
+    // A tap is not a signature. Wait for the next stroke before stamping.
+    clearTimeout(wait);
+    wait = window.setTimeout(() => (long(strokes) > 60 ? done() : clear()), 900);
+  };
+  auto.onclick = () => {
+    if (strokes.length) return clear();
+    strokes = sample.map((s) => [...s]);
+    draw();
+    if (calm) return done();
+    const length = ink.getTotalLength();
+    ink.animate([{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], {
+      duration: 900,
+      easing: "ease-in-out",
+    }).onfinish = done;
+  };
+  draw();
+  if (strokes.length) approve(false);
+</script>
+<style>
+  .scene {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding-top: clamp(90px, 11vw, 158px);
+    animation: arrive 0.8s var(--ease) both;
+  }
+  .machine {
+    position: absolute;
+    top: -34px;
+    right: -5%;
+    width: clamp(210px, 25vw, 350px);
+    transform: rotate(4deg);
+    filter: drop-shadow(8px 26px 22px #0009);
+  }
+  .deal {
+    width: min(100%, 430px);
+    margin-right: auto;
+    padding: 34px 28px 20px;
+    transform: rotate(-1.6deg);
+    animation: slide 0.85s 0.15s var(--ease) both;
+  }
+  .tag {
+    position: absolute;
+    top: -15px;
+    left: 22px;
+  }
+  h2 {
+    font-size: 1.32rem;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid #1e130221;
+    font-size: 0.97rem;
+  }
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .sum {
+    border: 0;
+    align-items: baseline;
+    padding-top: 12px;
+    font: 780 1.2rem/1.2 Archivo, Arial, sans-serif;
+  }
+  .sum small {
+    color: #6b5c44;
+    font: 600 0.85rem Manrope, Arial, sans-serif;
+    margin-left: 4px;
+  }
+  .sum dd {
+    font-size: 1.75rem;
+    letter-spacing: -0.03em;
+  }
+  .pad {
+    position: relative;
+    margin-top: 12px;
+    border: 1.5px dashed #1e130266;
+    border-radius: 8px;
+    background: #fffdf780;
+    height: 88px;
+  }
+  .pad svg {
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .pad path {
+    fill: none;
+    stroke: #1c2c5b;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    color: #6b5c44;
+    font-weight: 650;
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    font-size: 0.86rem;
+    line-height: 1.4;
+    color: #5c4d36;
+  }
+  figcaption button {
+    flex-shrink: 0;
+    min-height: 44px;
+    font-weight: 750;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .stamp {
+    position: absolute;
+    right: 20px;
+    bottom: 118px;
+    transform: rotate(-11deg);
+    padding: 7px 14px 6px;
+    border: 3px solid #a5402d;
+    border-radius: 7px;
+    color: #a5402d;
+    font: 850 1.45rem/1 Archivo, Arial, sans-serif;
+    letter-spacing: 0.01em;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  @keyframes slide {
+    from {
+      opacity: 0;
+      transform: translate(70px, -90px) rotate(5deg) scale(0.9);
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @media (max-width: 780px) {
+    .scene {
+      padding-top: 130px;
+      width: 100%;
+    }
+    .machine {
+      width: 200px;
+      right: 2%;
+      top: -12px;
+    }
+    .deal {
+      margin-inline: auto;
+      padding: 30px 20px 14px;
+      text-align: left;
+    }
+    figcaption {
+      font-size: 0.84rem;
+    }
+  }
+</style>

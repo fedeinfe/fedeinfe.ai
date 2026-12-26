@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import Stripe from "stripe";
-import { price } from "../../../school/catalog";
+import { launch } from "../../../courses/content";
 import { record } from "../../../school/payments";
 import { store, demo, empty } from "../../../school/server";
 export const prerender = false;
@@ -20,6 +20,6 @@ export const POST: APIRoute = async ({ request }) => {
     return empty(400);
   }
   if (event.livemode !== STRIPE_SECRET_KEY.startsWith("sk_live_")) return empty(400);
-  record(store(), event, price);
+  record(store(), event, [launch.price, launch.then]);
   return empty(204);
 };

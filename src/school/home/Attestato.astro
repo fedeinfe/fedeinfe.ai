@@ -1,0 +1,89 @@
+---
+// The certificate already carries the visitor's signature and, as they type it, their name.
+import Wordmark from "../SchoolWordmark.astro";
+import { lessons } from "../catalog";
+import { pad } from "./signature";
+---
+
+<div class="sheet diploma" data-diploma>
+  <span class="tag">Facsimile</span>
+  <Wordmark />
+  <p>Attestato di completamento</p>
+  <h3 data-who>Il tuo nome</h3>
+  <p>
+    ha completato le {lessons.length} lezioni di <strong>Claude per intero</strong>
+  </p>
+  <div class="row">
+    <svg viewBox={`0 0 ${pad.width} ${pad.height}`} role="img" aria-label="La tua firma">
+      <path data-mine />
+    </svg>
+    <small data-sign-note>Firma dello studente</small>
+  </div>
+</div>
+<script>
+  import { path, read } from "./signature";
+  const paper = document.querySelector<HTMLElement>("[data-diploma]")!;
+  const who = paper.querySelector<HTMLElement>("[data-who]")!;
+  const blank = who.textContent!;
+  const name = document.querySelector<HTMLInputElement>("[data-list-form] [name=name]");
+  name?.addEventListener("input", () => (who.textContent = name.value.trim() || blank));
+  const ask = document.querySelector<HTMLElement>("[data-ask]");
+  const plain = ask?.textContent ?? "";
+  const sign = () => {
+    const strokes = read();
+    paper.querySelector("[data-mine]")!.setAttribute("d", path(strokes));
+    if (ask) ask.textContent = strokes.length ? "La firma c’è già. Manca il corso." : plain;
+  };
+  document.addEventListener("school:firma", sign);
+  sign();
+</script>
+<style>
+  .diploma {
+    padding: 48px 28px 30px;
+    text-align: center;
+    transform: rotate(-1.4deg);
+    outline: 2px solid #1e130233;
+    outline-offset: -13px;
+  }
+  .tag {
+    position: absolute;
+    top: -14px;
+    right: 30px;
+  }
+  .diploma :global(.wordmark) {
+    justify-content: center;
+  }
+  .diploma :global(.wordmark svg),
+  .diploma :global(.wordmark b) {
+    color: var(--ink);
+  }
+  p {
+    margin-top: 16px;
+  }
+  h3 {
+    margin: 22px 0 0;
+    font-size: clamp(1.9rem, 3.4vw, 2.9rem);
+    overflow-wrap: anywhere;
+  }
+  .row {
+    display: grid;
+    justify-items: center;
+    width: min(240px, 80%);
+    margin: 22px auto 0;
+  }
+  svg {
+    width: 100%;
+    border-bottom: 1.5px solid #1e130280;
+  }
+  path {
+    fill: none;
+    stroke: #1c2c5b;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  small {
+    color: #5c4d36;
+    margin-top: 8px;
+  }
+</style>

@@ -1,0 +1,98 @@
+---
+// Federico in the room of the lessons, with the refund pinned to the wall.
+import { contactEmail } from "../../consulting/config";
+import { refundDays } from "../../courses/content";
+---
+
+<section id="garanzia" class="room block">
+  <img src="/scuola/federico.webp" alt="Federico nella stanza delle lezioni, in un fotogramma creato con l’AI" width="1920" height="1080" loading="lazy" />
+  <div class="wrap">
+    <div class="sheet pinned">
+      <span class="tape" aria-hidden="true"></span>
+      <h2>{refundDays} giorni, poi decidi.</h2>
+      <p>
+        Compra il corso, guarda tutte le lezioni e scarica i file. Se entro {refundDays} giorni pensi che non ti serva, scrivi una riga a{" "}
+        <a href={"mailto:" + contactEmail}>{contactEmail}</a> e ti restituisco tutto quello che hai pagato.
+      </p>
+      <p>Il motivo puoi anche non dirmelo.</p>
+      <p class="sign">Federico Infelici</p>
+    </div>
+  </div>
+</section>
+<style>
+  .room {
+    position: relative;
+    min-height: min(56.25vw, 780px);
+    display: grid;
+    align-items: center;
+    isolation: isolate;
+  }
+  .room::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--bg), transparent 14% 86%, var(--bg));
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 30% 30%;
+    z-index: -2;
+  }
+  .pinned {
+    width: min(46%, 540px);
+    margin-left: auto;
+    padding: clamp(28px, 3.4vw, 46px);
+    transform: rotate(1.3deg);
+  }
+  .tape {
+    position: absolute;
+    top: -13px;
+    left: calc(50% - 48px);
+    width: 96px;
+    height: 27px;
+    background: #ffc53ddb;
+    transform: rotate(-2deg);
+  }
+  h2 {
+    font-size: clamp(2.1rem, 3.9vw, 3.4rem);
+  }
+  .pinned p {
+    margin-top: 18px;
+    font-size: 1.1rem;
+  }
+  .pinned a {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .pinned .sign {
+    padding-top: 16px;
+    border-top: 1px solid #1e130233;
+    font: 780 1.1rem Archivo, Arial, sans-serif;
+  }
+  @media (max-width: 780px) {
+    .room {
+      display: block;
+      min-height: 0;
+    }
+    .room::after {
+      height: 69vw;
+      inset: 0 0 auto;
+    }
+    img {
+      position: static;
+      height: auto;
+      aspect-ratio: 1.45;
+      object-position: 24% 50%;
+    }
+    .pinned {
+      width: 100%;
+      margin: -46px auto 0;
+      transform: none;
+    }
+  }
+</style>

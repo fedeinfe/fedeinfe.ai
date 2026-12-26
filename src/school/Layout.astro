@@ -12,7 +12,7 @@ interface Props {
 }
 const {
   title,
-  description = "Videocorsi in italiano con Federico Infelici. Apri una lezione, scarica i file e prova a rifare il lavoro con Claude.",
+  description = "Impara a far leggere a Claude i preventivi, preparare gli Excel e scrivere le mail. Lezioni brevi in italiano con Federico Infelici, la prima è gratis.",
   publicPage = false,
 } = Astro.props;
 const user = student(Astro);
@@ -28,7 +28,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title} · Fede Infe School</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#101010" />
+    <meta name="theme-color" content="#14110f" />
     {publicPage ? (
       <link rel="canonical" href={new URL("/school/", Astro.site)} />
     ) : (
@@ -39,7 +39,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <meta property="og:image" content={new URL("/scuola/computer.webp", Astro.site)} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
-  <body>
+  <body class:list={{ sales: publicPage }}>
     <a class="skip" href="#main">
       Salta al contenuto
     </a>
@@ -48,10 +48,11 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
         <Wordmark />
       </a>
       <nav aria-label="School">
-        <a href="/school/#corsi">Corsi</a>
-        <a href="/school/#programma">Programma</a>
-        <a href="/school/#chi">Chi sono</a>
-        <a href="/school/#faq">FAQ</a>
+        <a href="/school/#prova">Prova gratis</a>
+        <a href="/school/#programma">Lezioni</a>
+        <a href="/school/#prezzi">Prezzi</a>
+        <a href="/school/#garanzia">Garanzia</a>
+        <a href="/school/#faq">Domande</a>
       </nav>
       <a class="login" href={user ? "/school/area" : "/school/accedi"}>
         {user ? (

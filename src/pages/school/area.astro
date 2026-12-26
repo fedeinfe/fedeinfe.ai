@@ -3,8 +3,8 @@ export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import Outline from "../../school/Outline.astro";
 import Meter from "../../school/Meter.astro";
-import { student, store, sales, demo } from "../../school/server";
-import { lessons, clock, price, url, resume, pad } from "../../school/catalog";
+import { student, store, sales, demo, price } from "../../school/server";
+import { lessons, clock, url, resume, pad } from "../../school/catalog";
 import Play from "@lucide/astro/icons/play";
 import Arrow from "@lucide/astro/icons/arrow-up-right";
 const user = student(Astro);
@@ -66,7 +66,7 @@ const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
             <a class="plain" href={buy}>
               {buy.includes("#")
                 ? "Entra in lista d’attesa"
-                : (demo ? "Prova l’acquisto" : "Acquista il corso") + " · " + price + " €"}{" "}
+                : (demo ? "Prova l’acquisto" : "Acquista il corso") + " · " + price() + " €"}{" "}
               <Arrow size={18} />
             </a>
           )}

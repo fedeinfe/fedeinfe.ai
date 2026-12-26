@@ -87,6 +87,10 @@ export function openStore(path: string) {
         id,
       );
     },
+    /** Every order ever paid, refunded or not, so the launch price never comes back. Local trials do not count. */
+    sold() {
+      return Number(db.prepare("SELECT count(*) n FROM orders WHERE paid>0 AND payment NOT LIKE 'demo-%'").get()!.n);
+    },
     refund(payment: string) {
       db.prepare("INSERT INTO orders(payment,refunded) VALUES(?,1) ON CONFLICT(payment) DO UPDATE SET refunded=1").run(payment);
     },

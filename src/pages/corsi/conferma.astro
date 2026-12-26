@@ -32,7 +32,7 @@ import "../../styles/courses.css";
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token }),
     });
-    if (response.ok) show("Sei in lista!", "Ti scrivo quando apre il corso base. Intanto puoi iniziare dalle guide gratuite.", "https://guide.fedeinfe.ai", "Leggi le guide gratuite");
+    if (response.ok) show("Sei in lista!", "Il prezzo che hai visto resta il tuo. Ti scrivo quando apre il corso base. Intanto puoi iniziare dalle guide gratuite.", "https://guide.fedeinfe.ai", "Leggi le guide gratuite");
     else if (response.status === 410) show("Questo link non vale più", "Iscriviti di nuovo: ti mando subito un’altra email.", "/corsi/#lista", "Torna al modulo");
     else throw new Error();
   } catch {

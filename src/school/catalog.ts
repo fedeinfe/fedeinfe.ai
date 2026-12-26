@@ -1,12 +1,10 @@
 import program from "./program.json";
-import { course } from "../courses/content";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Progress, Student } from "./store";
 export const lessons = program;
 export type Unit = (typeof lessons)[number];
 export const modules = [...new Set(lessons.map((l) => l.module))];
-export const price = course.price;
 export const minutes = Math.round(lessons.reduce((t, l) => t + l.seconds, 0) / 60);
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const clock = (sec: number) => Math.floor(sec / 60) + ":" + pad(Math.floor(sec % 60));

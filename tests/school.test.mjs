@@ -6,7 +6,7 @@ import { record } from "../src/school/payments.ts";
 import { renderMarkdown } from "../src/school/markdown.ts";
 import { quizzes } from "../src/school/quiz.ts";
 import program from "../src/school/program.json" with { type: "json" };
-import { bundle, courses, euro } from "../src/courses/content.ts";
+import { basePrice, bundle, bundleOf, courses, euro, launch, quote } from "../src/courses/content.ts";
 
 test("the bundle costs 2.25 times the mean price of the three courses", () => {
   assert.deepEqual(
@@ -66,11 +66,11 @@ test("only the correct paid session grants access, replay and out of order refun
           },
         },
       },
-      79,
+      [launch.price, launch.then],
     );
   }
   const refund = (payment_intent) =>
-    record(db, { type: "charge.refunded", data: { object: { refunded: true, payment_intent } } }, 79);
+    record(db, { type: "charge.refunded", data: { object: { refunded: true, payment_intent } } }, [launch.price, launch.then]);
   for (const wrong of [
     { payment_status: "unpaid" },
     { amount_total: 100 },
@@ -91,6 +91,46 @@ test("only the correct paid session grants access, replay and out of order refun
   assert.equal(db.student(key).enrolled, 0);
   checkout({ payment_intent: "pi_3" });
   assert.equal(db.student(key).enrolled, 1);
+  refund("pi_3");
+  checkout({ payment_intent: "pi_4", amount_total: launch.then * 100 });
+  assert.equal(db.student(key).enrolled, 1);
+  db.close();
+});
+
+test("the receipt adds up and always says what all three would cost from here", () => {
+  const sum = (...picked) => {
+    const { list, total, saving, more, all } = quote(picked, courses);
+    return { list, total, saving, more, all };
+  };
+  assert.deepEqual(sum(), { list: 0, total: 0, saving: 0, more: 245.25, all: false });
+  assert.deepEqual(sum("base"), { list: 79, total: 79, saving: 0, more: 166.25, all: false });
+  assert.deepEqual(sum("base", "programmazione"), { list: 208, total: 208, saving: 0, more: 37.25, all: false });
+  assert.deepEqual(sum("programmazione", "montaggio"), { list: 248, total: 248, saving: 0, more: -2.75, all: false });
+  assert.deepEqual(sum("base", "programmazione", "montaggio"), { list: 327, total: 245.25, saving: 81.75, more: -81.75, all: true });
+  assert.deepEqual(
+    quote(["base", "unknown"], courses).missing.map((item) => item.slug),
+    ["programmazione", "montaggio"],
+  );
+});
+
+test("the launch price ends after the first hundred orders and refunds do not bring it back", () => {
+  assert.equal(basePrice(0), 79);
+  assert.equal(basePrice(99), 79);
+  assert.equal(basePrice(100), 119);
+  assert.equal(bundleOf(courses.map((c) => (c.slug === "base" ? { ...c, price: basePrice(100) } : c))).price, 275.25);
+  const db = openStore(":memory:");
+  const id = db.student(db.redeem(db.issue("one@example.test"))).id;
+  db.enroll(id, "demo-local");
+  assert.equal(db.sold(), 0);
+  db.enroll(id, "pi_1");
+  db.enroll(id, "pi_1");
+  db.enroll(id, "pi_2");
+  assert.equal(db.sold(), 2);
+  db.refund("pi_2");
+  db.refund("pi_never_paid");
+  assert.equal(db.sold(), 2);
+  db.erase(id);
+  assert.equal(db.sold(), 2);
   db.close();
 });
 test("video byte ranges cover scrubbing, tail and invalid requests", () => {

@@ -1,0 +1,223 @@
+/* What the sections of the sales page share: the lessons' desk, their paper and their saffron tabs. */
+body.sales::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(760px, 68vw, 1000px);
+  z-index: -1;
+  background: linear-gradient(transparent 55%, var(--bg)), url("/scuola/scrivania.webp") left top/cover;
+}
+.sheet {
+  position: relative;
+  color: var(--ink);
+  background: linear-gradient(128deg, #fbf7ee, #f5f0e5 38%, #e6ddcb);
+  border-radius: 6px;
+  box-shadow:
+    0 2px 3px #00000059,
+    0 20px 38px #00000073;
+}
+.sheet p {
+  color: #3d311c;
+}
+.sheet .tag {
+  padding: 7px 13px;
+  border-radius: 4px;
+  background: linear-gradient(176deg, var(--gold), #ffb02e);
+  box-shadow: 0 5px 10px #0003;
+  font: 780 0.98rem/1.1 Archivo, Arial, sans-serif;
+  letter-spacing: -0.01em;
+}
+mark {
+  color: inherit;
+  padding: 0 0.14em;
+  margin: 0 -0.14em;
+  background: linear-gradient(var(--gold), #ffb02e) no-repeat 0 60%/100% 76%;
+}
+.sales .block h2 {
+  font-size: clamp(2.15rem, 4.3vw, 3.7rem);
+}
+.sales .block .sheet h2 {
+  font-size: clamp(2rem, 3.5vw, 3.1rem);
+}
+.sales .last .cs-panel h2 {
+  font-size: 2.1rem;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: clamp(28px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(30px, 4vw, 58px) 0 clamp(50px, 6vw, 84px);
+}
+.hero h1 {
+  font-size: clamp(3.5rem, 7.9vw, 7.2rem);
+  font-weight: 830;
+  letter-spacing: -0.05em;
+  line-height: 0.93;
+}
+.hero-copy > p {
+  margin-top: 28px;
+  max-width: 29em;
+  font-size: clamp(1.1rem, 1.45vw, 1.28rem);
+  line-height: 1.55;
+  color: #e9e2d7;
+  text-wrap: pretty;
+}
+.hero .button {
+  min-height: 60px;
+  padding: 18px 28px;
+  font-size: 1.1rem;
+}
+.hero-copy > small {
+  display: block;
+  margin-top: 18px;
+  font-size: 0.95rem;
+  color: #c9bfb0;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px clamp(20px, 3vw, 44px);
+  margin: 0;
+  padding: 30px 0;
+  border-block: 1px solid var(--line);
+}
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.facts dd {
+  margin: 0;
+  font: 800 clamp(1.8rem, 3vw, 2.6rem)/1.05 Archivo, Arial, sans-serif;
+  letter-spacing: -0.04em;
+}
+.facts dt {
+  margin-top: 6px;
+  line-height: 1.45;
+  color: var(--sub);
+}
+.syllabus-home {
+  align-items: start;
+}
+.syllabus-home > div:first-child {
+  position: sticky;
+  top: 36px;
+}
+.syllabus-home p {
+  margin-top: 18px;
+  font-size: 1.1rem;
+}
+.files {
+  list-style: none;
+  padding: 0;
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+}
+.files li {
+  padding: 9px 13px;
+  font-weight: 700;
+  font-size: 0.93rem;
+}
+.files li:nth-child(3n + 1) {
+  transform: rotate(-1.4deg);
+}
+.files li:nth-child(3n) {
+  transform: rotate(1.1deg);
+}
+.me {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: clamp(28px, 4.6vw, 64px);
+  align-items: start;
+}
+.me img {
+  width: clamp(120px, 15vw, 190px);
+  border-radius: 20px;
+}
+.me p {
+  margin-top: 16px;
+  font-size: 1.1rem;
+}
+.me h2 {
+  font-size: clamp(2rem, 3.2vw, 2.8rem) !important;
+}
+.fit {
+  display: grid;
+  gap: 26px;
+}
+.fit h3 {
+  font-size: 1.28rem;
+}
+.fit ul {
+  margin-top: 8px;
+  padding-left: 20px;
+  color: #dcd6cc;
+}
+.fit li {
+  padding: 4px 0;
+}
+.last {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 46px clamp(36px, 6vw, 84px);
+  align-items: center;
+}
+.last > div:first-child > p {
+  margin: 16px 0 44px;
+  font-size: 1.12rem;
+  max-width: 32em;
+}
+@media (max-width: 1030px) {
+  .me {
+    grid-template-columns: auto 1fr;
+  }
+  .fit {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 780px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 34px;
+    gap: 22px;
+  }
+  .hero h1 {
+    font-size: clamp(3.3rem, 15.6vw, 6rem);
+  }
+  .hero-copy > p {
+    margin-top: 20px;
+  }
+  .hero .actions {
+    gap: 8px 24px;
+  }
+  .hero .button {
+    width: 100%;
+  }
+  .hero .plain {
+    margin-inline: auto;
+    min-height: 44px;
+  }
+  .hero-copy > small {
+    margin-top: 4px;
+    text-align: center;
+  }
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .syllabus-home > div:first-child {
+    position: static;
+  }
+  .last,
+  .me {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .fit {
+    grid-template-columns: 1fr;
+  }
+}

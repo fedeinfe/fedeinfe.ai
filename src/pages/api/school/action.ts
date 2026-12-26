@@ -1,9 +1,8 @@
 import type { APIRoute } from "astro";
 import Stripe from "stripe";
 import { randomUUID } from "node:crypto";
-import { accounts, demo, empty, identify, sales, sameOrigin, session, store, student } from "../../../school/server";
+import { accounts, demo, empty, identify, priceFor, sales, sameOrigin, session, store, student } from "../../../school/server";
 import { product } from "../../../school/payments";
-import { price } from "../../../school/catalog";
 import { isEmail, limit, line } from "../../../consulting/booking";
 
 export const prerender = false;
@@ -90,6 +89,7 @@ export const POST: APIRoute = async (ctx) => {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
     const base = "https://fedeinfe.ai/school/";
     try {
+      const euros = await priceFor(user.email);
       const checkout = await stripe.checkout.sessions.create(
         {
           mode: "payment",
@@ -102,7 +102,7 @@ export const POST: APIRoute = async (ctx) => {
               quantity: 1,
               price_data: {
                 currency: "eur",
-                unit_amount: price * 100,
+                unit_amount: euros * 100,
                 product_data: { name: "Claude per intero · Fede Infe School" },
               },
             },
@@ -111,7 +111,7 @@ export const POST: APIRoute = async (ctx) => {
           success_url: base + "area?pagamento=1",
           cancel_url: base + "acquista?annullato=1",
         },
-        { idempotencyKey: "school-" + user.id + "-" + Math.floor(Date.now() / 600000) },
+        { idempotencyKey: "school-" + user.id + "-" + euros + "-" + Math.floor(Date.now() / 600000) },
       );
       if (checkout.url) return ctx.redirect(checkout.url, 303);
     } catch {

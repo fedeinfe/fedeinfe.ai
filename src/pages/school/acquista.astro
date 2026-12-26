@@ -1,12 +1,16 @@
 ---
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
-import { sales, demo, student } from "../../school/server";
-import { price, minutes, lessons } from "../../school/catalog";
+import { sales, demo, student, price as current, priceFor } from "../../school/server";
+import { minutes, lessons } from "../../school/catalog";
+import { launch, refundDays } from "../../courses/content";
+import "../../school/home.css";
 const user = student(Astro);
 if (user?.enrolled) return Astro.redirect("/school/area");
 if (!demo && !sales()) return Astro.redirect("/school/#lista");
 if (!user) return Astro.redirect("/school/accedi?next=checkout");
+// Resend may not answer: the checkout asks again and stops if it cannot know.
+const price = await priceFor(user.email).catch(current);
 const params = Astro.url.searchParams;
 ---
 
@@ -15,14 +19,32 @@ const params = Astro.url.searchParams;
     <p class="eyebrow">{demo ? "Acquisto di prova · Nessun addebito" : "Riepilogo dell’ordine"}</p>
     <h1>Claude per intero</h1>
     <p>
-      {lessons.length} lezioni in italiano · {minutes} minuti di video · File, esercizi e aggiornamenti inclusi. Accesso senza
-      scadenza per <strong>{user.email}</strong>.
+      L’accesso si apre su <strong>{user.email}</strong> appena il pagamento è confermato.
     </p>
-    <form class="panel fields" method="post" action="/api/school/action">
-      <div class="section-top">
-        <strong>Totale, una volta sola</strong>
+    <form class="sheet order fields" method="post" action="/api/school/action">
+      <span class="tag">Il tuo conto</span>
+      <dl>
+        <div>
+          <dt>{lessons.length} lezioni, {minutes} minuti</dt>
+          <dd>compresi</dd>
+        </div>
+        <div>
+          <dt>File, esercizi e aggiornamenti</dt>
+          <dd>compresi</dd>
+        </div>
+        <div>
+          <dt>Accesso senza scadenza</dt>
+          <dd>compreso</dd>
+        </div>
+      </dl>
+      <div class="total">
+        <span>Totale, una volta sola</span>
         <h2>{price} €</h2>
       </div>
+      {price === launch.price && <p>È il prezzo dei primi {launch.seats} iscritti. Poi il corso passa a {launch.then} €.</p>}
+      <p>
+        <strong>{refundDays} giorni per ripensarci.</strong> Scrivi a info@fedeinfe.ai e ti restituisco tutto.
+      </p>
       <p>
         L’abbonamento a Claude è separato. Per iniziare basta il piano gratuito. Alcuni esercizi avanzati richiedono un piano a
         pagamento.
@@ -42,14 +64,61 @@ const params = Astro.url.searchParams;
       <button class="button" name="action" value="buy">
         {demo ? "Simula acquisto" : "Paga con Stripe"} · {price} €
       </button>
-      <small>
-        {demo
-          ? "Questa prova sblocca l’aula locale. Alcuni video sono ancora in lavorazione."
-          : "Rimborso entro 14 giorni. Scrivi a info@fedeinfe.ai."}
-      </small>
+      {demo && <small>Questa prova sblocca l’aula locale. Alcuni video sono ancora in lavorazione.</small>}
     </form>
     <a class="plain" href="/school/#programma">
       Torna al programma
     </a>
   </section>
 </Layout>
+<style>
+  .order {
+    padding: 40px clamp(20px, 5vw, 40px) 32px;
+    margin-top: 44px;
+  }
+  .tag {
+    position: absolute;
+    top: -14px;
+    left: 26px;
+  }
+  dl {
+    margin: 0;
+  }
+  dl div,
+  .total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid #1e130226;
+  }
+  dd {
+    margin: 0;
+    color: #5c4d36;
+  }
+  .total {
+    border: 0;
+    border-top: 2px solid var(--ink);
+    padding-top: 16px;
+    font-weight: 750;
+  }
+  .order input[type="checkbox"] {
+    color-scheme: light;
+    accent-color: var(--ink);
+  }
+  .order .button {
+    background: var(--ink);
+    color: #fff;
+    width: 100%;
+    min-height: 60px;
+    font-size: 1.1rem;
+  }
+  .order .notice {
+    color: #8a2f1e;
+    font-weight: 700;
+  }
+  .order small {
+    color: #5c4d36;
+  }
+</style>

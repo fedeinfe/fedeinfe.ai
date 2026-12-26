@@ -79,7 +79,16 @@ pnpm school
 - [Home](http://127.0.0.1:4386/school/) opens the catalogue. The free sample opens the second lesson as soon as its film is imported.
 - [Studio](http://127.0.0.1:4386/school/studio) lists the current import. It is local-only. This is a material count, not editorial approval.
 - [Access](http://127.0.0.1:4386/school/accedi) accepts a fictitious address locally. The one-time link opens directly. A simulated purchase is scoped to the local database. No real emails, waiting-list subscriptions or purchases are created by the School demo.
-- `pnpm test` runs the unit tests. With the first two films imported, Chromium for Playwright and the dev server running, `pnpm test:school` exercises two browser contexts. With the import and a fresh `pnpm build`, `pnpm test:release` exercises the compiled handler, a stub inbox and signed Stripe test events on loopback. Run the browser test separately from builds so the dev server is not reloading.
+- `pnpm test` runs the unit tests. With the first two films imported, Chromium for Playwright and the dev server running, `pnpm test:school` runs three independent parts at once in the browser: the sales page on a computer and on a phone, a guest’s lessons and a student’s account. With the import and a fresh `pnpm build`, `pnpm test:release` exercises the compiled handler, a stub inbox and signed Stripe test events on loopback. Run the browser test separately from builds so the dev server is not reloading.
+
+### The sales page
+
+[Home.astro](src/school/Home.astro) puts the sections in order. Each one is in [src/school/home](src/school/home), with its own script and styles.
+
+- **One choice, read everywhere**: [pick.ts](src/school/home/pick.ts) holds the selected courses. The plan, the receipt, the bottom bar and the form all follow it. `quote()` in [content.ts](src/courses/content.ts) does the sums, so the suggestion on the receipt is always the real difference.
+- **The signature** drawn on the first sheet stays in the browser ([signature.ts](src/school/home/signature.ts)) and comes back on the certificate.
+- **Only true claims.** The launch price ends by itself, places left come from the orders, and the audience numbers in `content.ts` were read from socials.fedeinfe.ai on 26 December 2026. Update them with their date. There are no countdowns and no testimonials: add reviews only when students have written them, with their consent.
+- **The promises are terms of sale.** The refund days, launch price, price lock and upgrade by paying the difference are in `content.ts` and in [privacy.astro](src/pages/school/privacy.astro). Change them together. The upgrade and the checkout of the bundle still have to be built before the other two courses go on sale.
 
 ### Updating the course
 
@@ -94,6 +103,7 @@ The `current` file names a complete import directory. Copy only that directory t
 - Set `RESEND_API_KEY` for magic links and the existing waiting list. Do not enable click tracking on the access email. The link carries a fragment, requires confirmation, expires in 15 minutes and is single-use. The account cookie lasts 30 days.
 - Configure Stripe Checkout in EUR, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Subscribe `https://fedeinfe.ai/api/school/stripe` to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`. Access comes from a signed event for the expected product, amount and account. A return URL cannot grant access. A full refund removes access to that purchase even when webhook deliveries arrive out of order.
 - Sales default to closed. `SCHOOL_SALES=open` requires all credentials and an import matching the deployed syllabus with 23 videos, posters, captions and the files on the manifest. Leave sales closed until release approval, policy review, payment setup and a Stripe sandbox purchase and refund have been completed. Closing sales leaves existing students able to log in. The programming and video courses and the three-course bundle only collect interest while in preparation.
-- [content.ts](src/courses/content.ts) holds the three course prices and the FAQs. The bundle costs 75% of their sum, rounded once to the nearest cent. Check the purchase terms, tax configuration, transactional email capacity and the declared refund policy before accepting real payments.
+- Set `SCHOOL_OPENED` to the moment sales open, as an ISO date with its time zone. Whoever confirmed the waiting list before it keeps the launch price, read from Resend at checkout. Without it every confirmed person counts as early.
+- [content.ts](src/courses/content.ts) holds the three course prices and the FAQs. The base course costs `launch.price` for the first `launch.seats` orders, then `launch.then`. Refunded orders still count, so the price never goes back. The bundle costs 75% of the sum, rounded once to the nearest cent. Check the purchase terms, tax configuration, transactional email capacity and the declared refund policy before accepting real payments.
 
 See [the artwork notes](docs/illustrazioni.md) for the illustration prompts.
