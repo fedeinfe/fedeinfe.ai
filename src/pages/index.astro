@@ -1,34 +1,71 @@
 ---
-import CollapsibleSection from "../components/CollapsibleSection.astro";
-import ConsultingCard from "../components/ConsultingCard.astro";
-import Experience from "../components/Experience.astro";
-import Profile from "../components/Profile.astro";
-import Tree from "../components/Tree.astro";
-import Base from "../layouts/Base.astro";
-import { links, profile } from "../links";
+import "../school/school.css";
+import "../home/home.css";
+import Hero from "../home/Hero.astro";
+import Doors from "../home/Doors.astro";
+import Apps from "../home/Apps.astro";
+import Jobs from "../home/Jobs.astro";
+import Finale from "../home/Finale.astro";
+import { profile } from "../links";
+const title = "Federico Infelici · Metto l’AI al lavoro";
+const description = "Creo app con gli agenti AI, automatizzo i lavori ripetitivi delle aziende e ti insegno a usare Claude.";
 ---
 
-<Base title={profile.name} description={profile.bio}>
-  <Profile />
-  <a class="glass flex items-center gap-4 rounded-3xl p-4" lang="it" href="/school/">
-    <img src="/scuola/computer.webp" alt="" width="68" height="68"/>
-    <div><h2 class="text-xl font-bold tracking-tight">Fede Infe <span class="text-accent-ink">School</span></h2>
-      <p class="text-sm text-ink-soft">Impara a usare Claude · Prova una lezione →</p>
-    </div>
-  </a>
-  <ConsultingCard />
-  <CollapsibleSection title="Projects" animationDelay="80ms">
-    <nav aria-label="Projects" class="border-t border-(--hairline)">
-      <Tree nodes={links} />
-      <p class="px-4 py-3 text-center text-[0.8125rem] leading-snug text-ink-soft">When I feel like it, I'll add all the others too…</p>
-    </nav>
-  </CollapsibleSection>
-  <CollapsibleSection title="Experience" animationDelay="160ms">
-    <Experience />
-  </CollapsibleSection>
-</Base>
-
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL("/", Astro.site)} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffc53d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={new URL("/", Astro.site)} />
+    <meta property="og:image" content={new URL("/og.png", Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="home">
+    <a class="skip" href="#main">Salta al contenuto</a>
+    <header class="mast wrap gold">
+      <a class="wordmark" href="/">
+        <svg width="37" height="33" viewBox="0 0 37 33" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="35" height="27" rx="7" stroke="currentColor" stroke-width="2.6"></rect>
+          <path d="M12 32H25M18.5 28V32M13 8V13M24 8V13M10 16V19H13V21H24V19H27V16" stroke="currentColor" stroke-width="2.7"></path>
+        </svg>
+        <b>Fede Infe</b>
+      </a>
+      <nav aria-label="Sito">
+        <a href="/school/">School</a>
+        <a href="/consulenza/">Consulenza</a>
+        <a href="#app">App</a>
+        <a href="https://guide.fedeinfe.ai">Guide</a>
+      </nav>
+      <a class="login" href="#scrivimi">Scrivimi</a>
+    </header>
+    <main id="main">
+      <Hero />
+      <Doors />
+      <Apps />
+      <Jobs />
+      <Finale />
+    </main>
+    <footer class="band end">
+      <div class="wrap">
+        <small>© {new Date().getFullYear()} {profile.name} · P. IVA 02427350513</small>
+        <a href="/school/">School</a>
+        <a href="/consulenza/">Consulenza</a>
+        <a href="https://guide.fedeinfe.ai">Guide</a>
+      </div>
+    </footer>
+  </body>
+</html>
 <script>
-  import "../scripts/accordion";
-  import "../scripts/refraction";
+  import "../scripts/reveal";
 </script>

@@ -1,0 +1,17 @@
+/* What belongs to the home and to no section. The look is the School's: src/school/school.css. */
+.home h2 {
+  font-size: clamp(2.7rem, 6.4vw, 5.8rem);
+}
+.home [data-reveal] {
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.75s var(--spring);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.home .waiting {
+  opacity: 0;
+  transform: translateY(54px) scale(0.97);
+}
+.home .end small {
+  margin-right: auto;
+}

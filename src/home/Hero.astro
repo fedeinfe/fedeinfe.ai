@@ -1,0 +1,310 @@
+---
+// Federico comes out of big pixels, with the computer beside him. Each chip leads to a part of the page.
+import Arrow from "@lucide/astro/icons/arrow-right";
+import Mascotte from "../school/home/Mascotte.astro";
+import SocialIcon from "../components/SocialIcon.astro";
+import { profile } from "../links";
+import { audience } from "../courses/content";
+---
+
+<section class="band gold hero">
+  <div class="wrap">
+    <div class="pitch">
+      <h1><span><i>Metto l’AI</i></span> <span><i>al lavoro.</i></span></h1>
+      <p class="lead">
+        Sono Federico, sviluppatore dal 2014. Ti insegno a usare Claude nel tuo lavoro, creo app e tolgo alle aziende i compiti ripetitivi.
+      </p>
+      <div class="actions">
+        <a class="button dark" href="/school/">Scopri i corsi <Arrow size={20} /></a>
+        <a class="button light" href="/consulenza/">Consulenza per aziende</a>
+      </div>
+      <ul>
+        {profile.socials.map((social) => (
+          <li>
+            <a href={social.href} aria-label={social.label}>
+              <SocialIcon name={social.icon} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="scene">
+      <svg class="disc" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M7 0h6v1h2v1h2v1h1v2h1v2h1v6h-1v2h-1v2h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-2H1v-2H0V7h1V5h1V3h1V2h2V1h2z"></path>
+      </svg>
+      <div class="me" data-me>
+        <img src="/scuola/federico.webp" alt="Federico Infelici" width="600" height="600" fetchpriority="high" draggable="false" />
+        <canvas width="600" height="600" aria-hidden="true"></canvas>
+      </div>
+      <a class="chip a" href="/school/">Corsi su Claude</a>
+      <a class="chip b" href="#app">Le mie 20 app</a>
+      <a class="chip c" href="https://www.instagram.com/fedeinfe.ai/">{audience.followers} follower</a>
+      <div class="pal"><Mascotte first /></div>
+    </div>
+  </div>
+</section>
+<script>
+  // The portrait starts as a handful of pixels and sharpens. A touch does it again.
+  const me = document.querySelector<HTMLElement>("[data-me]")!;
+  const photo = me.querySelector("img")!;
+  const canvas = me.querySelector("canvas")!;
+  const ink = canvas.getContext("2d")!;
+  const small = document.createElement("canvas");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let busy = false;
+  async function sharpen(steps: number[]) {
+    if (busy || calm) return;
+    busy = true;
+    await photo.decode().catch(() => {});
+    ink.imageSmoothingEnabled = false;
+    me.classList.add("pixels");
+    for (const size of steps) {
+      small.width = small.height = size;
+      const brush = small.getContext("2d")!;
+      brush.drawImage(photo, 0, 0, size, size);
+      // Whole pixels only: no soft edges around the hair.
+      const image = brush.getImageData(0, 0, size, size);
+      for (let i = 3; i < image.data.length; i += 4) image.data[i] = image.data[i] > 110 ? 255 : 0;
+      brush.putImageData(image, 0, 0);
+      ink.clearRect(0, 0, 600, 600);
+      ink.drawImage(small, 0, 0, 600, 600);
+      await new Promise((go) => setTimeout(go, 125));
+    }
+    me.classList.remove("pixels");
+    busy = false;
+  }
+  void sharpen([9, 9, 12, 16, 22, 32, 48, 75, 120]);
+  me.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && void sharpen([48, 22, 14, 14, 22, 40, 75, 120]));
+  me.addEventListener("click", () => void sharpen([22, 10, 10, 16, 28, 60, 120]));
+</script>
+<style>
+  .hero {
+    padding-block: clamp(4px, 1.6vw, 26px) 0;
+  }
+  .hero > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 44px);
+    align-items: center;
+  }
+  .pitch {
+    padding-bottom: clamp(70px, 9vw, 130px);
+  }
+  h1 {
+    font-size: clamp(3.4rem, 7.9vw, 7.4rem);
+    line-height: 0.88;
+  }
+  h1 span {
+    display: block;
+    white-space: nowrap;
+    clip-path: inset(-0.06em -1em -0.16em);
+  }
+  h1 i {
+    display: block;
+    font-style: normal;
+    animation: rise 0.8s var(--ease) both;
+  }
+  h1 span + span i {
+    animation-delay: 0.1s;
+  }
+  .lead {
+    max-width: 26em;
+    margin-top: 28px;
+    font-weight: 600;
+    animation: arrive 0.7s 0.35s var(--ease) both;
+  }
+  .actions {
+    gap: 12px;
+    animation: arrive 0.7s 0.45s var(--ease) both;
+  }
+  .button {
+    min-height: 66px;
+    padding-inline: 32px;
+    font-size: 1.18rem;
+  }
+  .light {
+    background: #fff;
+  }
+  ul {
+    display: flex;
+    gap: 8px;
+    margin: 30px 0 0;
+    padding: 0;
+    list-style: none;
+    animation: arrive 0.7s 0.55s var(--ease) both;
+  }
+  li a {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+    background: #1e130217;
+    transition:
+      transform 0.3s var(--spring),
+      background 0.2s,
+      color 0.2s;
+  }
+  li a:hover {
+    transform: translateY(-4px) rotate(-6deg);
+    background: var(--ink);
+    color: #fff;
+  }
+  .scene {
+    position: relative;
+    align-self: end;
+    margin-right: clamp(0px, 2vw, 30px);
+  }
+  .disc {
+    position: absolute;
+    inset: 5% 0 auto;
+    width: 100%;
+    fill: var(--pink);
+    animation: grow 0.8s var(--spring) both;
+  }
+  .me {
+    position: relative;
+    cursor: pointer;
+    animation: land 0.8s 0.1s var(--ease) both;
+  }
+  .me :is(img, canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    image-rendering: pixelated;
+  }
+  .pixels canvas {
+    visibility: visible;
+  }
+  .pixels img {
+    visibility: hidden;
+  }
+  .pal {
+    position: absolute;
+    left: -17%;
+    bottom: -3%;
+    z-index: 2;
+    width: 39%;
+    filter: drop-shadow(0 14px 16px #0004);
+    cursor: pointer;
+    animation: hop 0.7s 0.9s var(--spring) both;
+  }
+  .chip {
+    position: absolute;
+    z-index: 2;
+    padding: 14px 19px;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    font: 780 clamp(1rem, 1.35vw, 1.2rem)/1.1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
+    box-shadow: 0 10px 22px #7a4a0040;
+    animation: pop 0.5s calc(1.1s + var(--i) * 0.13s) var(--spring) both;
+    transition: scale 0.3s var(--spring);
+  }
+  .chip:hover {
+    scale: 1.09;
+  }
+  .a {
+    --i: 0;
+    left: -9%;
+    top: 19%;
+    rotate: -5deg;
+    background: var(--red);
+  }
+  .b {
+    --i: 1;
+    right: -6%;
+    top: 7%;
+    rotate: 4deg;
+    background: var(--blue);
+    color: #fff;
+  }
+  .c {
+    --i: 2;
+    right: -7%;
+    bottom: 19%;
+    rotate: -3deg;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(112%) rotate(3deg);
+    }
+  }
+  @keyframes land {
+    from {
+      transform: translateY(16%);
+      opacity: 0;
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scale(0.4) rotate(-20deg);
+      opacity: 0;
+    }
+  }
+  @keyframes hop {
+    from {
+      transform: translate(-60%, 40%) rotate(-24deg);
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: translateY(24px) scale(0.4);
+      opacity: 0;
+    }
+  }
+  @media (max-width: 860px) {
+    .hero > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pitch {
+      padding-bottom: 0;
+    }
+    h1 {
+      font-size: clamp(2.8rem, 15.6vw, 7rem);
+    }
+    .lead {
+      margin-top: 20px;
+    }
+    .actions {
+      justify-content: flex-start;
+    }
+    .scene {
+      width: min(84%, 440px);
+      margin: 22px 4% 0 auto;
+    }
+  }
+  @media (max-width: 560px) {
+    .actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    .chip {
+      padding: 11px 14px;
+      font-size: 0.94rem;
+    }
+    .a {
+      left: -17%;
+      top: 13%;
+    }
+    .c {
+      bottom: 7%;
+    }
+    .button {
+      width: 100%;
+      min-height: 60px;
+    }
+    ul {
+      margin-top: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,168 @@
+---
+// The three things a visitor can do here, one card each.
+import Arrow from "@lucide/astro/icons/arrow-right";
+import { course } from "../courses/content";
+const doors = [
+  {
+    tone: "gold",
+    badge: "Corsi",
+    image: "computer",
+    title: "Impara a usare Claude",
+    text: `Con «${course.title}» parti da zero e impari a farci mail, preventivi ed Excel.`,
+    href: "/school/",
+    label: "Vai alla School",
+  },
+  {
+    tone: "blue",
+    badge: "Consulenza",
+    image: "programmazione",
+    title: "Automatizza la tua azienda",
+    text: "Mi racconti come lavorate. In 30 minuti ti dico quali attività puoi automatizzare e da quale partire.",
+    href: "/consulenza/",
+    label: "Prenota una chiamata",
+  },
+  {
+    tone: "pink",
+    badge: "Gratis",
+    image: "montaggio",
+    title: "Prova con le guide",
+    text: "Ti spiego passo passo come rifare quello che vedi nei miei Reel.",
+    href: "https://guide.fedeinfe.ai",
+    label: "Leggi le guide",
+  },
+];
+---
+
+<section class="band" id="inizia">
+  <div class="wrap">
+    <h2 data-reveal>Cosa vuoi fare?</h2>
+    <div class="doors">
+      {doors.map((door, i) => (
+        <a class={"door " + door.tone} href={door.href} data-reveal style={`--i:${i}`}>
+          <span class="badge">{door.badge}</span>
+          <img src={`/scuola/${door.image}.webp`} alt="" width="540" height="540" loading="lazy" />
+          <h3>{door.title}</h3>
+          <p>{door.text}</p>
+          {door.tone === "blue" && (
+            <p class="slot" data-slot hidden>
+              Primo orario libero: <b></b>
+            </p>
+          )}
+          <span class="go">
+            {door.label} <Arrow size={22} />
+          </span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+<script>
+  // Shows the first time that is really free. Without an answer the card stays as it is.
+  const slot = document.querySelector<HTMLElement>("[data-slot]")!;
+  fetch("/api/consulenza/slots")
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data: { slots?: string[] } | null) => {
+      const first = data?.slots?.[0];
+      if (!first) return;
+      const text = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      slot.querySelector("b")!.textContent = text.format(new Date(first));
+      slot.hidden = false;
+    })
+    .catch(() => {});
+</script>
+<style>
+  .doors {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 1.8vw, 26px);
+    margin-top: clamp(86px, 8.4vw, 124px);
+  }
+  .door {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 520px;
+    padding: 0 clamp(20px, 2vw, 30px) clamp(20px, 2vw, 28px);
+    border-radius: 36px;
+    background: var(--band);
+    color: var(--on);
+  }
+  .door:not(.waiting) {
+    transition: transform 0.45s var(--spring);
+  }
+  .door:not(.waiting):hover {
+    transform: translateY(-10px) rotate(-1.2deg);
+  }
+  .badge {
+    position: absolute;
+    top: 26px;
+    left: clamp(20px, 2vw, 30px);
+    padding: 10px 15px;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: 780 1.05rem/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  img {
+    width: 66%;
+    margin: -64px -6px 10px auto;
+    filter: drop-shadow(0 18px 16px #0005);
+    transition: transform 0.5s var(--spring);
+  }
+  .door:hover img {
+    transform: translateY(-12px) rotate(6deg) scale(1.06);
+  }
+  h3 {
+    margin-top: 0;
+    font-size: clamp(1.9rem, 2.9vw, 2.7rem);
+    font-weight: 850;
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+  }
+  p {
+    margin-top: 14px;
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.42;
+    color: var(--on-soft);
+  }
+  .door > :nth-last-child(2) {
+    margin-bottom: 24px;
+  }
+  .slot b {
+    color: var(--on);
+  }
+  .go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding: 18px 24px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 1.12rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  .go svg {
+    transition: transform 0.3s var(--spring);
+  }
+  .door:hover .go svg {
+    transform: translateX(6px);
+  }
+  @media (max-width: 960px) {
+    .doors {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 64px;
+    }
+    .door {
+      min-height: 0;
+    }
+    img {
+      width: min(52%, 250px);
+      margin-bottom: 18px;
+    }
+  }
+</style>
