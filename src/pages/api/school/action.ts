@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import Stripe from "stripe";
 import { randomUUID } from "node:crypto";
-import { accounts, demo, empty, identify, priceFor, sales, sameOrigin, session, store, student } from "../../../school/server";
+import { accounts, demo, empty, identify, price, sales, sameOrigin, session, store, student } from "../../../school/server";
 import { mail } from "../../../school/mail";
 import { product } from "../../../school/payments";
 import { isEmail, limit, line } from "../../../consulting/booking";
@@ -84,7 +84,7 @@ export const POST: APIRoute = async (ctx) => {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
     const base = "https://fedeinfe.ai/school/";
     try {
-      const euros = await priceFor(user.email);
+      const euros = price();
       const checkout = await stripe.checkout.sessions.create(
         {
           mode: "payment",

@@ -59,11 +59,11 @@ try {
     assert.equal(page.status, 200);
     const html = await page.text();
     assert.doesNotMatch(html, /Prova l’acquisto|Guarda la prima lezione|Demo locale/);
-    assert.deepEqual([...html.matchAll(/data-pick="(\w+)"/g)].map((match) => match[1]), ["base", "programmazione", "montaggio"]);
-    assert.match(html, /<a class="button" href="#lista" data-buy[^>]*>\s*<span[^>]*>Blocca questo prezzo/);
-    assert.doesNotMatch(html, /school\/acquista|Ne restano/);
-    assert.match(html, /data-total[^>]*>245,25\s€/);
-    assert.match(html, /Due corsi costano più di tre/);
+    // Sales are closed: the price is there, the way to pay is not.
+    assert.match(html, /data-total[^>]*>79\s€/);
+    assert.match(html, /href="#lista" data-buy[^>]*>\s*Avvisami quando apre/);
+    assert.match(html, /245,25\s€ invece di 327\s€/);
+    assert.doesNotMatch(html, /school\/acquista|ne restano|Blocca|5\.450/);
   }
   assert.equal((await request("/school/studio")).status, 404);
   assert.equal((await request("/api/school/media/2/video.mp4", { method: "HEAD" })).status, 200);
@@ -122,8 +122,9 @@ try {
   for (let i = 1; i < 100; i++) more.prepare("INSERT INTO orders(payment,student,paid) VALUES(?,?,1)").run("pi_" + i, null);
   more.close();
   const later = (await (await request("/school/")).text()).replaceAll("\u00a0", " ");
-  for (const now of [/data-total[^>]*>275,25 €/, /data-bar-total[^>]*>275,25 €/, /data-price="119"/]) assert.ok(now.test(later), String(now));
-  for (const old of [/245,25/, /Due corsi costano più di tre/, /79 €/]) assert.ok(!old.test(later), String(old));
+  for (const now of [/data-total[^>]*>119 €/, /data-bar-total[^>]*>119 €/, /data-price="119"/, /275,25 € invece di 367 €/, /aggiungi 156,25 €/])
+    assert.ok(now.test(later), String(now));
+  for (const old of [/245,25/, /79 €/, /primi 100/]) assert.ok(!old.test(later), String(old));
   await webhook("checkout.session.completed", { ...paid, amount_total: 11900, payment_intent: "pi_later" });
   assert.equal((await request(video)).status, 200);
   console.log(

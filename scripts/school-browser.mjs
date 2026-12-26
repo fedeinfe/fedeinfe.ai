@@ -21,11 +21,15 @@ const text = async (locator) => (await locator.innerText()).replace(/\s+/g, " ")
 
 async function sales(width) {
   const page = await tab(width);
-  const total = page.locator("[data-total]");
-  const nudge = page.locator("[data-nudge]");
-  const pick = (slug) => page.locator(`[data-pick="${slug}"]`).click();
   await page.goto(base, { waitUntil: "load" });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+
+  // The first price on the page is the one of the course, and the main buttons lead to the checkout.
+  const amounts = (await page.locator("main").innerText()).match(/[\d.,]+\s€/g).map((amount) => amount.replace(/\s/g, " "));
+  assert.equal(amounts[0], "79 €");
+  assert.equal(await text(page.locator("[data-main]")), "Compra il corso · 79 €");
+  for (const button of ["[data-main]", "[data-buy]", "[data-bar] a", ".last > div .button"])
+    assert.equal(await page.locator(button).getAttribute("href"), "/school/acquista", button);
 
   // The signature: a tap is not one, a drawn one is approved and reaches the certificate.
   const sheet = page.locator("[data-sign]");
@@ -52,7 +56,7 @@ async function sales(width) {
   await sheet.locator("[data-auto]").click();
   await sheet.locator("[data-stamp]").waitFor();
 
-  // The plan fills with the lessons of the chosen sentences and prepares the receipt.
+  // The plan fills with the lessons of the chosen sentences .
   const plan = page.locator("#piano");
   const note = (words) => plan.locator(".note", { hasText: words }).click();
   await note("Riscrivo la stessa mail");
@@ -61,39 +65,25 @@ async function sales(width) {
   assert.match(await text(plan.locator("[data-count]")), /^4 lezioni, \d+ minuti in tutto$/);
   assert.match(await plan.locator("[data-free]").getAttribute("href"), /02-chiedere-bene$/);
   await note("Vorrei un’app");
-  assert.equal(await text(total), "245,25 €");
-  await plan.locator("[data-price]").click();
-  assert.equal(await text(total), "208 €");
-  assert.match(await text(nudge), /^Con altri 37,25 € prendi anche Montaggio video con l’AI, invece di 119 €/);
+  assert.match(await text(plan.locator("[data-lines] li").last()), /Corso «Programmare con Claude» in arrivo/);
+  await note("Vorrei un’app");
+  assert.equal(await plan.locator("[data-lines] li").count(), 4);
 
   // Before and after: only the chosen answer can be read and reached.
   assert.ok(await page.locator('[data-card="after"]').evaluate((card) => card.inert));
   await page.locator('[data-side="after"]').click();
   assert.deepEqual(await page.locator("[data-card]").evaluateAll((cards) => cards.map((card) => card.inert)), [true, false]);
 
-  // The receipt, for every kind of choice. The form writes down the same courses and price.
-  const lock = async () => (await page.locator("[data-lock]").inputValue()).replace(/\s+/g, " ");
-  assert.deepEqual(await page.locator(".pick .what > strong").allTextContents(), ["Claude per intero", "Programmare con Claude", "Montaggio video con l’AI"]);
-  await pick("base");
-  await pick("montaggio");
-  assert.equal(await text(total), "248 €");
-  assert.match(await text(nudge), /^Aggiungi Claude per intero e spendi 2,75 € in meno/);
-  assert.equal(await lock(), "Prezzo bloccato: Programmare con Claude e Montaggio video con l’AI, 248 €");
-  assert.equal(await page.locator("[data-buy]").getAttribute("href"), "#lista");
-  await pick("programmazione");
-  await pick("montaggio");
-  assert.ok(await page.locator("[data-buy]").isHidden());
-  assert.equal(await lock(), "");
-  await pick("base");
-  assert.equal(await text(total), "79 €");
-  assert.match(await text(page.locator("[data-once]")), /Prezzo dei primi 100 iscritti, poi 119 €/i);
-  assert.equal(await page.locator("[data-buy]").getAttribute("href"), "/school/acquista");
-  await nudge.click();
-  assert.equal(await text(total), "245,25 €");
-  assert.match(await text(page.locator("[data-off]")), /327 €.*−81,75 €/);
-  assert.ok(await nudge.isHidden());
-  assert.equal(await text(page.locator("[data-lock-total]")), "245,25 €");
-  assert.equal(await lock(), "Prezzo bloccato: Tutti e tre i corsi, 245,25 €");
+  // The receipt has one course and one price. The other two come later, with the discount for all three.
+  const prices = page.locator("#prezzi");
+  assert.equal(await text(prices.locator("[data-total]")), "79 €");
+  assert.match(await text(prices), /primi 100 iscritti.*Poi passa a 119 €/);
+  assert.match(await text(prices), /Non sono previsti rimborsi/);
+  assert.deepEqual(await prices.locator("summary strong").allTextContents(), ["Programmare con Claude", "Montaggio video con l’AI"]);
+  assert.deepEqual((await prices.locator("summary small").allInnerTexts()).map((line) => line.replace(/\s+/g, " ")), ["In preparazione · 129 €", "In preparazione · 119 €"]);
+  assert.match(await text(prices.locator(".all")), /245,25 € invece di 327 €.*aggiungi 166,25 €/);
+  await prices.locator("summary").first().click();
+  assert.ok(await prices.locator("details ol").first().isVisible());
 
   // The hours: five a week at 20 € are 230 a year, 29 working days.
   assert.equal(await text(page.locator("[data-days]")), "29 giornate");
@@ -104,18 +94,16 @@ async function sales(width) {
   await page.locator("#tariffa").fill("80");
   assert.match(await text(page.locator("[data-back]")), /alla prima ora/);
 
-  // The bar follows the choice and leaves where the price or the form is already on screen.
+  // The bar leaves where the price or the form is already on screen.
   const bar = page.locator("[data-bar]");
-  assert.equal(await text(bar.locator("[data-bar-total]")), "245,25 €");
+  assert.equal(await text(bar.locator("[data-bar-total]")), "79 €");
   for (const [place, away] of Object.entries({ ".hero": true, "#prova": false, "[data-receipt]": true, "#decidi": false, "#lista": true })) {
     await page.locator(place).evaluate((el) => el.scrollIntoView({ block: "start" }));
     await page.waitForFunction((gone) => document.querySelector("[data-bar]").inert === gone, away);
   }
 
-  // The list: an answer survives a change of courses, a wrong address is refused, nothing leaves this computer.
+  // The list: a wrong address is refused, nothing leaves this computer.
   await page.fill("textarea", "Vorrei fare i turni.");
-  await pick("montaggio");
-  assert.equal(await page.inputValue("textarea"), "Vorrei fare i turni.");
   await page.fill("[data-list-form] [name=name]", "Marta Bianchi");
   assert.equal(await text(page.locator("[data-who]")), "Marta Bianchi");
   await page.fill("[data-list-form] [name=email]", "marta@");
@@ -132,8 +120,11 @@ async function sales(width) {
       assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= wide, wide + " px");
     }
   await page.setViewportSize({ width, height: 900 });
-  await page.locator(".hero .button").click();
+  await page.locator(".hero .button.ghost").click();
   await page.waitForURL(base + "lezioni/02-chiedere-bene");
+  await page.goto(base);
+  await page.locator("[data-main]").click();
+  await page.waitForURL(base + "accedi?next=checkout");
   console.log(`Sales page at ${width} px: signature, plan, receipt, hours, bar and local signup OK`);
 }
 
@@ -181,6 +172,7 @@ async function account() {
   const [a, b] = await Promise.all([tab(1400), tab(390)]);
   await login(a, true);
   assert.equal((await a.request.head(movie)).status(), 404);
+  assert.match(await text(a.locator(".seller")), /Vende Federico Infelici, .+P\. IVA/);
   assert.match(await text(a.locator(".order")), /79 €.*primi 100 iscritti.*119 €.*Non sono previsti rimborsi/);
   await a.check("[name=terms]");
   // Without the consent that closes the right of withdrawal the purchase does not start.
@@ -219,7 +211,7 @@ async function account() {
   await a.check("#exercise");
   await saved(a);
   await a.goto(base);
-  assert.match(await text(a.locator(".hero .button")), /Riprendi il corso/);
+  assert.match(await text(a.locator("[data-main]")), /Riprendi il corso/);
   assert.equal(await a.locator('[href="/school/acquista"]').count(), 0);
   console.log("Checkout, authenticated playback, seeking, speed and subtitles OK");
   await login(b);

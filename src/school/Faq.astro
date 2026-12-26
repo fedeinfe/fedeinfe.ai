@@ -7,12 +7,14 @@ interface Props {
   price: number;
   /** The free lesson can be watched now. */
   trial: boolean;
+  /** The course can be bought now. */
+  open: boolean;
   /** Adds the FAQPage structured data. Only one page should carry it. */
   structured?: boolean;
 }
 
-const { price, trial, structured = false } = Astro.props;
-const items = faqs(price, trial);
+const { price, trial, open, structured = false } = Astro.props;
+const items = faqs({ price, trial, open });
 const data = {
   "@context": "https://schema.org",
   "@type": "FAQPage",

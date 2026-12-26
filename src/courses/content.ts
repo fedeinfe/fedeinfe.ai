@@ -56,26 +56,6 @@ export function bundleOf(items: { price: number }[]) {
 }
 export const bundle = bundleOf(courses);
 
-/**
- * The bill for the chosen courses. `more` is what it takes to go from this choice to all three:
- * below zero when the bundle costs less than what is already chosen.
- */
-export function quote(picked: string[], items: { slug: string; title: string; price: number }[]) {
-  const chosen = items.filter((item) => picked.includes(item.slug));
-  const list = chosen.reduce((sum, item) => sum + cents(item.price), 0);
-  const all = chosen.length === items.length;
-  const offer = bundleOf(items);
-  return {
-    chosen,
-    missing: items.filter((item) => !picked.includes(item.slug)),
-    all,
-    list: list / 100,
-    saving: all ? offer.saving : 0,
-    total: all ? offer.price : list / 100,
-    more: (cents(offer.price) - list) / 100,
-  };
-}
-
 export const euro = (value: number) =>
   value.toLocaleString("it-IT", {
     style: "currency",
@@ -83,8 +63,8 @@ export const euro = (value: number) =>
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
   });
 
-/** The questions, with the base course at the price it has today. `trial`: the free lesson can be watched now. */
-export const faqs = (price: number, trial: boolean) => [
+/** The questions as they are today: the price of the base course, the free lesson online or not, sales open or not. */
+export const faqs = ({ price, trial, open }: { price: number; trial: boolean; open: boolean }) => [
   {
     question: "Non sono pratico di computer. Ce la faccio?",
     answer:
@@ -113,18 +93,22 @@ export const faqs = (price: number, trial: boolean) => [
     question: "Il prezzo resta questo?",
     answer:
       price === launch.price
-        ? `Claude per intero costa ${euro(launch.price)} per i primi ${launch.seats} iscritti, poi passa a ${euro(launch.then)}. Se sei in lista prima dell’apertura, il prezzo che vedi oggi resta il tuo.`
-        : `Sì. Il prezzo di lancio era per i primi ${launch.seats} iscritti e ora Claude per intero costa ${euro(price)}. Lo conserva solo chi era in lista prima dell’apertura.`,
+        ? `Claude per intero costa ${euro(launch.price)} per i primi ${launch.seats} iscritti, poi passa a ${euro(launch.then)}. Paghi una volta sola, senza abbonamento.`
+        : `Sì. Claude per intero costa ${euro(price)}. Paghi una volta sola, senza abbonamento.`,
   },
   {
-    question: "Prendo il base adesso o aspetto il pacchetto?",
+    question: "Prendo il base adesso o aspetto gli altri corsi?",
     answer:
-      "Puoi partire dal base. Quando escono anche gli altri due corsi, per completare il pacchetto paghi solo la differenza. In tutto spendi come chi li prende insieme.",
+      "Puoi partire dal base senza perdere lo sconto. Quando escono gli altri due corsi, per averli tutti e tre paghi solo la differenza e in tutto spendi come chi li prende insieme.",
   },
-  {
-    question: "Quando apre la School?",
-    answer: `Il primo a uscire è Claude per intero. Sto finendo i video e la data te la scrivo quando sono tutti pronti.${trial ? " Intanto puoi seguire la lezione 2, gratis." : ""}`,
-  },
+  ...(open
+    ? []
+    : [
+        {
+          question: "Quando apre la School?",
+          answer: `Il primo a uscire è Claude per intero. Sto finendo i video e la data te la scrivo quando sono tutti pronti.${trial ? " Intanto puoi seguire la lezione 2, gratis." : ""}`,
+        },
+      ]),
   {
     question: "Posso passare dal telefono al computer?",
     answer:

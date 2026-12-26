@@ -112,26 +112,10 @@ export async function confirm(input: Record<string, unknown>) {
   const email = verify(line(input.token, 600), secret());
   if (!email) throw new Refusal(410, "expired");
   // Opening the link also brings back someone who had unsubscribed. The contact may have been deleted meanwhile.
-  // The date of the first confirmation stays: it decides who keeps the launch price.
-  const known = await isConfirmed(email);
-  await call("POST", "/contacts", {
-    email,
-    unsubscribed: false,
-    ...(!known && { properties: { corsi_conferma: new Date().toISOString() } }),
-    segments: [{ id: segments.confirmed }],
-  });
+  await call("POST", "/contacts", { email, unsubscribed: false, properties: { corsi_conferma: new Date().toISOString() }, segments: [{ id: segments.confirmed }] });
   await call("PATCH", at(email), { unsubscribed: false });
   await resend("DELETE", `${at(email)}/segments/${segments.pending}`);
   return { ok: true };
-}
-
-/** Whether this person confirmed their place before sales opened: they keep the launch price. Throws when Resend does not answer. */
-export async function early(email: string, opened = process.env.SCHOOL_OPENED) {
-  const response = await resend("GET", at(email));
-  if (response.status === 404) return false;
-  if (!response.ok) throw new Error("Resend contact " + response.status);
-  const confirmed = Date.parse(((await response.json()) as Contact).properties?.corsi_conferma?.value ?? "");
-  return confirmed < (Date.parse(opened ?? "") || Infinity);
 }
 
 // ---- The sweep: late emails and old requests

@@ -7,14 +7,12 @@ import { freeSlots, horizon } from "./slots";
 const MINUTE = 60_000;
 
 export class Refusal extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly fields: Record<string, string>;
-  constructor(status: number, code: string, fields: Record<string, string> = {}) {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly fields: Record<string, string> = {},
+  ) {
     super(code);
-    this.status = status;
-    this.code = code;
-    this.fields = fields;
   }
 }
 

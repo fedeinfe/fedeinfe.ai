@@ -3,19 +3,21 @@ export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import { limits } from "../../courses/config";
 import { euro, launch } from "../../courses/content";
+import { demo, seller } from "../../school/server";
+const address = !demo && seller() ? ", " + seller() : "";
 ---
 
 <Layout title="Privacy e condizioni">
   <article class="wrap narrow prose">
     <h1>Privacy e condizioni</h1>
     <p>
-      Federico Infelici, P. IVA 02427350513, è il titolare del trattamento. Per assistenza, per vedere i tuoi dati, correggerli o
+      Federico Infelici, P. IVA 02427350513{address}, è il titolare del trattamento. Per assistenza, per vedere i tuoi dati, correggerli o
       cancellarli, scrivi a <a href="mailto:info@fedeinfe.ai">info@fedeinfe.ai</a>. Puoi rivolgerti al Garante per la protezione
       dei dati personali.
     </p>
     <h2>Lista d’attesa</h2>
     <p>
-      Raccolgo l’email, la data, la pagina di provenienza, i corsi scelti con il loro prezzo e, se li inserisci, il tuo nome e la risposta alla domanda. Li uso per
+      Raccolgo l’email, la data, la pagina di provenienza e, se li inserisci, il tuo nome e la risposta alla domanda. Li uso per
       scriverti dei corsi e decidere cosa insegnare, con il consenso che dai iscrivendoti e confermando l’email. Uso Resend, un
       servizio statunitense che spedisce le email. Se non confermi, cancello i dati dopo {limits.pendingDays} giorni. Se confermi,
       li conservo finché non ti cancelli con il link in ogni email sui corsi.
@@ -38,8 +40,7 @@ import { euro, launch } from "../../courses/content";
       sono esclusi. La lista d’attesa è gratuita e non impegna a comprare.
     </p>
     <p>
-      «Claude per intero» costa {euro(launch.price)} per i primi {launch.seats} acquisti, poi {euro(launch.then)}. Chi ha confermato
-      l’iscrizione alla lista prima dell’apertura delle vendite conserva i prezzi pubblicati in quel momento. Chi compra un corso
+      «Claude per intero» costa {euro(launch.price)} per i primi {launch.seats} acquisti, poi {euro(launch.then)}. Chi compra un corso
       singolo può completare il pacchetto pagando la differenza, quando sarà in vendita.
     </p>
     <p>

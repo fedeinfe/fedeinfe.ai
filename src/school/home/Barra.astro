@@ -1,33 +1,28 @@
 ---
 // The offer stays at hand between the hero and the form, and goes away where the price is already on screen.
 import Arrow from "@lucide/astro/icons/arrow-right";
-import { euro } from "../../courses/content";
+import { course, euro } from "../../courses/content";
 interface Props {
-  /** What all three cost today. */
+  /** What the course costs today. */
   price: number;
+  buy: { href: string; label: string };
 }
-const { price } = Astro.props;
+const { price, buy } = Astro.props;
 ---
 
-<aside class="bar" data-bar inert aria-label="La tua scelta">
+<aside class="bar" data-bar inert aria-label="Il corso">
   <div class="wrap">
     <p>
-      <span data-bar-name>Tutti e tre i corsi</span>
+      <span>{course.title}</span>
       <strong data-bar-total>{euro(price)}</strong>
     </p>
-    <a class="button" href="#prezzi">
-      Vedi il conto <Arrow size={18} />
+    <a class="button" href={buy.href}>
+      {buy.label} <Arrow size={18} />
     </a>
   </div>
 </aside>
 <script>
-  import { bill, euro, name, watch } from "./pick";
   const bar = document.querySelector<HTMLElement>("[data-bar]")!;
-  watch(() => {
-    const q = bill();
-    bar.querySelector("[data-bar-name]")!.textContent = q.chosen.length ? name(q) : "Scegli il tuo corso";
-    bar.querySelector("[data-bar-total]")!.textContent = q.chosen.length ? euro(q.total) : "";
-  });
   const seen = new Set<Element>();
   const look = new IntersectionObserver((entries) => {
     for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);

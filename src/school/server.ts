@@ -1,17 +1,19 @@
 import type { APIContext } from "astro";
 import { openStore, lifetime } from "./store";
 import { library } from "./catalog";
-import { basePrice, courses, launch } from "../courses/content";
-import { early } from "../courses/list";
+import { basePrice, courses } from "../courses/content";
 import { resolve } from "node:path";
 // Static build-time flag. No request parameter or production environment switch can issue a demo login.
 export const demo = import.meta.env.DEV;
 const env = process.env;
 export const accounts = demo || !!(env.SCHOOL_DB && env.RESEND_API_KEY);
+/** The business address the law asks a seller to show before the order. Sales stay closed without it. */
+export const seller = () => env.SCHOOL_SELLER || (demo ? "indirizzo da inserire" : "");
 export const sales = () =>
   !demo &&
   accounts &&
   env.SCHOOL_SALES === "open" &&
+  !!seller() &&
   !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.SCHOOL_CONTENT) &&
   library().ready();
 let connection: ReturnType<typeof openStore> | undefined;
@@ -21,11 +23,6 @@ export function store() {
 }
 /** Today's price of the base course, and the three courses with it. */
 export const price = () => basePrice(demo || env.SCHOOL_DB ? store().sold() : 0);
-/** The same, for one person: who was on the list before the opening keeps the launch price. */
-export async function priceFor(email: string) {
-  const now = price();
-  return demo || now === launch.price || !(await early(email)) ? now : launch.price;
-}
 export const offers = () => courses.map((item) => (item.slug === "base" ? { ...item, price: price() } : item));
 const key = demo ? "school_dev" : "__Host-school";
 type Context = Pick<APIContext, "cookies" | "request" | "url">;

@@ -1,6 +1,7 @@
 ---
 // The visitor recognises their own week and gets back the lessons for it.
 import Arrow from "@lucide/astro/icons/arrow-right";
+import { coming } from "../../courses/content";
 import { lessons, library, preview, url } from "../catalog";
 const pains: { text: string; lessons?: number[]; course?: string }[] = [
   { text: "Riscrivo la stessa mail dieci volte", lessons: [2, 16] },
@@ -14,10 +15,11 @@ const pains: { text: string; lessons?: number[]; course?: string }[] = [
   { text: "Devo montare video e non ho tempo", course: "montaggio" },
 ];
 const lib = library();
+const extras = coming.map(({ slug, title }) => ({ slug, title }));
 const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds, free: preview(l) && lib.hasSheet(l) ? url(l) : "" }));
 ---
 
-<section id="piano" class="wrap block plan" data-plan={JSON.stringify(data)}>
+<section id="piano" class="wrap block plan" data-plan={JSON.stringify(data)} data-extras={JSON.stringify(extras)}>
   <div class="intro">
     <h2>Cosa ti ruba tempo ogni settimana?</h2>
     <p>Tocca le frasi che diresti anche tu. Il piano si riempie con le lezioni che ti servono.</p>
@@ -39,7 +41,7 @@ const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds,
     </ol>
     <p class="count" data-count hidden></p>
     <div class="go" data-go hidden>
-      <a class="button" href="#prezzi" data-price>
+      <a class="button" href="#prezzi">
         Vedi quanto costa <Arrow size={18} />
       </a>
       <a class="free" data-free hidden>Comincia gratis dalla prima</a>
@@ -47,10 +49,10 @@ const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds,
   </div>
 </section>
 <script>
-  import { items, pick } from "./pick";
   type Line = { id: number; title: string; seconds: number; free: string };
   const plan = document.querySelector<HTMLElement>("[data-plan]")!;
   const all: Line[] = JSON.parse(plan.dataset.plan!);
+  const others: { slug: string; title: string }[] = JSON.parse(plan.dataset.extras!);
   const find = <T extends HTMLElement>(name: string) => plan.querySelector<T>(name)!;
   const lines = find("[data-lines]");
   const empty = [...lines.children].map((li) => li.cloneNode(true));
@@ -73,10 +75,10 @@ const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds,
     const on = notes.filter((n) => n.ariaPressed === "true");
     const ids = new Set(on.flatMap((n) => n.dataset.lessons?.split(",").map(Number) ?? []));
     const chosen = all.filter((l) => ids.has(l.id));
-    const extra = items.filter((c) => on.some((n) => n.dataset.course === c.slug));
+    const extra = others.filter((c) => on.some((n) => n.dataset.course === c.slug));
     lines.replaceChildren(
       ...(on.length
-        ? [...chosen.map((l) => row(String(l.id), l.title, clock(l.seconds))), ...extra.map((c) => row("+", "Corso «" + c.title + "»", ""))]
+        ? [...chosen.map((l) => row(String(l.id), l.title, clock(l.seconds))), ...extra.map((c) => row("+", "Corso «" + c.title + "»", "in arrivo"))]
         : empty.map((li) => li.cloneNode(true))),
     );
     const minutes = Math.round(chosen.reduce((sum, l) => sum + l.seconds, 0) / 60);
@@ -91,7 +93,6 @@ const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds,
       free.href = gift.free;
       free.textContent = `Guarda gratis la ${gift.id}`;
     }
-    find("[data-price]").onclick = () => pick([...(chosen.length ? ["base"] : []), ...extra.map((c) => c.slug)]);
   }
   for (const note of notes)
     note.onclick = () => {

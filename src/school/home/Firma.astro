@@ -1,37 +1,22 @@
 ---
-// The sheet of the hero: Claude's work, ready, and the line where the visitor signs.
+// The sheet of the hero: an email written by Claude, with what to check marked, and the line where the visitor signs.
+// No amounts here: the first price a visitor reads must be the one of the course.
 import { pad } from "./signature";
-const rows = [
-  ["Sala", "900 €"],
-  ["Pranzo", "1.800 €"],
-  ["Pullman", "780 €"],
-  ["Attività di squadra", "1.200 €"],
-  ["Materiali", "320 €"],
-  ["Fotografo", "450 €"],
-];
 ---
 
 <div class="scene">
   <img class="machine" src="/scuola/computer.webp" alt="" width="1280" height="1280" fetchpriority="high" draggable="false" />
   <figure class="sheet deal" data-sign>
     <span class="tag">Preparato da Claude</span>
-    <h2>Giornata aziendale, 40 persone</h2>
-    <dl>
-      {rows.map(([what, cost]) => (
-        <div>
-          <dt>{what}</dt>
-          <dd>{cost}</dd>
-        </div>
-      ))}
-      <div class="sum">
-        <dt>
-          Totale <small>su 6.000 €</small>
-        </dt>
-        <dd>
-          <mark>5.450 €</mark>
-        </dd>
-      </div>
-    </dl>
+    <h2>Conferma del pullman</h2>
+    <div class="letter">
+      <p>Buongiorno,</p>
+      <p>
+        confermo il pullman per <mark>venerdì 18 giugno</mark>: siamo in <mark>40 persone</mark> e partiamo alle <mark>8:30</mark>.
+      </p>
+      <p>Mi manda due righe di conferma entro il 9&nbsp;aprile?</p>
+      <p>Grazie e buon lavoro,</p>
+    </div>
     <div class="pad">
       <svg viewBox={`0 0 ${pad.width} ${pad.height}`} preserveAspectRatio="none" role="img" aria-label="Spazio per la tua firma">
         <path data-ink />
@@ -39,10 +24,10 @@ const rows = [
       <span class="hint" data-hint>Firma qui, col dito o col mouse</span>
     </div>
     <figcaption>
-      <span data-say role="status">Tu controlli e firmi. La firma resta sul tuo dispositivo.</span>
+      <span data-say role="status">Controlla i dati e firma. La firma resta sul tuo dispositivo.</span>
       <button type="button" data-auto>Firma al posto mio</button>
     </figcaption>
-    <span class="stamp" data-stamp hidden>Approvato</span>
+    <span class="stamp" data-stamp hidden>Approvata</span>
   </figure>
 </div>
 <script>
@@ -74,7 +59,7 @@ const rows = [
         ],
         { duration: 320, easing: "cubic-bezier(.3,0,.2,1)" },
       );
-    say.textContent = "Approvato. Un foglio così lo prepari nella lezione 9.";
+    say.textContent = "Approvata. Una mail così la fai scrivere nella lezione 16.";
     auto.textContent = "Cancella la firma";
   }
   const done = () => {
@@ -160,34 +145,17 @@ const rows = [
     letter-spacing: -0.02em;
     margin-bottom: 10px;
   }
-  dl {
+  .letter {
+    display: grid;
+    gap: 11px;
+    font-size: 1.03rem;
+    line-height: 1.55;
+  }
+  .letter p {
+    color: var(--ink);
+  }
+  .letter mark {
     margin: 0;
-  }
-  dl div {
-    display: flex;
-    justify-content: space-between;
-    padding: 5px 0;
-    border-bottom: 1px solid #1e130221;
-    font-size: 0.97rem;
-  }
-  dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-  .sum {
-    border: 0;
-    align-items: baseline;
-    padding-top: 12px;
-    font: 780 1.2rem/1.2 Archivo, Arial, sans-serif;
-  }
-  .sum small {
-    color: #6b5c44;
-    font: 600 0.85rem Manrope, Arial, sans-serif;
-    margin-left: 4px;
-  }
-  .sum dd {
-    font-size: 1.75rem;
-    letter-spacing: -0.03em;
   }
   .pad {
     position: relative;

@@ -165,8 +165,14 @@ mark {
   gap: 46px clamp(36px, 6vw, 84px);
   align-items: center;
 }
+.last > div:first-child > .button {
+  margin-top: 24px;
+}
+.last .diploma {
+  margin-top: 48px;
+}
 .last > div:first-child > p {
-  margin: 16px 0 44px;
+  margin-top: 16px;
   font-size: 1.12rem;
   max-width: 32em;
 }

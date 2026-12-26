@@ -7,7 +7,7 @@ import { record } from "../src/school/payments.ts";
 import { renderMarkdown } from "../src/school/markdown.ts";
 import { quizzes } from "../src/school/quiz.ts";
 import program from "../src/school/program.json" with { type: "json" };
-import { basePrice, bundle, bundleOf, courses, euro, faqs, launch, quote } from "../src/courses/content.ts";
+import { basePrice, bundle, bundleOf, courses, euro, faqs, launch } from "../src/courses/content.ts";
 
 test("the bundle costs 2.25 times the mean price of the three courses", () => {
   assert.deepEqual(
@@ -105,22 +105,6 @@ test("only the correct paid session grants access, replay and out of order refun
   db.close();
 });
 
-test("the receipt adds up and always says what all three would cost from here", () => {
-  const sum = (...picked) => {
-    const { list, total, saving, more, all } = quote(picked, courses);
-    return { list, total, saving, more, all };
-  };
-  assert.deepEqual(sum(), { list: 0, total: 0, saving: 0, more: 245.25, all: false });
-  assert.deepEqual(sum("base"), { list: 79, total: 79, saving: 0, more: 166.25, all: false });
-  assert.deepEqual(sum("base", "programmazione"), { list: 208, total: 208, saving: 0, more: 37.25, all: false });
-  assert.deepEqual(sum("programmazione", "montaggio"), { list: 248, total: 248, saving: 0, more: -2.75, all: false });
-  assert.deepEqual(sum("base", "programmazione", "montaggio"), { list: 327, total: 245.25, saving: 81.75, more: -81.75, all: true });
-  assert.deepEqual(
-    quote(["base", "unknown"], courses).missing.map((item) => item.slug),
-    ["programmazione", "montaggio"],
-  );
-});
-
 test("the launch price ends after the first hundred orders and refunds do not bring it back", () => {
   assert.equal(basePrice(0), 79);
   assert.equal(basePrice(99), 79);
@@ -172,11 +156,14 @@ test("the purchase email repeats the consent that closes the right of withdrawal
   assert.match(text, /articolo 59, lettera o/);
   assert.match(text, /garanzia legale di conformità/);
 });
-test("the questions follow the price and the free lesson", () => {
-  const say = (...now) => faqs(...now).map((item) => item.answer.replaceAll("\u00a0", " ")).join("\n");
-  assert.match(say(79, true), /79 € per i primi 100/);
-  assert.doesNotMatch(say(119, true), /79 €/);
-  assert.match(say(79, true), /La lezione 2 è gratis: provala/);
-  assert.doesNotMatch(say(79, false), /La lezione 2 è gratis|Intanto puoi/);
-  for (const trial of [true, false]) assert.match(say(79, trial), /non sono previsti rimborsi/);
+test("the questions follow the price, the free lesson and the opening", () => {
+  const say = (now) => faqs({ price: 79, trial: true, open: true, ...now }).map((item) => item.question + " " + item.answer.replaceAll("\u00a0", " ")).join("\n");
+  assert.match(say(), /79 € per i primi 100 iscritti, poi passa a 119 €/);
+  assert.doesNotMatch(say({ price: 119 }), /79 €/);
+  assert.match(say(), /La lezione 2 è gratis: provala/);
+  assert.doesNotMatch(say({ trial: false }), /La lezione 2 è gratis/);
+  assert.doesNotMatch(say(), /Quando apre la School/);
+  assert.match(say({ open: false }), /Quando apre la School.*Intanto puoi seguire la lezione 2/);
+  assert.doesNotMatch(say({ open: false, trial: false }), /Intanto puoi/);
+  for (const trial of [true, false]) assert.match(say({ trial }), /non sono previsti rimborsi/);
 });

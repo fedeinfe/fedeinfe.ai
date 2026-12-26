@@ -1,16 +1,16 @@
 ---
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
-import { sales, demo, student, price as current, priceFor } from "../../school/server";
+import { sales, demo, student, price as current, seller } from "../../school/server";
 import { minutes, lessons, url } from "../../school/catalog";
 import { launch } from "../../courses/content";
+import { contactEmail, callerPhone } from "../../consulting/config";
 import "../../school/home.css";
 const user = student(Astro);
 if (user?.enrolled) return Astro.redirect("/school/area");
 if (!demo && !sales()) return Astro.redirect("/school/#lista");
 if (!user) return Astro.redirect("/school/accedi?next=checkout");
-// Resend may not answer: the checkout asks again and stops if it cannot know.
-const price = await priceFor(user.email).catch(current);
+const price = current();
 const params = Astro.url.searchParams;
 ---
 
@@ -70,6 +70,9 @@ const params = Astro.url.searchParams;
       </button>
       {demo && <small>Questa prova sblocca l’aula locale. Alcuni video sono ancora in lavorazione.</small>}
     </form>
+    <p class="seller">
+      Vende Federico Infelici, {seller()}. P. IVA 02427350513, <a href={"mailto:" + contactEmail}>{contactEmail}</a>, {callerPhone}.
+    </p>
     <a class="plain" href="/school/#programma">
       Torna al programma
     </a>
@@ -122,6 +125,11 @@ const params = Astro.url.searchParams;
     width: 100%;
     min-height: 60px;
     font-size: 1.1rem;
+  }
+  .seller {
+    margin: 22px 0 8px;
+    font-size: 0.93rem;
+    color: var(--sub);
   }
   .order .notice {
     color: #8a2f1e;

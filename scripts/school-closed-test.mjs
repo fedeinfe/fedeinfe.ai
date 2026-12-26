@@ -5,7 +5,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-for (const name of ["SCHOOL_DB", "SCHOOL_SALES", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) delete process.env[name];
+for (const name of ["SCHOOL_DB", "SCHOOL_SALES", "SCHOOL_SELLER", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) delete process.env[name];
 Object.assign(process.env, {
   ASTRO_NODE_AUTOSTART: "disabled",
   SCHOOL_CONTENT: mkdtempSync(join(tmpdir(), "school-closed-")),
@@ -26,9 +26,9 @@ try {
     const page = await get(path);
     assert.equal(page.status, 200, path);
     const html = (await page.text()).replaceAll("\u00a0", " ");
-    for (const there of [/data-total[^>]*>245,25 €/, /Non faccio rimborsi/, /Il giorno dell’apertura trovi/, /Blocca il prezzo/, /data-list-form/])
+    for (const there of [/data-total[^>]*>79 €/, /Costerà 79 €/, /Non faccio rimborsi/, /Il giorno dell’apertura trovi/, /Avvisami quando apre/, /data-list-form/])
       assert.ok(there.test(html), path + " " + there);
-    for (const missing of [/<video/, /lezioni\/0/, /school\/accedi/, /school\/acquista/, /è qui, intera/, /lezione gratis<\/a>/, /30 giorni/, /Ne restano/, /Demo locale/])
+    for (const missing of [/<video/, /lezioni\/0/, /school\/accedi/, /school\/acquista/, /è qui, intera/, /lezione gratis<\/a>/, /30 giorni/, /ne restano/, /Demo locale/, /Blocca/, /Compra il corso/])
       assert.ok(!missing.test(html), path + " " + missing);
   }
   assert.equal((await get("/school/privacy")).status, 200);

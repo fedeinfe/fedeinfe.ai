@@ -37,6 +37,6 @@ export function receipt(paid: { payment: string; cents: number; consent: string 
     "Le condizioni complete: https://fedeinfe.ai/school/privacy#condizioni",
     "",
     "Buon lavoro,",
-    "Federico Infelici · P. IVA 02427350513",
+    `Federico Infelici · P. IVA 02427350513 · ${process.env.SCHOOL_SELLER ?? ""}`,
   ].join("\n");
 }
