@@ -1,0 +1,68 @@
+---
+// The pages with one thing to do: sign in, open the link, pay, confirm an email. A bright band with the computer beside the form.
+import Mascotte from "./home/Mascotte.astro";
+import type { tones } from "./catalog";
+interface Props {
+  tone?: (typeof tones)[number];
+  /** The colour of the pixel disc behind the computer. */
+  disc?: string;
+}
+const { tone = "gold", disc = "pink" } = Astro.props;
+---
+
+<section class:list={["band door", tone]}>
+  <div class="wrap">
+    <div class="say">
+      <slot />
+    </div>
+    <div class="side" style={`--disc:var(--${disc})`}>
+      <slot name="side">
+        <svg class="disc" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M7 0h6v1h2v1h2v1h1v2h1v2h1v6h-1v2h-1v2h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-2H1v-2H0V7h1V5h1V3h1V2h2V1h2z"></path>
+        </svg>
+        <Mascotte first />
+      </slot>
+    </div>
+  </div>
+</section>
+<style>
+  .door {
+    display: grid;
+    align-items: center;
+    min-height: calc(100dvh - 92px);
+    padding-block: clamp(24px, 4vw, 60px) clamp(60px, 7vw, 100px);
+  }
+  .door > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 40px clamp(36px, 6vw, 90px);
+    align-items: center;
+  }
+  .say > :global(:is(form, .button)) {
+    margin-top: 28px;
+  }
+  .say > :global(.plain) {
+    margin-top: 22px;
+  }
+  .side {
+    position: relative;
+  }
+  .disc {
+    position: absolute;
+    inset: 3% 2% auto;
+    width: 96%;
+    fill: var(--disc);
+  }
+  @media (max-width: 860px) {
+    .door {
+      min-height: 0;
+    }
+    .door > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .side:has(> .disc) {
+      width: min(76%, 320px);
+      margin-inline: auto;
+    }
+  }
+</style>

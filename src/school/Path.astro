@@ -1,0 +1,85 @@
+---
+// The whole course at a glance: one block for each lesson, in the colour of its module.
+import Check from "@lucide/astro/icons/check";
+import { library, lessons, tone, url, allowed, type Unit } from "./catalog";
+import type { Progress, Student } from "./store";
+interface Props {
+  rows: Progress[];
+  user: Student;
+  current: Unit;
+  buy: string;
+}
+const { rows, user, current, buy } = Astro.props;
+const lib = library();
+---
+
+<ol class="path">
+  {lessons.map((l) => {
+    const done = rows.some((r) => r.lesson === l.id && r.completed);
+    const open = allowed(l, user) && lib.hasSheet(l);
+    return (
+      <li>
+        <a
+          class:list={[tone(l), { done, now: l.id === current.id && !done, locked: !open }]}
+          href={open ? url(l) : buy}
+          title={l.title}
+          aria-label={`Lezione ${l.id}, ${l.title}${done ? ", fatta" : open ? "" : ", nel corso completo"}`}
+        >
+          {done ? <Check size={24} stroke-width={3.6} /> : l.id}
+        </a>
+      </li>
+    );
+  })}
+</ol>
+<style>
+  .path {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--band) 20%, #14110f);
+    color: var(--tint);
+    font: 840 clamp(1.2rem, 2.2vw, 1.9rem)/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.04em;
+    transition: transform 0.3s var(--spring);
+  }
+  a:hover {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+  .done,
+  .now {
+    background: var(--band);
+    color: var(--on);
+  }
+  .now {
+    box-shadow:
+      0 0 0 4px #14110f,
+      0 0 0 8px var(--tint);
+    animation: here 1.8s ease-in-out infinite;
+  }
+  .locked {
+    opacity: 0.55;
+  }
+  @keyframes here {
+    50% {
+      transform: scale(0.93);
+    }
+  }
+  @media (max-width: 760px) {
+    .path {
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    a {
+      border-radius: 13px;
+    }
+  }
+</style>

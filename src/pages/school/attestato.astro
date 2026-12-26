@@ -2,6 +2,7 @@
 export const prerender = false;
 import { createHash } from "node:crypto";
 import Layout from "../../school/Layout.astro";
+import Back from "@lucide/astro/icons/arrow-left";
 import Wordmark from "../../school/SchoolWordmark.astro";
 import { lessons } from "../../school/catalog";
 import { pad } from "../../school/home/signature";
@@ -22,47 +23,149 @@ const code = createHash("sha256")
 ---
 
 <Layout title="Attestato">
-  <div class="wrap area">
-    <div class="section-top">
-      <a class="plain" href="/school/area">
-        ← La mia aula
-      </a>
-      {user.name ? (
-        <button id="print" class="button">
-          Stampa o salva in PDF
-        </button>
-      ) : (
-        <a class="button" href="/school/area#account">
-          Aggiungi il tuo nome
-        </a>
-      )}
+  <section class="band gold">
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <a class="plain" href="/school/area">
+            <Back size={18} /> La mia aula
+          </a>
+          <h1>Ce l’hai fatta.</h1>
+        </div>
+        {user.name ? (
+          <button id="print" class="button dark">
+            Stampa o salva in PDF
+          </button>
+        ) : (
+          <a class="button dark" href="/school/area#account">
+            Aggiungi il tuo nome
+          </a>
+        )}
+      </div>
+      <article class="certificate">
+        <Wordmark />
+        <p>{demo ? "Facsimile · " : ""}Attestato di completamento</p>
+        <h2>{user.name || "Nome e cognome"}</h2>
+        <p>ha completato le {lessons.length} lezioni del corso</p>
+        <h3>Claude per intero</h3>
+        <div class="foot">
+          <svg viewBox={`0 0 ${pad.width} ${pad.height}`} role="img" aria-label="La tua firma" data-mine style="display:none">
+            <path />
+          </svg>
+          <p>
+            Federico Infelici<br />
+            {date}<br />
+            {code}
+          </p>
+        </div>
+        <svg class="stamp" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M5 0h4v1h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1H9v1H5v-1H3v-1H2v-1H1V9H0V5h1V3h1V2h1V1h2z"></path>
+          <path class="face" d="M4 3h1v3H4zM9 3h1v3H9zM3 8h1v1H3zM10 8h1v1h-1zM4 9h1v1H4zM9 9h1v1H9zM5 10h4v1H5z"></path>
+        </svg>
+      </article>
     </div>
-    <article class="certificate panel">
-      <Wordmark />
-      <p class="eyebrow">{demo ? "Facsimile · " : ""}Attestato di completamento</p>
-      <h1>{user.name || "Nome e cognome"}</h1>
-      <p>ha completato le {lessons.length} lezioni del corso</p>
-      <h2>Claude per intero</h2>
-      <svg viewBox={`0 0 ${pad.width} ${pad.height}`} role="img" aria-label="La tua firma" data-mine style="display:none">
-        <path />
-      </svg>
-      <p>
-        Federico Infelici · {date} · {code}
-      </p>
-    </article>
-  </div>
+  </section>
 </Layout>
 <style>
-  svg {
-    width: 220px;
-    border-bottom: 1px solid #ffffff59;
+  .band.gold {
+    padding-block: 10px clamp(70px, 8vw, 120px);
   }
-  path {
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+  }
+  .top h1 {
+    margin-top: 12px;
+  }
+  .certificate {
+    position: relative;
+    margin-top: 36px;
+    padding: clamp(26px, 4.6vw, 66px);
+    border-radius: clamp(30px, 4vw, 56px);
+    background: var(--pink);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .certificate p {
+    font-size: 1.1rem;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  .certificate > p:first-of-type {
+    margin-top: clamp(40px, 6vw, 84px);
+  }
+  .certificate h2 {
+    margin: 10px 0 18px;
+    font-size: clamp(3rem, 8.4vw, 7.6rem);
+    line-height: 0.88;
+  }
+  .certificate h3 {
+    margin-top: 6px;
+    font-size: clamp(1.7rem, 3.4vw, 2.9rem);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 24px;
+    margin-top: clamp(30px, 4vw, 54px);
+  }
+  .foot svg {
+    width: 260px;
+    padding-bottom: 6px;
+    border-bottom: 3px solid var(--ink);
+  }
+  .foot path {
     fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
+    stroke: var(--blue);
+    stroke-width: 4;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  .stamp {
+    position: absolute;
+    top: clamp(16px, 3vw, 44px);
+    right: clamp(14px, 4vw, 56px);
+    width: clamp(110px, 17vw, 230px);
+    transform: rotate(10deg);
+    fill: var(--gold);
+  }
+  .face {
+    fill: var(--ink);
+  }
+  @media print {
+    .band.gold {
+      padding: 0;
+      background: none;
+    }
+    .band .wrap {
+      width: 100%;
+    }
+    .top {
+      display: none;
+    }
+    .certificate {
+      margin: 0;
+      padding: 46px 52px;
+      break-inside: avoid;
+    }
+    .certificate h2 {
+      font-size: 70px;
+    }
+    .certificate > p:first-of-type {
+      margin-top: 60px;
+    }
+    .stamp {
+      top: 26px;
+      right: 40px;
+      width: 170px;
+    }
   }
 </style>
 <script>

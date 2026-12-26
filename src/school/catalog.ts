@@ -5,6 +5,9 @@ import type { Progress, Student } from "./store";
 export const lessons = program;
 export type Unit = (typeof lessons)[number];
 export const modules = [...new Set(lessons.map((l) => l.module))];
+/** The colour of each module: its number, its lessons and their pages. The classes are in school.css. */
+export const tones = ["gold", "blue", "pink", "red", "white"] as const;
+export const tone = (l: Unit) => tones[modules.indexOf(l.module) % tones.length];
 export const minutes = Math.round(lessons.reduce((t, l) => t + l.seconds, 0) / 60);
 export const pad = (n: number) => String(n).padStart(2, "0");
 export const clock = (sec: number) => Math.floor(sec / 60) + ":" + pad(Math.floor(sec % 60));

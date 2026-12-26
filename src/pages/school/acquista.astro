@@ -1,11 +1,12 @@
 ---
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
+import Door from "../../school/Door.astro";
+import Check from "@lucide/astro/icons/check";
 import { sales, demo, student, price as current, seller } from "../../school/server";
 import { minutes, lessons, url } from "../../school/catalog";
 import { launch } from "../../courses/content";
 import { contactEmail, callerPhone } from "../../consulting/config";
-import "../../school/home.css";
 const user = student(Astro);
 if (user?.enrolled) return Astro.redirect("/school/area");
 if (!demo && !sales()) return Astro.redirect("/school/#lista");
@@ -15,40 +16,35 @@ const params = Astro.url.searchParams;
 ---
 
 <Layout title="Acquista il corso base">
-  <section class="wrap narrow">
-    <p class="eyebrow">{demo ? "Acquisto di prova · Nessun addebito" : "Riepilogo dell’ordine"}</p>
+  <Door>
+    {demo && <p class="fine">Acquisto di prova. Nessun addebito.</p>}
     <h1>Claude per intero</h1>
-    <p>
-      L’accesso si apre su <strong>{user.email}</strong> appena il pagamento è confermato.
+    <p class="lead">
+      Lo apri con <strong>{user.email}</strong> appena il pagamento è confermato.
     </p>
-    <form class="sheet order fields" method="post" action="/api/school/action">
-      <span class="tag">Il tuo conto</span>
-      <dl>
-        <div>
-          <dt>{lessons.length} lezioni, {minutes} minuti</dt>
-          <dd>compresi</dd>
-        </div>
-        <div>
-          <dt>File, esercizi e aggiornamenti</dt>
-          <dd>compresi</dd>
-        </div>
-        <div>
-          <dt>Accesso senza scadenza</dt>
-          <dd>compreso</dd>
-        </div>
-      </dl>
-      <div class="total">
-        <span>Totale, una volta sola</span>
-        <h2>{price} €</h2>
-      </div>
-      {price === launch.price && <p>È il prezzo dei primi {launch.seats} iscritti. Poi il corso passa a {launch.then} €.</p>}
-      <p>
-        <strong>Non sono previsti rimborsi.</strong> Se non l’hai ancora fatto, prova prima <a href={url(lessons[1])}>la lezione gratis</a>.
+    <ul>
+      {[`${lessons.length} lezioni, ${minutes} minuti di video`, "File, esercizi e aggiornamenti", "Attestato col tuo nome", "Accesso senza scadenza"].map((line) => (
+        <li>
+          <Check size={22} stroke-width={3.2} /> {line}
+        </li>
+      ))}
+    </ul>
+    <p class="fine seller">
+      Vende Federico Infelici, {seller()}. P. IVA 02427350513, <a href={"mailto:" + contactEmail}>{contactEmail}</a>, {callerPhone}.
+    </p>
+    <a class="plain" href="/school/#programma">
+      Rivedi il programma
+    </a>
+    <form slot="side" class="panel order fields" method="post" action="/api/school/action">
+      <img src="/scuola/base.webp" alt="" width="570" height="570" />
+      <p class="total">
+        <strong>{price} €</strong>
+        <span>una volta sola{price === launch.price && `. È il prezzo dei primi ${launch.seats} iscritti, poi passa a ${launch.then} €`}</span>
       </p>
       <p>
-        L’abbonamento a Claude è separato. Per iniziare basta il piano gratuito. Alcuni esercizi avanzati richiedono un piano a
-        pagamento.
+        <b>Non sono previsti rimborsi.</b> Se non l’hai ancora fatto, prova prima <a href={url(lessons[1])}>la lezione gratis</a>.
       </p>
+      <p>L’abbonamento a Claude è separato. Per iniziare basta il piano gratuito, per alcuni esercizi serve quello a pagamento.</p>
       <label class="check">
         <input type="checkbox" name="terms" required />
         <span>
@@ -70,72 +66,73 @@ const params = Astro.url.searchParams;
       </button>
       {demo && <small>Questa prova sblocca l’aula locale. Alcuni video sono ancora in lavorazione.</small>}
     </form>
-    <p class="seller">
-      Vende Federico Infelici, {seller()}. P. IVA 02427350513, <a href={"mailto:" + contactEmail}>{contactEmail}</a>, {callerPhone}.
-    </p>
-    <a class="plain" href="/school/#programma">
-      Torna al programma
-    </a>
-  </section>
+  </Door>
 </Layout>
 <style>
-  .order {
-    padding: 40px clamp(20px, 5vw, 40px) 32px;
-    margin-top: 44px;
+  h1 {
+    margin-top: 6px;
   }
-  .tag {
-    position: absolute;
-    top: -14px;
-    left: 26px;
+  .lead {
+    overflow-wrap: anywhere;
   }
-  dl {
-    margin: 0;
+  ul {
+    display: grid;
+    gap: 12px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
   }
-  dl div,
-  .total {
+  li {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
-    padding: 9px 0;
-    border-bottom: 1px solid #1e130226;
-  }
-  dd {
-    margin: 0;
-    color: #5c4d36;
-  }
-  .total {
-    border: 0;
-    border-top: 2px solid var(--ink);
-    padding-top: 16px;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.15rem;
     font-weight: 750;
   }
-  .order p a {
-    color: var(--ink);
-    font-weight: 700;
-    text-decoration: underline;
-  }
-  .order input[type="checkbox"] {
-    color-scheme: light;
-    accent-color: var(--ink);
-  }
-  .order .button {
-    background: var(--ink);
-    color: #fff;
-    width: 100%;
-    min-height: 60px;
-    font-size: 1.1rem;
-  }
   .seller {
-    margin: 22px 0 8px;
-    font-size: 0.93rem;
-    color: var(--sub);
+    margin-top: 34px;
+    max-width: 34em;
+  }
+  .seller a {
+    color: inherit;
+  }
+  .order {
+    position: relative;
+    margin-top: 60px;
+  }
+  .order img {
+    position: absolute;
+    right: 10px;
+    top: -84px;
+    width: clamp(130px, 14vw, 190px);
+    transform: rotate(6deg);
+    filter: drop-shadow(0 18px 16px #0006);
+  }
+  .total {
+    display: grid;
+    gap: 10px;
+    min-height: 118px;
+    align-content: start;
+  }
+  .total strong {
+    font: 860 clamp(4rem, 7vw, 5.6rem)/0.85 Archivo, Arial, sans-serif;
+    letter-spacing: -0.065em;
+    color: var(--gold);
+  }
+  .total span {
+    font-weight: 700;
+    color: #fff;
+  }
+  .order b {
+    color: #fff;
   }
   .order .notice {
-    color: #8a2f1e;
-    font-weight: 700;
+    color: var(--gold);
+    font-weight: 750;
   }
-  .order small {
-    color: #5c4d36;
+  .order .button {
+    margin-top: 8px;
+    min-height: 66px;
+    font-size: 1.22rem;
   }
 </style>

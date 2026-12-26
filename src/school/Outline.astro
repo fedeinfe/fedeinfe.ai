@@ -3,7 +3,7 @@ import Lock from "@lucide/astro/icons/lock-keyhole";
 import Play from "@lucide/astro/icons/circle-play";
 import Check from "@lucide/astro/icons/circle-check";
 import Plus from "@lucide/astro/icons/plus";
-import { library, lessons, modules, clock, pad, url, preview, allowed, type Unit } from "./catalog";
+import { library, lessons, modules, tones, clock, url, preview, allowed, type Unit } from "./catalog";
 import type { Progress, Student } from "./store";
 interface Props {
   rows?: Progress[];
@@ -20,9 +20,9 @@ const lib = library();
   {modules.map((m, i) => {
     const entries = lessons.filter((l) => l.module === m);
     return (
-      <details open={current ? current.module === m : i === 0}>
+      <details class={tones[i]} open={current ? current.module === m : i === 0}>
         <summary>
-          <span class="mono">{pad(i + 1)}</span>
+          <span class="mono">{i + 1}</span>
           <strong>{m.slice(3)}</strong>
           <small>{entries.length} lezioni</small>
           <Plus size={19} />

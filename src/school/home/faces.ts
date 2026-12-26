@@ -41,6 +41,13 @@ const open: Pixel[] = [
   [14, 8, 1, 6],
   [4, 14, 10, 1],
 ];
+const wavy: Pixel[] = [
+  [4, 11, 2, 2],
+  [6, 10, 2, 2],
+  [8, 11, 2, 2],
+  [10, 10, 2, 2],
+  [12, 11, 2, 2],
+];
 const shut: Pixel[] = [[4, 10, 10, 2]];
 
 const draw = (...parts: Pixel[][]) =>
@@ -56,6 +63,7 @@ export const faces = {
   happy: draw(arches, grin),
   love: draw(hearts, grin),
   wink: draw([eyes()[0], closed[1]], smile),
+  oops: draw(eyes(), wavy),
   open: draw(eyes(), open),
   chew: draw(closed, shut),
 };

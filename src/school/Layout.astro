@@ -3,18 +3,21 @@ import User from "@lucide/astro/icons/circle-user-round";
 import Arrow from "@lucide/astro/icons/arrow-up-right";
 import Wordmark from "./SchoolWordmark.astro";
 import { student, demo, accounts } from "./server";
-import { lessons, library } from "./catalog";
+import { lessons, library, tones } from "./catalog";
 import "./school.css";
 import "./classroom.css";
 interface Props {
   title: string;
   description?: string;
   publicPage?: boolean;
+  /** The colour of the header, the same as the first band. */
+  tone?: (typeof tones)[number];
 }
 const {
   title,
   description = `Impara a usare Claude per scrivere mail, confrontare preventivi e fare i conti in Excel. ${lessons.length} lezioni in italiano con Federico Infelici.`,
   publicPage = false,
+  tone = "gold",
 } = Astro.props;
 const user = student(Astro);
 const trial = library().hasVideo(lessons[1]);
@@ -30,7 +33,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title} · Fede Infe School</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content={publicPage ? "#ffc53d" : "#14110f"} />
+    <meta name="theme-color" content={{ gold: "#ffc53d", blue: "#2f5bff", pink: "#ff8fcb", red: "#ff4f2e", white: "#ffffff" }[tone]} />
     {publicPage ? (
       <link rel="canonical" href={new URL("/school/", Astro.site)} />
     ) : (
@@ -48,15 +51,25 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <a class="skip" href="#main">
       Salta al contenuto
     </a>
-    <header class="mast wrap">
+    <header class:list={["mast wrap", tone]}>
       <a class="logo" href="/school/">
         <Wordmark />
       </a>
       <nav aria-label="School">
-        <a href="/school/#prezzi">Corsi</a>
-        <a href="/school/#prova">{trial ? "Prova gratis" : "Prima e dopo"}</a>
-        <a href="/school/#programma">Lezioni</a>
-        <a href="/school/#faq">Domande</a>
+        {user?.enrolled && !publicPage ? (
+          <>
+            <a href="/school/area#lezioni">Lezioni</a>
+            <a href="/school/area#attestato">Attestato</a>
+            <a href="/school/area#account">Account</a>
+          </>
+        ) : (
+          <>
+            <a href="/school/#prezzi">Corsi</a>
+            <a href="/school/#prova">{trial ? "Prova gratis" : "Prima e dopo"}</a>
+            <a href="/school/#programma">Lezioni</a>
+            <a href="/school/#faq">Domande</a>
+          </>
+        )}
       </nav>
       <a class="login" href={user ? "/school/area" : accounts ? "/school/accedi" : "/school/#lista"}>
         {user ? (
@@ -73,8 +86,8 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <main id="main">
       <slot />
     </main>
-    <footer class="end wrap">
-      <div>
+    <footer class="band end">
+      <div class="wrap">
         <a href="/school/">
           <Wordmark />
         </a>
@@ -83,7 +96,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
         <a href="/school/privacy">Privacy</a>
         <a href="mailto:info@fedeinfe.ai">Assistenza</a>
       </div>
-      <div>
+      <div class="wrap">
         <small>© {new Date().getFullYear()} Federico Infelici · P. IVA 02427350513</small>
         <small>Built with Fish Audio</small>
       </div>

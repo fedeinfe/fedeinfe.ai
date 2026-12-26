@@ -2,11 +2,13 @@
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import Outline from "../../school/Outline.astro";
-import Meter from "../../school/Meter.astro";
+import Path from "../../school/Path.astro";
+import Mascotte from "../../school/home/Mascotte.astro";
 import { student, store, sales, demo, price } from "../../school/server";
-import { lessons, clock, url, resume, pad } from "../../school/catalog";
+import { lessons, clock, url, resume, library, preview, tone } from "../../school/catalog";
 import Play from "@lucide/astro/icons/play";
-import Arrow from "@lucide/astro/icons/arrow-up-right";
+import Arrow from "@lucide/astro/icons/arrow-right";
+import Down from "@lucide/astro/icons/arrow-down";
 const user = student(Astro);
 if (!user) return Astro.redirect("/school/accedi");
 const rows = store().progress(user.id);
@@ -16,86 +18,122 @@ const done = rows.filter((r) => r.completed).length;
 const complete = done === lessons.length;
 const pending = Astro.url.searchParams.has("pagamento") && !user.enrolled;
 const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
+const left = lessons.length - done;
+const free = lessons.filter(preview).length;
+const film = library().hasVideo(current);
+const notes = rows.filter((r) => r.notes || r.answer).sort((a, b) => a.lesson - b.lesson);
+const intro = !user.enrolled
+  ? `Hai ${free} lezioni gratis. Guardale con calma.`
+  : complete
+    ? "Hai finito il corso. L’attestato è tuo."
+    : !rows.length
+      ? "Si comincia da qui."
+      : position
+        ? "Riparti da dove eri."
+        : "Ecco la prossima.";
 ---
 
 <Layout title="La mia aula">
-  <div class="wrap area">
-    {demo && <p class="eyebrow">Demo locale · Nessun acquisto reale</p>}
-    <div class="section-top">
-      <h1>{user.name ? "Ciao, " + user.name.split(" ")[0] : "La mia aula"}</h1>
-      <a class="plain" href="#account">
-        Il mio account ↓
-      </a>
-    </div>
-    {pending && (
-      <p id="payment-pending" class="notice" data-pending>
-        Attendo la conferma del pagamento da Stripe. <a href="/school/area?pagamento=1">Aggiorna</a> o scrivi a info@fedeinfe.ai
-        se il corso non compare.
-      </p>
-    )}
-    <section class="split">
+  <section class="band gold">
+    <div class="wrap hello">
       <div>
-        <article class="panel">
-          <div class="row">
-            <img alt="" width="62" height="62" src="/scuola/base.webp" />
-            <div>
-              <p class="eyebrow">{user.enrolled ? "Corso base" : "Anteprima gratuita"}</p>
-              <h3>Claude per intero</h3>
-            </div>
-          </div>
-          <Meter value={done} max={lessons.length} label="Lezioni completate" />
-          <p class="fine">
-            {done} di {lessons.length} lezioni completate · {rows.filter((r) => r.exercise).length} esercizi svolti
+        {demo && <p class="fine">Demo locale. Nessun acquisto reale.</p>}
+        <h1>{user.name ? "Ciao, " + user.name.split(" ")[0] + "." : "Eccoti in aula."}</h1>
+        <p class="lead">{intro}</p>
+        {pending && (
+          <p id="payment-pending" class="notice" data-pending>
+            Attendo la conferma del pagamento da Stripe. <a href="/school/area?pagamento=1">Aggiorna</a> o scrivi a info@fedeinfe.ai
+            se il corso non compare.
           </p>
-          {complete ? (
-            <a href="/school/attestato" class="button">
-              Il tuo attestato <Arrow size={18} />
-            </a>
-          ) : (
-            <>
+        )}
+        {complete ? (
+          <a href="/school/attestato" class="button dark">
+            Apri l’attestato <Arrow size={20} />
+          </a>
+        ) : (
+          <article class="panel resume">
+            {film && <img src={`/api/school/media/${current.id}/poster.jpg`} alt="" width="1280" height="720" />}
+            <div>
               <h3>
-                {pad(current.id)}. {current.title}
+                <span class={tone(current)}>{current.id}</span> {current.title}
               </h3>
               <a class="button" href={url(current)}>
-                <Play size={16} fill="currentColor" />
-                {position ? "Riprendi da " + clock(position) : rows.length ? "Continua" : "Inizia"}
+                <Play size={17} fill="currentColor" />
+                {position ? "Riprendi da " + clock(position) : film ? "Guarda la lezione" : "Apri la lezione"}
               </a>
-            </>
-          )}
-          {!user.enrolled && !pending && (
-            <a class="plain" href={buy}>
-              {buy.includes("#")
-                ? "Entra in lista d’attesa"
-                : (demo ? "Prova l’acquisto" : "Acquista il corso") + " · " + price() + " €"}{" "}
-              <Arrow size={18} />
-            </a>
-          )}
-        </article>
-        {rows.some((r) => r.notes || r.answer) && (
-          <section class="notebook">
-            <h3>Il mio quaderno</h3>
-            {rows
-              .filter((r) => r.notes || r.answer)
-              .map((r) => (
-                <a href={url(lessons[r.lesson - 1]) + (r.notes ? "#appunti" : "#esercizio")}>
-                  <b>
-                    {pad(r.lesson)} · {lessons[r.lesson - 1].title}
-                  </b>
-                  <p>{r.notes || r.answer}</p>
-                </a>
-              ))}
-          </section>
+            </div>
+          </article>
+        )}
+        {!user.enrolled && !pending && (
+          <a class="plain" href={buy}>
+            {buy.includes("#")
+              ? "Avvisami quando apre il corso"
+              : (demo ? "Prova l’acquisto" : "Compra il corso") + " · " + price() + " €"}{" "}
+            <Arrow size={18} />
+          </a>
         )}
       </div>
-      <Outline user={user} rows={rows} current={current} buy={buy} />
-    </section>
-    <section class="block split" id="account">
+      <div class="side">
+        <svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M7 0h6v1h2v1h2v1h1v2h1v2h1v6h-1v2h-1v2h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-2H1v-2H0V7h1V5h1V3h1V2h2V1h2z"></path>
+        </svg>
+        <Mascotte first />
+      </div>
+    </div>
+  </section>
+  <section class="band" id="lezioni">
+    <div class="wrap">
+      <h2>{complete ? `${done} su ${done}.` : done ? `${done} fatt${done > 1 ? "e" : "a"}, ${left} da fare.` : `${lessons.length} lezioni da fare.`}</h2>
+      <Path rows={rows} user={user} current={current} buy={buy} />
+      <div class="below">
+        <Outline user={user} rows={rows} current={current} buy={buy} />
+        <div class="cards">
+          <section class="card pink" id="attestato">
+            <svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+              <path d="M5 0h4v1h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1H9v1H5v-1H3v-1H2v-1H1V9H0V5h1V3h1V2h1V1h2z"></path>
+              <path class="face" d="M4 3h1v3H4zM9 3h1v3H9zM3 8h1v1H3zM10 8h1v1h-1zM4 9h1v1H4zM9 9h1v1H9zM5 10h4v1H5z"></path>
+            </svg>
+            <h3>{complete ? "L’attestato è tuo" : "Il tuo attestato"}</h3>
+            <p>
+              {complete
+                ? "Aprilo, stampalo o salvalo in PDF."
+                : user.enrolled
+                  ? left > 1
+                    ? `Lo apri dopo le ultime ${left} lezioni.`
+                    : "Ti manca una lezione sola."
+                  : "Lo ricevi alla fine del corso completo."}
+            </p>
+            {complete && (
+              <a class="button dark" href="/school/attestato">
+                Apri l’attestato
+              </a>
+            )}
+          </section>
+          <section class="card notes" id="quaderno">
+            <h3>I tuoi appunti</h3>
+            {notes.length ? (
+              notes.map((r) => (
+                <a href={url(lessons[r.lesson - 1]) + (r.notes ? "#appunti" : "#esercizio")}>
+                  <span class={tone(lessons[r.lesson - 1])}>{r.lesson}</span>
+                  <p>{r.notes || r.answer}</p>
+                </a>
+              ))
+            ) : (
+              <p>Quello che scrivi nelle lezioni lo ritrovi qui.</p>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="band blue" id="account">
+    <div class="wrap account">
       <div>
-        <h2>Il mio account</h2>
-        <p>{user.email}</p>
+        <h2>Il tuo account</h2>
+        <p class="lead">{user.email}</p>
         <form method="post" action="/api/school/action">
-          <button class="plain" name="action" value="logout">
-            Esci dall’aula →
+          <button class="button dark" name="action" value="logout">
+            Esci
           </button>
         </form>
       </div>
@@ -105,12 +143,14 @@ const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
             Nome e cognome per l’attestato
             <input name="name" maxlength="70" required value={user.name} autocomplete="name" />
           </label>
-          <button class="button ghost" name="action" value="rename">
+          <button class="button" name="action" value="rename">
             Salva il nome
           </button>
         </form>
         <details open={Astro.url.searchParams.has("errore")}>
-          <summary>Elimina account</summary>
+          <summary>
+            Elimina account <Down size={20} />
+          </summary>
           {Astro.url.searchParams.has("errore") && <p class="notice">L’email non corrisponde a quella del tuo account.</p>}
           <form class="fields" method="post" action="/api/school/action">
             <p>
@@ -120,15 +160,220 @@ const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
               Riscrivi la tua email per confermare
               <input type="email" required name="confirm" autocomplete="off" />
             </label>
-            <button class="button ghost" name="action" value="erase">
+            <button class="button dark" name="action" value="erase">
               Elimina definitivamente
             </button>
           </form>
         </details>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </Layout>
+<style>
+  .hello,
+  .below,
+  .account {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 40px clamp(32px, 5vw, 80px);
+    align-items: center;
+  }
+  .band.gold {
+    padding-block: clamp(16px, 2.4vw, 36px) clamp(64px, 7.4vw, 110px);
+  }
+  .band.gold .fine {
+    margin-bottom: 12px;
+  }
+  .band.gold .notice {
+    margin-top: 16px;
+    color: var(--ink);
+    font-weight: 750;
+  }
+  .band.gold > div > div > :is(.button, .plain) {
+    margin-top: 28px;
+  }
+  .side {
+    position: relative;
+  }
+  .side > svg {
+    position: absolute;
+    inset: 3% 2% auto;
+    width: 96%;
+    fill: var(--pink);
+  }
+  .resume {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 24px;
+    align-items: center;
+    margin-top: 32px;
+    padding: 14px;
+    border: 0;
+    border-radius: 34px;
+    background: var(--ink);
+  }
+  .resume:not(:has(img)) {
+    grid-template-columns: 1fr;
+    padding: 30px;
+  }
+  .resume img {
+    height: 100%;
+    aspect-ratio: 16/11;
+    object-fit: cover;
+    border-radius: 22px;
+  }
+  .resume h3 {
+    font-size: clamp(1.4rem, 2vw, 1.75rem);
+  }
+  .resume h3 span,
+  .notes a > span {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--band);
+    color: var(--on);
+    font: 820 1.1rem/1 Archivo, Arial, sans-serif;
+  }
+  .resume h3 span {
+    margin-bottom: 14px;
+  }
+  .resume .button {
+    margin-top: 20px;
+    min-height: 56px;
+    padding: 14px 24px;
+  }
+  h2 + :global(.path) {
+    margin-top: 34px;
+  }
+  .below {
+    margin-top: clamp(40px, 5vw, 70px);
+    align-items: start;
+  }
+  .cards {
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    position: relative;
+    padding: 28px;
+    border-radius: 34px;
+    background: var(--panel);
+  }
+  .card h3 {
+    font-size: 1.9rem;
+  }
+  .card > p {
+    margin-top: 10px;
+    font-weight: 600;
+  }
+  .card.pink {
+    background: var(--pink);
+    color: var(--ink);
+    padding-right: 140px;
+  }
+  .card.pink p {
+    color: var(--soft);
+  }
+  .card.pink svg {
+    position: absolute;
+    top: -14px;
+    right: 18px;
+    width: 112px;
+    transform: rotate(10deg);
+    fill: var(--gold);
+  }
+  .card.pink .face {
+    fill: var(--ink);
+  }
+  .card .button {
+    margin-top: 20px;
+  }
+  .notes a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 14px -12px -4px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    transition: background 0.2s;
+  }
+  .notes a:hover {
+    background: #ffffff17;
+  }
+  .notes a > span {
+    flex-shrink: 0;
+  }
+  .notes a p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.4;
+  }
+  .account {
+    align-items: start;
+    overflow-wrap: anywhere;
+  }
+  .account input {
+    background: #fff;
+    border-color: #fff;
+    color: var(--ink);
+  }
+  .account .lead + form {
+    margin-top: 26px;
+  }
+  .account details {
+    margin-top: 30px;
+    border: 0;
+    border-top: 2px solid #ffffff4d;
+  }
+  .account summary svg {
+    margin-left: auto;
+  }
+  .account details[open] summary svg {
+    transform: rotate(180deg);
+  }
+  .account .notice {
+    color: #fff;
+    font-weight: 750;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 860px) {
+    .hello,
+    .below,
+    .account {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .side {
+      width: min(46%, 230px);
+      order: -1;
+      margin: 0 auto -28px -10px;
+    }
+  }
+  @media (max-width: 560px) {
+    .resume {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+    .resume > div {
+      padding: 0 10px 10px;
+    }
+    .resume img {
+      aspect-ratio: 16/9;
+    }
+    .resume .button {
+      width: 100%;
+    }
+    .card.pink {
+      padding-right: 124px;
+    }
+    .card.pink svg {
+      width: 100px;
+    }
+  }
+</style>
 <script>
   if (document.querySelector("[data-pending]")) {
     let tries = 0;

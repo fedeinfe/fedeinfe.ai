@@ -1,3 +1,5 @@
+import { react } from "./home/mascotte";
+import { burst } from "./pixels";
 const el = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const root = el("[data-lesson]");
 const lesson = Number(root.dataset.lesson);
@@ -8,6 +10,9 @@ const exercise = el<HTMLInputElement>("#exercise");
 const status = el("[data-state]");
 const video = el<HTMLVideoElement>("video");
 const mark = el<HTMLButtonElement>("#mark");
+const finish = el("[data-finish]");
+const cheer = el(".finish [data-mascotte]");
+const total = Number(root.dataset.total);
 const prefix = "school:base:";
 const key = prefix + lesson;
 let done = root.dataset.done === "yes";
@@ -75,9 +80,11 @@ function updateMeter() {
     "--ratio",
     String(Number(count.textContent) / Number(bar.getAttribute("aria-valuemax"))),
   );
-  mark.classList.toggle("ghost", done);
+  const left = total - Number(count.textContent);
+  root.classList.toggle("done", done);
   mark.setAttribute("aria-pressed", String(done));
-  el("#mark span").textContent = done ? "Segna come da rivedere" : "Completa la lezione";
+  el("#mark span").textContent = done ? "Da rivedere" : "Segna come fatta";
+  finish.textContent = !done ? "Lezione finita?" : !signedIn ? "Fatta!" : left > 1 ? `Fatta! Ne mancano ${left}.` : left ? "Fatta! Ne manca una." : "Le hai fatte tutte!";
   el('[aria-current="page"]').classList.toggle("complete", done);
 }
 updateMeter();
@@ -85,6 +92,10 @@ mark.onclick = () => {
   done = !done;
   if (signedIn) el("#count").textContent = String(Number(el("#count").textContent) + (done ? 1 : -1));
   updateMeter();
+  if (done) {
+    react(cheer, "love", 2600);
+    burst(mark);
+  }
   edit({ completed: done }, true);
 };
 notes.oninput = () => edit({ notes: notes.value });
@@ -138,6 +149,10 @@ if (video) {
   };
   if (video.readyState >= 1) init();
   else video.addEventListener("loadedmetadata", init, { once: true });
+  // The lights go down while the film plays.
+  const lights = (down: boolean) => document.body.classList.toggle("dim", down);
+  video.addEventListener("playing", () => lights(true));
+  for (const stop of ["pause", "ended", "emptied"]) video.addEventListener(stop, () => lights(false));
   video.onplay = () => {
     watched = true;
     edit({ seconds: Math.floor(video.currentTime) }, true);
@@ -198,7 +213,9 @@ addEventListener("popstate", () => show(true));
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-choice]")) {
   button.onclick = () => {
     const right = button.dataset.choice === "yes";
-    el("#feedback").textContent = right ? "Esatto." : "Riprova, controlla il passaggio nella guida.";
+    el("#feedback").textContent = right ? "Esatto!" : "No, riprova. La risposta è nella guida.";
+    react(el(".quiz [data-mascotte]"), right ? "love" : "oops", 1900);
+    if (right && button.getAttribute("aria-pressed") !== "true") burst(button, 26);
     el("#why").hidden = !right;
     for (const choice of document.querySelectorAll("[data-choice]"))
       choice.setAttribute("aria-pressed", String(choice === button));

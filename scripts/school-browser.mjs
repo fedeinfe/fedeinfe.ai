@@ -136,7 +136,7 @@ async function guest() {
   assert.equal((await pdf.body()).subarray(0, 4).toString(), "%PDF");
   await page.locator(".tabs [href='#esercizio']").click();
   await page.locator("[data-choice=no]").first().click();
-  assert.match(await page.locator("#feedback").innerText(), /Riprova/);
+  assert.match(await page.locator("#feedback").innerText(), /riprova/);
   await page.locator("[data-choice=yes]").click();
   assert.match(await page.locator("#feedback").innerText(), /Esatto/);
   await page.fill("#answer", "Sola prova sul telefono");
@@ -193,7 +193,10 @@ async function account() {
     const v = document.querySelector("video");
     return v.currentTime > 83.2 && v.textTracks[0].cues?.length > 5;
   });
+  // The page goes dark while the film plays and lights up again when it stops.
+  assert.ok(await a.locator("body.dim").count());
   await a.evaluate(() => document.querySelector("video").pause());
+  await a.waitForFunction(() => !document.body.classList.contains("dim"));
   assert.equal(await a.locator("video").evaluate((v) => v.playbackRate), 1.5);
   await a.locator(".tabs [href='#appunti']").click();
   await a.fill("#notes", "Promemoria privato");
@@ -212,10 +215,13 @@ async function account() {
   assert.equal(await b.inputValue("#notes"), "Promemoria privato");
   assert.equal(await b.inputValue("#answer"), "Primo lavoro");
   assert.ok(await b.isChecked("#exercise"));
+  assert.equal(await text(b.locator("[data-finish]")), "Lezione finita?");
   await b.locator("#mark").click();
+  assert.equal(await text(b.locator("[data-finish]")), "Fatta! Ne mancano 22.");
   await saved(b);
   await b.goto(base + "area");
-  assert.match(await b.locator(".panel h3").last().innerText(), /^02/);
+  assert.deepEqual([await b.locator(".path a").count(), await b.locator(".path .done").count()], [23, 1]);
+  assert.match(await text(b.locator(".resume h3")), /^2 Chiedere bene/);
   console.log("Cross-device resume, exercise, notes and completion OK");
   const lanes = 4;
   await Promise.all(

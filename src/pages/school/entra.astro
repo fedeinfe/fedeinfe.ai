@@ -1,25 +1,25 @@
 ---
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
+import Door from "../../school/Door.astro";
 ---
 
 <Layout title="Conferma accesso">
-  <div class="wrap narrow">
-    <p class="eyebrow">Accesso personale</p>
+  <Door>
     <h1>Apri la tua aula.</h1>
-    <p>Conferma per accedere su questo dispositivo. Il link funziona una sola volta.</p>
-    <form class="fields" action="/api/school/action" method="post">
+    <p class="lead">Un clic e sei dentro. Questo link funziona una volta sola.</p>
+    <form action="/api/school/action" method="post">
       <input type="hidden" name="action" value="redeem" />
       <input type="hidden" name="token" id="token" />
       <input type="hidden" name="next" value={Astro.url.searchParams.get("next")} />
-      <button class="button" disabled id="open">
-        Conferma e accedi
+      <button class="button dark" disabled id="open">
+        Entra
       </button>
     </form>
     <a class="plain" href="/school/accedi">
-      Richiedi un altro link
+      Mandami un altro link
     </a>
-  </div>
+  </Door>
 </Layout>
 <script>
   const token = document.querySelector<HTMLInputElement>("#token")!;
