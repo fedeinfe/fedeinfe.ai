@@ -28,14 +28,42 @@ async function sales(width) {
   const amounts = (await page.locator("main").innerText()).match(/[\d.,]+\s€/g).map((amount) => amount.replace(/\s/g, " "));
   assert.equal(amounts[0], "79 €");
   assert.equal(await text(page.locator("[data-main]")), "Compra il corso · 79 €");
-  for (const button of ["[data-main]", "[data-buy]", "[data-bar] a", ".last > div .button"])
+  for (const button of ["[data-main]", "[data-buy]", "[data-bar] a", ".finale > div > .button"])
     assert.equal(await page.locator(button).getAttribute("href"), "/school/acquista", button);
 
-  // The signature: a tap is not one, a drawn one is approved and reaches the certificate.
+  // Three courses: one to buy, two to wait for, and the discount for all of them.
+  const courses = page.locator("#prezzi");
+  assert.deepEqual(await courses.locator("h3").allTextContents(), ["Claude per intero", "Programmare con Claude", "Montaggio video con l’AI"]);
+  assert.deepEqual(await Promise.all((await courses.locator(".price strong").all()).map(text)), ["79 €", "129 €", "119 €"]);
+  assert.match(await text(courses), /primi 100 iscritti, poi 119 €/);
+  assert.match(await text(courses), /[Nn]on (faccio|sono previsti) rimborsi/);
+  assert.match(await text(courses.locator(".all")), /245,25 € invece di 327 €.*166,25 €/);
+  assert.equal(await courses.locator('[href="#lista"]').count(), 2);
+  const tops = await courses.locator(".card").evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().left)));
+  assert.equal(new Set(tops).size, width > 1000 ? 3 : 1, "cards side by side on a computer, one below the other on a phone");
+
+  // The computer: every job can be chosen and shows its own result.
+  const jobs = page.locator("#lavori");
+  for (const job of await jobs.locator("[data-job]").all()) {
+    await job.click();
+    assert.equal(await job.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(
+      await jobs.locator("[data-panel]:visible").evaluateAll((panels) => panels.map((panel) => panel.dataset.panel)),
+      [await job.getAttribute("data-job")],
+    );
+    assert.ok(await jobs.locator(".screen").evaluate((screen) => screen.scrollHeight <= screen.clientHeight), "the result fits the screen");
+  }
+
+  // Before and after: only the chosen answer can be read and reached.
+  assert.ok(await page.locator('[data-card="after"]').evaluate((card) => card.inert));
+  await page.locator('[data-side="after"]').click();
+  assert.deepEqual(await page.locator("[data-card]").evaluateAll((cards) => cards.map((card) => card.inert)), [true, false]);
+
+  // The signature on the certificate: a tap is not one, a drawn one is approved and survives a reload.
   const sheet = page.locator("[data-sign]");
-  const mine = () => page.locator("[data-mine]").getAttribute("d");
-  await sheet.locator("svg").scrollIntoViewIfNeeded();
-  const box = await sheet.locator("svg").boundingBox();
+  const mine = () => sheet.locator("[data-ink]").getAttribute("d");
+  await sheet.locator(".pad").scrollIntoViewIfNeeded();
+  const box = await sheet.locator(".pad").boundingBox();
   await page.mouse.click(box.x + 40, box.y + 30);
   await page.waitForTimeout(1100);
   assert.ok(await sheet.locator("[data-stamp]").isHidden());
@@ -49,63 +77,26 @@ async function sales(width) {
   await page.reload();
   assert.equal(await mine(), drawn);
   assert.ok(await sheet.locator("[data-stamp]").isVisible());
-  assert.match(await text(page.locator("[data-ask]")), /La firma c’è già/);
   await sheet.locator("[data-auto]").click();
   assert.equal(await mine(), "");
   assert.ok(await sheet.locator("[data-stamp]").isHidden());
-  await sheet.locator("[data-auto]").click();
-  await sheet.locator("[data-stamp]").waitFor();
 
-  // The plan fills with the lessons of the chosen sentences .
-  const plan = page.locator("#piano");
-  const note = (words) => plan.locator(".note", { hasText: words }).click();
-  await note("Riscrivo la stessa mail");
-  await note("Non mi fido dei numeri");
-  assert.deepEqual(await plan.locator("[data-lines] b").allTextContents(), ["2", "8", "11", "16"]);
-  assert.match(await text(plan.locator("[data-count]")), /^4 lezioni, \d+ minuti in tutto$/);
-  assert.match(await plan.locator("[data-free]").getAttribute("href"), /02-chiedere-bene$/);
-  await note("Vorrei un’app");
-  assert.match(await text(plan.locator("[data-lines] li").last()), /Corso «Programmare con Claude» in arrivo/);
-  await note("Vorrei un’app");
-  assert.equal(await plan.locator("[data-lines] li").count(), 4);
-
-  // Before and after: only the chosen answer can be read and reached.
-  assert.ok(await page.locator('[data-card="after"]').evaluate((card) => card.inert));
-  await page.locator('[data-side="after"]').click();
-  assert.deepEqual(await page.locator("[data-card]").evaluateAll((cards) => cards.map((card) => card.inert)), [true, false]);
-
-  // The receipt has one course and one price. The other two come later, with the discount for all three.
-  const prices = page.locator("#prezzi");
-  assert.equal(await text(prices.locator("[data-total]")), "79 €");
-  assert.match(await text(prices), /primi 100 iscritti.*Poi passa a 119 €/);
-  assert.match(await text(prices), /Non sono previsti rimborsi/);
-  assert.deepEqual(await prices.locator("summary strong").allTextContents(), ["Programmare con Claude", "Montaggio video con l’AI"]);
-  assert.deepEqual((await prices.locator("summary small").allInnerTexts()).map((line) => line.replace(/\s+/g, " ")), ["In preparazione · 129 €", "In preparazione · 119 €"]);
-  assert.match(await text(prices.locator(".all")), /245,25 € invece di 327 €.*aggiungi 166,25 €/);
-  await prices.locator("summary").first().click();
-  assert.ok(await prices.locator("details ol").first().isVisible());
-
-  // The hours: five a week at 20 € are 230 a year, 29 working days.
-  assert.equal(await text(page.locator("[data-days]")), "29 giornate");
-  await page.locator("#ore").fill("10");
-  assert.equal(await text(page.locator("[data-days]")), "58 giornate");
+  // The hours: five a week are 230 a year, 29 working days.
+  assert.equal(await text(page.locator("[data-days]")), "29");
+  await page.locator("#ore-settimana").fill("10");
+  assert.equal(await text(page.locator("[data-days]")), "58");
   assert.equal(await page.locator(".cells .lit").count(), 58);
-  assert.match(await text(page.locator("[data-back]")), /Con 79 € .* ne toglie 4, su 460/);
-  await page.locator("#tariffa").fill("80");
-  assert.match(await text(page.locator("[data-back]")), /alla prima ora/);
 
   // The bar leaves where the price or the form is already on screen.
   const bar = page.locator("[data-bar]");
   assert.equal(await text(bar.locator("[data-bar-total]")), "79 €");
-  for (const [place, away] of Object.entries({ ".hero": true, "#prova": false, "[data-receipt]": true, "#decidi": false, "#lista": true })) {
+  for (const [place, away] of Object.entries({ ".hero": true, "#prova": false, "#prezzi": true, "#programma": false, "#lista": true })) {
     await page.locator(place).evaluate((el) => el.scrollIntoView({ block: "start" }));
     await page.waitForFunction((gone) => document.querySelector("[data-bar]").inert === gone, away);
   }
 
   // The list: a wrong address is refused, nothing leaves this computer.
   await page.fill("textarea", "Vorrei fare i turni.");
-  await page.fill("[data-list-form] [name=name]", "Marta Bianchi");
-  assert.equal(await text(page.locator("[data-who]")), "Marta Bianchi");
   await page.fill("[data-list-form] [name=email]", "marta@");
   await page.click("[data-list-form] button");
   assert.match(await text(page.locator("#lista-errore")), /manca qualcosa/);
@@ -120,12 +111,12 @@ async function sales(width) {
       assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= wide, wide + " px");
     }
   await page.setViewportSize({ width, height: 900 });
-  await page.locator(".hero .button.ghost").click();
+  await page.locator(".hero [data-free]").click();
   await page.waitForURL(base + "lezioni/02-chiedere-bene");
   await page.goto(base);
   await page.locator("[data-main]").click();
   await page.waitForURL(base + "accedi?next=checkout");
-  console.log(`Sales page at ${width} px: signature, plan, receipt, hours, bar and local signup OK`);
+  console.log(`Sales page at ${width} px: courses, jobs, signature, hours, bar and local signup OK`);
 }
 
 async function guest() {

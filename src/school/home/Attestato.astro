@@ -1,89 +1,201 @@
 ---
-// The certificate already carries the visitor's signature and, as they type it, their name.
+// The certificate, to be signed here. The signature stays in the browser and comes back on the real one.
 import Wordmark from "../SchoolWordmark.astro";
+import { course } from "../../courses/content";
 import { lessons } from "../catalog";
 import { pad } from "./signature";
 ---
 
-<div class="sheet diploma" data-diploma>
-  <span class="tag">Facsimile</span>
+<div class="paper" data-sign>
   <Wordmark />
-  <p>Attestato di completamento</p>
-  <h3 data-who>Il tuo nome</h3>
-  <p>
-    ha completato le {lessons.length} lezioni di <strong>Claude per intero</strong>
-  </p>
-  <div class="row">
-    <svg viewBox={`0 0 ${pad.width} ${pad.height}`} role="img" aria-label="La tua firma">
-      <path data-mine />
+  <h3>Il tuo attestato</h3>
+  <p>Lo ricevi alla fine delle {lessons.length} lezioni di {course.title}, col tuo nome e la tua firma.</p>
+  <div class="pad">
+    <svg viewBox={`0 0 ${pad.width} ${pad.height}`} preserveAspectRatio="none" role="img" aria-label="Spazio per la tua firma">
+      <path data-ink></path>
     </svg>
-    <small data-sign-note>Firma dello studente</small>
+    <span class="hint" data-hint>Prova a firmare qui</span>
   </div>
+  <div class="row">
+    <span data-say role="status">La firma resta sul tuo dispositivo.</span>
+    <button type="button" data-auto>Mostrami una firma</button>
+  </div>
+  <svg class="stamp" data-stamp="off" viewBox="0 0 14 14" shape-rendering="crispEdges" role="img" aria-label="Firmato">
+    <path d="M5 0h4v1h2v1h1v1h1v2h1v4h-1v2h-1v1h-1v1H9v1H5v-1H3v-1H2v-1H1V9H0V5h1V3h1V2h1V1h2z"></path>
+    <path class="face" d="M4 3h1v3H4zM9 3h1v3H9zM3 8h1v1H3zM10 8h1v1h-1zM4 9h1v1H4zM9 9h1v1H9zM5 10h4v1H5z"></path>
+  </svg>
 </div>
 <script>
-  import { path, read } from "./signature";
-  const paper = document.querySelector<HTMLElement>("[data-diploma]")!;
-  const who = paper.querySelector<HTMLElement>("[data-who]")!;
-  const blank = who.textContent!;
-  const name = document.querySelector<HTMLInputElement>("[data-list-form] [name=name]");
-  name?.addEventListener("input", () => (who.textContent = name.value.trim() || blank));
-  const ask = document.querySelector<HTMLElement>("[data-ask]");
-  const plain = ask?.textContent ?? "";
-  const sign = () => {
-    const strokes = read();
-    paper.querySelector("[data-mine]")!.setAttribute("d", path(strokes));
-    if (ask) ask.textContent = strokes.length ? "La firma c’è già. Manca il corso." : plain;
+  import { long, pad, path, read, sample, save, type Strokes } from "./signature";
+  const sheet = document.querySelector<HTMLElement>("[data-sign]")!;
+  const svg = sheet.querySelector<SVGSVGElement>(".pad svg")!;
+  const ink = sheet.querySelector<SVGPathElement>("[data-ink]")!;
+  const hint = sheet.querySelector<HTMLElement>("[data-hint]")!;
+  const say = sheet.querySelector<HTMLElement>("[data-say]")!;
+  const auto = sheet.querySelector<HTMLButtonElement>("[data-auto]")!;
+  const stamp = sheet.querySelector<SVGElement>("[data-stamp]")!;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [first, sign] = [say.textContent!, auto.textContent!];
+  let strokes: Strokes = read();
+  let wait = 0;
+
+  const draw = () => {
+    ink.setAttribute("d", path(strokes));
+    hint.hidden = strokes.length > 0;
   };
-  document.addEventListener("school:firma", sign);
-  sign();
+  function approve(slam = true) {
+    stamp.dataset.stamp = "on";
+    if (slam && !calm)
+      stamp.animate(
+        [
+          { opacity: 0, transform: "rotate(-60deg) scale(2.4)" },
+          { opacity: 1, transform: "rotate(16deg) scale(.86)", offset: 0.6 },
+          { opacity: 1, transform: "rotate(10deg)" },
+        ],
+        { duration: 460, easing: "cubic-bezier(.3,0,.2,1)" },
+      );
+    say.textContent = "Ecco come sarà il tuo attestato.";
+    auto.textContent = "Cancella la firma";
+  }
+  const done = () => {
+    save(strokes);
+    approve();
+  };
+  function clear() {
+    clearTimeout(wait);
+    strokes = [];
+    save(strokes);
+    draw();
+    stamp.dataset.stamp = "off";
+    say.textContent = first;
+    auto.textContent = sign;
+  }
+  const at = (e: PointerEvent) => {
+    const box = svg.getBoundingClientRect();
+    return [((e.clientX - box.left) / box.width) * pad.width, ((e.clientY - box.top) / box.height) * pad.height].map((n) => Math.round(n * 10) / 10);
+  };
+  svg.onpointerdown = (e) => {
+    if (stamp.dataset.stamp === "on") clear();
+    clearTimeout(wait);
+    svg.setPointerCapture(e.pointerId);
+    strokes.push(at(e));
+    draw();
+  };
+  svg.onpointermove = (e) => {
+    if (!svg.hasPointerCapture(e.pointerId)) return;
+    strokes.at(-1)!.push(...at(e));
+    draw();
+  };
+  svg.onpointerup = svg.onpointercancel = () => {
+    // A tap is not a signature. Wait for the next stroke before approving.
+    clearTimeout(wait);
+    wait = window.setTimeout(() => (long(strokes) > 60 ? done() : clear()), 900);
+  };
+  auto.onclick = () => {
+    if (strokes.length) return clear();
+    strokes = sample.map((s) => [...s]);
+    draw();
+    if (calm) return done();
+    const length = ink.getTotalLength();
+    ink.animate([{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], {
+      duration: 900,
+      easing: "ease-in-out",
+    }).onfinish = done;
+  };
+  draw();
+  if (strokes.length) approve(false);
 </script>
 <style>
-  .diploma {
-    padding: 48px 28px 30px;
-    text-align: center;
-    transform: rotate(-1.4deg);
-    outline: 2px solid #1e130233;
-    outline-offset: -13px;
+  .paper {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
-  .tag {
-    position: absolute;
-    top: -14px;
-    right: 30px;
-  }
-  .diploma :global(.wordmark) {
-    justify-content: center;
-  }
-  .diploma :global(.wordmark svg),
-  .diploma :global(.wordmark b) {
-    color: var(--ink);
-  }
-  p {
-    margin-top: 16px;
+  .paper :global(.wordmark :is(svg, b)) {
+    color: inherit;
   }
   h3 {
-    margin: 22px 0 0;
-    font-size: clamp(1.9rem, 3.4vw, 2.9rem);
-    overflow-wrap: anywhere;
+    margin-top: auto;
+    padding-top: 40px;
+    font: 830 clamp(2rem, 3.4vw, 3rem)/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.05em;
   }
-  .row {
-    display: grid;
-    justify-items: center;
-    width: min(240px, 80%);
-    margin: 22px auto 0;
+  p {
+    margin-top: 10px;
+    font-size: 1.07rem;
+    font-weight: 600;
+    line-height: 1.42;
   }
-  svg {
+  .pad {
+    position: relative;
+    height: 128px;
+    margin-top: 20px;
+    border-radius: 20px;
+    background: #ffe9f5;
+  }
+  .pad svg {
     width: 100%;
-    border-bottom: 1.5px solid #1e130280;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
   }
-  path {
+  .pad path {
     fill: none;
-    stroke: #1c2c5b;
-    stroke-width: 3;
+    stroke: var(--blue);
+    stroke-width: 4;
     stroke-linecap: round;
     stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
-  small {
-    color: #5c4d36;
-    margin-top: 8px;
+  .hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    font: 760 1.2rem Archivo, Arial, sans-serif;
+    letter-spacing: -0.03em;
+    color: #8a2f66;
+    animation: breathe 2.2s ease-in-out infinite;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    min-height: 44px;
+    margin-top: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--soft);
+  }
+  button {
+    flex-shrink: 0;
+    min-height: 44px;
+    font-weight: 780;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .stamp {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: clamp(92px, 10vw, 128px);
+    transform: rotate(10deg);
+    fill: var(--gold);
+  }
+  [data-stamp="off"] {
+    display: none;
+  }
+  .face {
+    fill: var(--ink);
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.5;
+      transform: scale(0.97);
+    }
   }
 </style>

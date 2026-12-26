@@ -86,7 +86,7 @@ try {
   await send("2");
   const early = await home();
   assert.match(early, /Guarda una lezione gratis/);
-  assert.match(early, /è qui, intera/);
+  assert.match(early, /Guarda gratis la lezione 2/);
   assert.match(early, /href="#lista" data-buy/);
   assert.equal((await request("/school/lezioni/02-chiedere-bene")).status, 200);
   assert.equal(await (await request("/api/school/media/2/video.mp4")).text(), "film 2");
@@ -104,7 +104,7 @@ try {
   const open = await home();
   assert.match(open, /href="\/school\/acquista" data-main[^>]*>\s*Compra il corso\s*· 79 €/);
   assert.match(open, /href="\/school\/acquista" data-buy/);
-  assert.doesNotMatch(open, /Avvisami quando apre|Quando apre la School|Costerà|Demo locale|ne restano/);
+  assert.doesNotMatch(open, /Avvisami quando apre|Quando apre la School|Costerà|Demo locale|[Nn]e restano/);
   assert.equal((await request("/school/acquista")).headers.get("location"), "/school/accedi?next=checkout");
 
   // Email, link, checkout.
@@ -152,7 +152,7 @@ try {
   assert.match(mails[0].text, /79\s€[^]*diritto di recesso[^]*Via di Prova 1/);
   assert.match(await home(), /Riprendi il corso/);
   cookie = "";
-  assert.match(await home(), /ne restano 99/);
+  assert.match(await home(), /Ne restano 99/);
 
   // Stripe down: nobody is charged and the page says so.
   await submit({ action: "request", email: "luca@example.test", privacy: "on", next: "checkout" });

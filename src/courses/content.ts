@@ -12,7 +12,9 @@ export const course = {
   title: "Claude per intero",
   level: "Corso base",
   price: launch.price,
-  text: "Dalla prima richiesta a un progetto con i tuoi documenti, la posta e il calendario.",
+  text: "Usi Claude per mail, preventivi ed Excel. Prima sui file che ti do io, poi su un lavoro tuo.",
+  /** Different files in the lessons, counted on 26 December 2026. Once they are online the page counts them itself. */
+  files: 22,
 };
 
 export const coming = [
@@ -21,26 +23,16 @@ export const coming = [
     title: "Programmare con Claude",
     level: "Programmazione",
     price: 129,
-    text: "Parti da un’idea e pubblica la tua prima applicazione con Claude Code.",
-    project: "Una piccola app per gestire le iscrizioni a un evento, dal modulo ai posti disponibili.",
-    steps: [
-      "Descrivi il comportamento dell’app",
-      "Costruisci la prima versione e salvala con Git",
-      "Prova i casi limite e pubblica il sito",
-    ],
+    text: "Crei la tua prima app e la metti online.",
+    steps: ["La descrivi a parole tue", "La costruisci con Claude Code", "La provi e la pubblichi"],
   },
   {
     slug: "montaggio",
     title: "Montaggio video con l’AI",
     level: "Video editing",
     price: 119,
-    text: "Parti da una registrazione lunga e monti un video breve, pronto per i social.",
-    project: "Un video verticale con la tua voce, tagli a tempo e sottotitoli leggibili sul telefono.",
-    steps: [
-      "Scegli una storia nella trascrizione",
-      "Monta il parlato e sincronizza i sottotitoli",
-      "Aggiungi le grafiche ed esporta il video",
-    ],
+    text: "Da una registrazione lunga tiri fuori un video per i social.",
+    steps: ["Scegli i pezzi migliori", "Sincronizzi voce e sottotitoli", "Aggiungi le grafiche"],
   },
 ];
 
@@ -64,26 +56,27 @@ export const euro = (value: number) =>
   });
 
 /** The questions as they are today: the price of the base course, the free lesson online or not, sales open or not. */
-export const faqs = ({ price, trial, open }: { price: number; trial: boolean; open: boolean }) => [
+export const faqs = ({ price, trial, open }: { price: number; trial: boolean; open: boolean }) => {
+  const all = bundleOf([{ price }, ...coming]);
+  return [
   {
     question: "Non sono pratico di computer. Ce la faccio?",
     answer:
-      "Sì, se sai usare la posta e aprire un file. Nei video ogni clic è ingrandito, puoi rallentarli e hai i passaggi scritti sotto. Su Instagram quasi due terzi di chi mi segue hanno più di 45 anni.",
+      "Sì. Ti basta saper aprire un file e usare la posta. Nei video ingrandisco ogni clic e sotto trovi tutti i passaggi scritti.",
   },
   {
     question: "Su YouTube è gratis. Perché dovrei pagare?",
     answer:
-      "Le singole funzioni le trovi gratis, anche nelle mie guide. Nel corso segui un lavoro solo dall’inizio alla fine, con i file già pronti, un esercizio per ogni lezione e il controllo dei numeri che Claude ti dà.",
+      "Le singole funzioni le trovi gratis, anche nelle mie guide. Nel corso organizzi con Marta una giornata per 40 persone, dai preventivi alla presentazione. Ti do i file e dopo ogni lezione provi tu.",
   },
   {
     question: "Devo pagare anche Claude?",
     answer:
-      "Puoi fare i primi 17 episodi con il piano gratuito, a parte la ricerca approfondita dell’ottavo. Per Cowork e alcune funzioni successive serve un piano a pagamento. L’abbonamento ad Anthropic è separato. Per la prova finale ti mostro anche la strada gratuita.",
+      "Le prime 17 lezioni le segui con Claude gratis, tranne la ricerca approfondita della lezione 8. Poi arriva Cowork, la funzione che lavora sui file del computer: serve un abbonamento a Claude, che paghi a parte ad Anthropic. Per la prova finale ti mostro anche come fare gratis.",
   },
   {
     question: "Quanto tempo mi serve?",
-    answer:
-      "Le lezioni durano fra tre e cinque minuti. Per provare quello che hai visto, tieni altri cinque minuti. Alla fine scegli un lavoro tuo e lo porti fino alla consegna.",
+    answer: "Per ogni lezione conta circa quattro minuti di video e altri cinque per provare. Ne fai una alla volta, quando vuoi.",
   },
   {
     question: "Posso avere un rimborso?",
@@ -97,26 +90,26 @@ export const faqs = ({ price, trial, open }: { price: number; trial: boolean; op
         : `Sì. Claude per intero costa ${euro(price)}. Paghi una volta sola, senza abbonamento.`,
   },
   {
-    question: "Prendo il base adesso o aspetto gli altri corsi?",
-    answer:
-      "Puoi partire dal base senza perdere lo sconto. Quando escono gli altri due corsi, per averli tutti e tre paghi solo la differenza e in tutto spendi come chi li prende insieme.",
+    question: "Prendo il primo adesso o aspetto gli altri?",
+    answer: `Puoi partire adesso senza perdere lo sconto. Se prendi Claude per intero a ${euro(price)}, quando escono gli altri due li aggiungi con ${euro(all.price - price)}. In tutto spendi ${euro(all.price)}, come chi li prende insieme.`,
   },
   ...(open
     ? []
     : [
         {
           question: "Quando apre la School?",
-          answer: `Il primo a uscire è Claude per intero. Sto finendo i video e la data te la scrivo quando sono tutti pronti.${trial ? " Intanto puoi seguire la lezione 2, gratis." : ""}`,
+          answer: `Sto finendo i video di Claude per intero, il primo corso. Se mi lasci l’email, ti avviso il giorno dell’apertura.${trial ? " Intanto puoi seguire la lezione 2, gratis." : ""}`,
         },
       ]),
   {
     question: "Posso passare dal telefono al computer?",
     answer:
-      "Sì. Accedi con la stessa email per ritrovare il punto del video, le risposte e gli appunti. Alcuni esercizi, come mettere in ordine una cartella, si fanno sul computer.",
+      "Sì. Accedi con la stessa email e riparti dal punto in cui eri, con le tue risposte e i tuoi appunti. Alcuni esercizi, come riordinare una cartella, si fanno sul computer.",
   },
   {
     question: "Chi tiene le lezioni?",
     answer:
-      "Sono Federico Infelici. Scelgo gli esempi e preparo le lezioni. Nei video la mia immagine e la mia voce sono generate con l’AI. La School è indipendente da Anthropic.",
+      "Io, Federico Infelici. Scelgo gli esempi e preparo le lezioni. Nei video vedi e senti una mia replica creata con l’AI. Il corso è indipendente da Anthropic, l’azienda che ha creato Claude.",
   },
 ];
+};

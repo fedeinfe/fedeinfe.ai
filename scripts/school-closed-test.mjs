@@ -26,9 +26,9 @@ try {
     const page = await get(path);
     assert.equal(page.status, 200, path);
     const html = (await page.text()).replaceAll("\u00a0", " ");
-    for (const there of [/data-total[^>]*>79 €/, /Costerà 79 €/, /Non faccio rimborsi/, /Il giorno dell’apertura trovi/, /Avvisami quando apre/, /data-list-form/])
+    for (const there of [/data-total[^>]*>79 €/, /Costerà 79 €/, /Non faccio rimborsi/, /Quando apre il corso, qui guardi la lezione 2/, /Avvisami quando apre/, /data-list-form/])
       assert.ok(there.test(html), path + " " + there);
-    for (const missing of [/<video/, /lezioni\/0/, /school\/accedi/, /school\/acquista/, /è qui, intera/, /lezione gratis<\/a>/, /30 giorni/, /ne restano/, /Demo locale/, /Blocca/, /Compra il corso/])
+    for (const missing of [/<video/, /lezioni\/0/, /school\/accedi/, /school\/acquista/, /Guarda gratis la lezione 2/, /lezione gratis<\/a>/, /30 giorni/, /ne restano/i, /Demo locale/, /Blocca/, /Compra il corso/])
       assert.ok(!missing.test(html), path + " " + missing);
   }
   assert.equal((await get("/school/privacy")).status, 200);

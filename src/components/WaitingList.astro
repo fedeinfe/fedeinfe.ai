@@ -12,8 +12,8 @@ const { open } = Astro.props;
 
 <section class="cs-book glass" id="lista" aria-labelledby="lista-titolo" data-list>
   <form class="cs-panel" novalidate data-list-form>
-    <h2 id="lista-titolo" class="cr-title">{open ? "Ti avviso per gli altri due" : "Ti avviso quando apre"}</h2>
-    <p>{open ? "Programmare con Claude e Montaggio video con l’AI sono in preparazione. Ti scrivo quando escono." : "Ti scrivo il giorno in cui il corso è in vendita. Una mail, e decidi tu."}</p>
+    <h2 id="lista-titolo" class="cr-title">{open ? "Gli altri due corsi? Ti avviso io" : "Ti avviso quando apre"}</h2>
+    <p>{open ? "Sto preparando Programmare con Claude e Montaggio video con l’AI. Ti scrivo appena escono." : "Ti mando una mail il giorno dell’apertura. Poi decidi tu se comprare il corso."}</p>
     <label class="cs-field">
       <span>La tua email</span>
       <input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="120" required aria-describedby="lista-errore" />
@@ -24,21 +24,21 @@ const { open } = Astro.props;
       <input type="text" name="name" autocomplete="given-name" maxlength="60" />
     </label>
     <label class="cs-field">
-      <span>Cosa vorresti far fare a Claude? <i>(se vuoi)</i></span>
+      <span>Che lavoro vorresti fare con Claude? <i>(se vuoi)</i></span>
       <textarea name="wish" rows="3" maxlength="500" placeholder="Es. i preventivi, le mail ai clienti, i turni"></textarea>
     </label>
     <!-- People never see this field. Programs that fill every field do, and give themselves away. -->
     <label class="cs-trap" aria-hidden="true">Sito web <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
     <p class="cs-error" data-error="form" role="alert"></p>
     <button type="submit" class="cs-button cr-submit">Avvisami <ArrowRight size={20} stroke-width={2.4} aria-hidden="true" /></button>
-    <p class="cs-fine">È gratis. Ti scrivo solo per i corsi e ti cancelli quando vuoi. <a href="#privacy">Come tratto i tuoi dati</a>.</p>
+    <p class="cs-fine">Ti scrivo solo per i corsi. Puoi cancellarti quando vuoi. <a href="#privacy">Come tratto i tuoi dati</a>.</p>
   </form>
 
   <div class="cs-panel cs-done" data-list-done hidden>
     <span class="cs-done-mark" aria-hidden="true"><MailOpen size={30} stroke-width={2.2} /></span>
     <h3 tabindex="-1" data-list-heading></h3>
     <p data-list-text></p>
-    <p class="cs-fine">Non la trovi? Guarda nella posta indesiderata, oppure scrivi a <a href={"mailto:" + contactEmail}>{contactEmail}</a>.</p>
+    <p class="cs-fine">Non trovi la mail? Controlla la posta indesiderata o scrivimi a <a href={"mailto:" + contactEmail}>{contactEmail}</a>.</p>
     <button type="button" class="cs-link" data-list-again>Ho sbagliato indirizzo</button>
   </div>
 

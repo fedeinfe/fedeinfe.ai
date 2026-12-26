@@ -1,21 +1,17 @@
 ---
-import Play from "@lucide/astro/icons/play";
-import Down from "@lucide/astro/icons/arrow-down";
-import { Image } from "astro:assets";
-import avatar from "../assets/avatar.jpg";
 import Layout from "./Layout.astro";
 import Faq from "./Faq.astro";
 import Outline from "./Outline.astro";
 import WaitingList from "../components/WaitingList.astro";
-import Firma from "./home/Firma.astro";
-import Piano from "./home/Piano.astro";
+import Apertura from "./home/Apertura.astro";
+import Corsi from "./home/Corsi.astro";
+import Lavori from "./home/Lavori.astro";
 import Prova from "./home/Prova.astro";
+import Resta from "./home/Resta.astro";
 import Ore from "./home/Ore.astro";
-import Prezzi from "./home/Prezzi.astro";
-import Decidi from "./home/Decidi.astro";
-import Attestato from "./home/Attestato.astro";
+import Mascotte from "./home/Mascotte.astro";
 import Barra from "./home/Barra.astro";
-import { audience, course, euro, jsonLd, launch } from "../courses/content";
+import { course, euro, jsonLd, launch } from "../courses/content";
 import { lessons, minutes, url, resume, library } from "./catalog";
 import { student, store, sales, demo, offers } from "./server";
 import "./home.css";
@@ -24,28 +20,22 @@ const rows = user ? store().progress(user.id) : [];
 const open = sales();
 const items = offers();
 const lib = library();
-const free = lessons[1];
-const trial = lib.hasVideo(free);
+const trial = lib.hasVideo(lessons[1]);
 const buyable = open || demo;
+const enrolled = !!user?.enrolled;
 // One main button for the whole page: back to the course, buy it or, before the opening, leave the email.
-const buy = user?.enrolled
+const buy = enrolled
   ? { href: url(resume(rows, true)), label: "Riprendi il corso" }
   : buyable
     ? { href: "/school/acquista", label: "Compra il corso" }
     : { href: "#lista", label: "Avvisami quando apre" };
-const cost = euro(items[0].price);
-const downloads = lessons.reduce((sum, l) => sum + (lib.sheet(l)?.downloads.length ?? 0), 0);
-const files = [
-  "3 preventivi in PDF",
-  "budget.xlsx con le formule",
-  "presentazione.pptx",
-  "calcolatore dei costi",
-  "skill per le mail ai fornitori",
-  "cartella con 52 file da riordinare",
-];
+const { price } = items[0];
+// Some files come back in more than one lesson: count each once. Until every lesson is online the number is the one in content.ts.
+const sheets = lessons.map((l) => lib.sheet(l));
+const files = sheets.every(Boolean) ? new Set(sheets.flatMap((s) => s!.downloads.map((d) => d.name))).size : course.files;
 ---
 
-<Layout title="Claude lavora. Tu firmi." publicPage>
+<Layout title="Corso Claude per il lavoro" publicPage>
   <script
     type="application/ld+json"
     is:inline
@@ -58,139 +48,67 @@ const files = [
       provider: { "@type": "Person", name: "Federico Infelici", url: "https://fedeinfe.ai" },
     })}
   />
-  <section class="hero wrap">
-    <div class="hero-copy">
-      <h1>
-        Claude lavora.
-        <br />
-        Tu firmi.
-      </h1>
-      <p>
-        Impari a fargli leggere i preventivi, preparare gli Excel e scrivere le mail, e a controllare ogni cifra prima di dire sì.
-        Sono {lessons.length} lezioni in italiano, da tre a cinque minuti. Non serve saper programmare.
-      </p>
-      <div class="actions">
-        <a class="button" href={buy.href} data-main>
-          {buy.label}
-          {buyable && !user?.enrolled && <> · {cost}</>}
-        </a>
-        {trial && !user?.enrolled ? (
-          <a class="button ghost" href={url(free)}>
-            <Play size={17} fill="currentColor" /> Guarda una lezione gratis
-          </a>
-        ) : (
-          <a class="plain" href="#programma">
-            Vedi cosa impari <Down size={17} />
+  <Apertura buy={buy} open={buyable} enrolled={enrolled} trial={trial} price={price} />
+  <Corsi
+    items={items}
+    buy={buy}
+    left={open && store().sold() > 0 ? Math.max(0, launch.seats - store().sold()) : undefined}
+    files={files}
+    trial={trial}
+  />
+  <Lavori />
+  <Prova />
+  <Resta files={files} />
+  <section id="programma" class="band">
+    <div class="wrap program">
+      <div>
+        <h2 data-reveal>{lessons.length} lezioni, {minutes} minuti di video.</h2>
+        <p class="lead" data-reveal>Una lezione sta in una pausa caffè. Poi c’è un esercizio per provare subito.</p>
+      </div>
+      <Outline user={user} rows={rows} buy="#prezzi" />
+    </div>
+  </section>
+  <Ore />
+  <section id="chi" class="band pink">
+    <div class="wrap teacher">
+      <img src="/scuola/federico.webp" alt="Federico Infelici" width="600" height="600" loading="lazy" />
+      <div>
+        <h2 data-reveal>Ciao, sono Federico.</h2>
+        <p class="lead" data-reveal>
+          Scrivo software dal 2014 e ho guidato lo sviluppo dell’app di Carrefour Italia. Oggi con Claude preparo anche i preventivi e i video di{" "}
+          <a href="https://www.instagram.com/fedeinfe.ai/">@fedeinfe.ai</a>.
+        </p>
+        <p class="lead" data-reveal>In un Reel un clic dura mezzo secondo. Qui mi fermo su ogni passaggio.</p>
+        <p class="fine">Le lezioni le preparo io. Nei video vedi e senti una mia replica: immagine e voce sono create con l’AI.</p>
+      </div>
+    </div>
+  </section>
+  <section id="faq" class="band">
+    <div class="wrap">
+      <Faq price={price} trial={trial} open={buyable} structured />
+    </div>
+  </section>
+  <section class="band gold">
+    <div class="wrap finale">
+      <div>
+        <Mascotte />
+        <h2 data-reveal>E tu, cosa fai fare a Claude?</h2>
+        <p class="lead">
+          {buyable
+            ? `${lessons.length} lezioni, ${files} file da riusare e l’attestato. ${euro(price)} una volta sola, aggiornamenti compresi.`
+            : "Lasciami l’email e ti avviso il giorno in cui apre il corso."}
+        </p>
+        {buyable && (
+          <a class="button dark" href={buy.href}>
+            {buy.label}
           </a>
         )}
       </div>
-      {!user?.enrolled && (
-        <small>{buyable ? "Paghi una volta sola ed entri subito." : `Costerà ${cost}, una volta sola, senza abbonamento.`}</small>
-      )}
-    </div>
-    <Firma />
-  </section>
-  <div class="wrap">
-    <dl class="facts">
-      <div>
-        <dt>follower tra Instagram, Facebook, TikTok e YouTube</dt>
-        <dd>{audience.followers}</dd>
-      </div>
-      <div>
-        <dt>visualizzazioni ai miei video</dt>
-        <dd>{audience.views}</dd>
-      </div>
-      <div>
-        <dt>volte che qualcuno li ha salvati per rivederli</dt>
-        <dd>{audience.saves}</dd>
-      </div>
-      <div>
-        <dt>scrivo software, e ho guidato l’app di Carrefour Italia</dt>
-        <dd>Dal 2014</dd>
-      </div>
-    </dl>
-  </div>
-  <Piano />
-  <Prova />
-  <section id="programma" class="wrap split block syllabus-home">
-    <div>
-      <h2>Un lavoro vero, dall’inizio alla fine.</h2>
-      <p>
-        Quaranta colleghi, tre preventivi e 6.000 € di budget. Segui Marta dalla prima domanda alla presentazione per il capo, in{" "}
-        {lessons.length} lezioni e {minutes} minuti. Poi rifai tutto con un lavoro tuo.
+      <WaitingList open={buyable} />
+      <p id="privacy" class="fine">
+        Lasciare l’email è gratis: non devi comprare nulla e non crei un account. <a href="/school/privacy">Leggi come tratto i tuoi dati</a>.
       </p>
-      <p>
-        <strong>Ti tieni {downloads || "tutti i"} file</strong>, tra cui:
-      </p>
-      <ul class="files">
-        {files.map((name) => (
-          <li class="sheet">{name}</li>
-        ))}
-      </ul>
-    </div>
-    <Outline user={user} rows={rows} buy="#prezzi" />
-  </section>
-  <Ore price={items[0].price} />
-  <Prezzi
-    items={items}
-    buy={buy}
-    open={buyable}
-    left={open && store().sold() > 0 ? Math.max(0, launch.seats - store().sold()) : undefined}
-    files={downloads}
-    trial={trial}
-  />
-  <Decidi trial={trial} />
-  <section id="chi" class="wrap block me">
-    <Image src={avatar} width={190} height={190} densities={[1, 2]} alt="Federico Infelici" loading="lazy" />
-    <div>
-      <h2>Sono Federico.</h2>
-      <p>
-        Scrivo software dal 2014. Fino al 2026 ho guidato l’app di Carrefour Italia, con un team di sette sviluppatori. Oggi con Claude
-        preparo preventivi, app e i video che vedi su <a href="https://www.instagram.com/fedeinfe.ai/">@fedeinfe.ai</a>.
-      </p>
-      <p>
-        In un Reel un clic dura mezzo secondo. Qui mi fermo su ogni passaggio. Nei video vedi una mia replica: voce e immagine sono create con
-        l’AI, gli esempi e le lezioni li preparo io.
-      </p>
-    </div>
-    <div class="fit">
-      <div>
-        <h3>Fa per te se</h3>
-        <ul>
-          <li>lavori con mail, documenti e tabelle</li>
-          <li>hai provato la chat e ti sei fermato lì</li>
-          <li>vuoi controllare quello che l’AI ti dà</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Aspetta a comprarlo se</h3>
-        <ul>
-          <li>usi già progetti, skill e Cowork ogni giorno</li>
-          <li>cerchi solo la programmazione, che ha il suo corso</li>
-        </ul>
-      </div>
     </div>
   </section>
-  <div id="faq" class="wrap block">
-    <Faq price={items[0].price} trial={trial} open={buyable} structured />
-  </div>
-  <section class="wrap block last">
-    <div>
-      <h2 data-ask>Qui sotto va la tua firma.</h2>
-      <p>
-        Finisci le {lessons.length} lezioni e l’attestato è tuo. {buyable ? "Puoi cominciare oggi." : "Lascia l’email e ti scrivo il giorno dell’apertura."}
-      </p>
-      {buyable && (
-        <a class="button" href={buy.href}>
-          {buy.label}{!user?.enrolled && <> · {cost}</>}
-        </a>
-      )}
-      <Attestato />
-    </div>
-    <WaitingList open={buyable} />
-  </section>
-  <p id="privacy" class="fine wrap">
-    La lista è gratuita, non ti impegna a comprare ed è separata dall’account. <a href="/school/privacy">Leggi come tratto i tuoi dati</a>.
-  </p>
-  {!user?.enrolled && <Barra price={items[0].price} buy={buy} />}
+  {!enrolled && <Barra price={price} buy={buy} />}
 </Layout>

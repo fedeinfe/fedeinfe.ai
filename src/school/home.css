@@ -1,229 +1,306 @@
-/* What the sections of the sales page share: the lessons' desk, their paper and their saffron tabs. */
-body.sales::before {
+/* The sales page: flat bright bands with a fringe of pixels between one and the next, like the face of the computer. */
+.sales {
+  --blue: #2f5bff;
+  --red: #ff4f2e;
+  --pink: #ff8fcb;
+  --soft: #3d2c0b;
+  --room: clamp(72px, 8vw, 122px);
+  --display: 860 1em/0.96 Archivo, Arial, sans-serif;
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --fringe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 3' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM17 0h1v1h-1zM22 0h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM13 1h1v1h-1zM18 1h1v1h-1zM19 1h1v1h-1zM22 1h1v1h-1zM23 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM17 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM23 2h1v1h-1z'/%3E%3C/svg%3E");
+}
+.sales .mast {
+  background: var(--gold);
+  color: var(--ink);
+  border: 0;
+  /* The header is as wide as the text, its colour as wide as the window. */
+  box-shadow: 0 0 0 100vmax var(--gold);
+  clip-path: inset(0 -100vmax);
+}
+.sales .mast :is(nav, .wordmark svg, .wordmark b, nav a:hover) {
+  color: var(--ink);
+}
+.sales .mast nav a {
+  font-weight: 750;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100%/0 2px;
+  transition: background-size 0.3s var(--ease);
+}
+.sales .mast nav a:hover {
+  background-size: 100% 2px;
+}
+.sales .login {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.sales .login:hover {
+  background: #38290c;
+}
+
+.band {
+  --band: var(--bg);
+  position: relative;
+  padding-block: var(--room);
+  background: var(--band);
+}
+.band::before {
+  --px: clamp(13px, 1.7vw, 24px);
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: clamp(760px, 68vw, 1000px);
-  z-index: -1;
-  background: linear-gradient(transparent 55%, var(--bg)), url("/scuola/scrivania.webp") left top/cover;
+  z-index: 1;
+  inset: auto 0 calc(100% - 1px);
+  height: calc(var(--px) * 3);
+  background: var(--band);
+  mask: var(--fringe) 0 100% / calc(var(--px) * 24) 100% repeat-x;
+  pointer-events: none;
 }
-.sheet {
-  position: relative;
+.gold {
+  --band: var(--gold);
+}
+.blue {
+  --band: var(--blue);
+}
+.red {
+  --band: var(--red);
+}
+.pink {
+  --band: var(--pink);
+}
+:is(.gold, .red, .pink) {
   color: var(--ink);
-  background: linear-gradient(128deg, #fbf7ee, #f5f0e5 38%, #e6ddcb);
-  border-radius: 6px;
-  box-shadow:
-    0 2px 3px #00000059,
-    0 20px 38px #00000073;
 }
-.sheet p {
-  color: #3d311c;
+:is(.gold, .red, .pink) p {
+  color: var(--soft);
 }
-.sheet .tag {
-  padding: 7px 13px;
-  border-radius: 4px;
-  background: linear-gradient(176deg, var(--gold), #ffb02e);
-  box-shadow: 0 5px 10px #0003;
-  font: 780 0.98rem/1.1 Archivo, Arial, sans-serif;
-  letter-spacing: -0.01em;
+.blue p {
+  color: #e6ebff;
 }
-mark {
-  color: inherit;
-  padding: 0 0.14em;
-  margin: 0 -0.14em;
-  background: linear-gradient(var(--gold), #ffb02e) no-repeat 0 60%/100% 76%;
+
+.sales :is(h1, .band h2) {
+  font: var(--display);
+  font-stretch: 108%;
+  letter-spacing: -0.052em;
+  text-wrap: balance;
 }
-.sales .block h2 {
-  font-size: clamp(2.15rem, 4.3vw, 3.7rem);
+.sales .band h2 {
+  font-size: clamp(2.6rem, 6vw, 5.4rem);
 }
-.sales .block .sheet h2 {
-  font-size: clamp(2rem, 3.5vw, 3.1rem);
-}
-.sales .last .cs-panel h2 {
+.sales .band .cs-panel h2 {
   font-size: 2.1rem;
 }
-.hero {
-  display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  gap: clamp(28px, 4vw, 64px);
-  align-items: center;
-  padding: clamp(30px, 4vw, 58px) 0 clamp(50px, 6vw, 84px);
-}
-.hero h1 {
-  font-size: clamp(3.5rem, 7.9vw, 7.2rem);
-  font-weight: 830;
-  letter-spacing: -0.05em;
-  line-height: 0.93;
-}
-.hero-copy > p {
-  margin-top: 28px;
-  max-width: 29em;
-  font-size: clamp(1.1rem, 1.45vw, 1.28rem);
-  line-height: 1.55;
-  color: #e9e2d7;
+.lead {
+  margin-top: 20px;
+  max-width: 34em;
+  font-size: clamp(1.12rem, 1.5vw, 1.32rem);
+  line-height: 1.5;
   text-wrap: pretty;
 }
-.hero .button {
+.sales .button {
   min-height: 60px;
-  padding: 18px 28px;
+  padding: 17px 28px;
   font-size: 1.1rem;
 }
-.hero-copy > small {
-  display: block;
-  margin-top: 18px;
-  font-size: 0.95rem;
-  color: #c9bfb0;
+.sales .button.dark {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
 }
-.facts {
+.sales .button.dark:hover {
+  background: #38290c;
+}
+.sales .button svg {
+  transition: transform 0.25s var(--spring);
+}
+.sales .button:hover svg {
+  transform: translateX(4px);
+}
+/* On a bright band the saffron ring would disappear. */
+:is(.gold, .red, .pink, .mast) :focus-visible {
+  outline-color: var(--ink);
+}
+
+.sales [data-reveal] {
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.75s var(--spring);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.sales .waiting {
+  opacity: 0;
+  transform: translateY(54px) scale(0.97);
+}
+
+.program {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px clamp(20px, 3vw, 44px);
-  margin: 0;
-  padding: 30px 0;
-  border-block: 1px solid var(--line);
-}
-.facts div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-}
-.facts dd {
-  margin: 0;
-  font: 800 clamp(1.8rem, 3vw, 2.6rem)/1.05 Archivo, Arial, sans-serif;
-  letter-spacing: -0.04em;
-}
-.facts dt {
-  margin-top: 6px;
-  line-height: 1.45;
-  color: var(--sub);
-}
-.syllabus-home {
+  grid-template-columns: 1fr 1.25fr;
+  gap: clamp(36px, 7vw, 100px);
   align-items: start;
 }
-.syllabus-home > div:first-child {
+.program > div:first-child {
   position: sticky;
-  top: 36px;
+  top: 40px;
 }
-.syllabus-home p {
-  margin-top: 18px;
-  font-size: 1.1rem;
+.program summary {
+  padding: 26px 0;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-weight: 780;
+  letter-spacing: -0.03em;
 }
-.files {
-  list-style: none;
-  padding: 0;
-  margin-top: 26px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 10px;
-}
-.files li {
-  padding: 9px 13px;
-  font-weight: 700;
-  font-size: 0.93rem;
-}
-.files li:nth-child(3n + 1) {
-  transform: rotate(-1.4deg);
-}
-.files li:nth-child(3n) {
-  transform: rotate(1.1deg);
-}
-.me {
+.program summary .mono {
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
-  gap: clamp(28px, 4.6vw, 64px);
-  align-items: start;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  font: 820 1.15rem/1 Archivo, Arial, sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  background: var(--gold);
+  transition: transform 0.35s var(--spring);
 }
-.me img {
-  width: clamp(120px, 15vw, 190px);
-  border-radius: 20px;
+.program summary:hover .mono,
+.program details[open] .mono {
+  transform: rotate(-7deg) scale(1.08);
 }
-.me p {
-  margin-top: 16px;
-  font-size: 1.1rem;
+.program details:nth-child(5n + 2) .mono {
+  color: #fff;
+  background: var(--blue);
 }
-.me h2 {
-  font-size: clamp(2rem, 3.2vw, 2.8rem) !important;
+.program details:nth-child(5n + 3) .mono {
+  background: var(--pink);
 }
-.fit {
+.program details:nth-child(5n + 4) .mono {
+  background: var(--red);
+}
+.program details:nth-child(5n + 5) .mono {
+  background: #fff;
+}
+
+.teacher {
   display: grid;
-  gap: 26px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(30px, 6vw, 90px);
+  align-items: end;
 }
-.fit h3 {
-  font-size: 1.28rem;
+.teacher.wrap {
+  margin-bottom: calc(var(--room) * -1);
 }
-.fit ul {
-  margin-top: 8px;
-  padding-left: 20px;
-  color: #dcd6cc;
+.teacher img {
+  width: min(100%, 540px);
+  margin-inline: auto;
 }
-.fit li {
-  padding: 4px 0;
+.teacher > div {
+  align-self: center;
+  padding-bottom: clamp(60px, 8vw, 120px);
 }
-.last {
+.teacher p + p {
+  margin-top: 14px;
+}
+.teacher .fine {
+  color: var(--soft);
+  font-size: 0.98rem;
+}
+.sales .teacher a {
+  color: inherit;
+  font-weight: 750;
+}
+
+.sales .school-stack {
+  grid-template-columns: 1fr 1.5fr;
+}
+.sales .school-faq summary {
+  font-size: clamp(1.15rem, 1.6vw, 1.38rem);
+  font-weight: 720;
+}
+.sales .school-faq p {
+  font-size: 1.08rem;
+}
+
+.finale {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 46px clamp(36px, 6vw, 84px);
+  grid-template-columns: 1.08fr 1fr;
+  gap: 40px clamp(36px, 6vw, 84px);
   align-items: center;
 }
-.last > div:first-child > .button {
-  margin-top: 24px;
+.finale .mascotte {
+  width: min(100%, 420px);
+  margin: 0 auto 10px -26px;
 }
-.last .diploma {
-  margin-top: 48px;
+.finale .button {
+  margin-top: 28px;
 }
-.last > div:first-child > p {
-  margin-top: 16px;
-  font-size: 1.12rem;
-  max-width: 32em;
+.finale .cs-book {
+  background: var(--ink);
+  border: 0;
+  border-radius: 34px;
 }
-@media (max-width: 1030px) {
-  .me {
-    grid-template-columns: auto 1fr;
+.finale .cs-book :is(p, i) {
+  color: #d9cfbd;
+}
+.finale .cs-book :focus-visible {
+  outline-color: var(--gold);
+}
+.finale .cs-submit,
+.finale .cr-submit {
+  width: 100%;
+}
+.sales #privacy {
+  text-align: left;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+.sales #privacy a {
+  color: inherit;
+}
+.sales .end {
+  margin-top: 0;
+  border: 0;
+}
+
+/* The fringe crackles while it crosses the screen, where the browser can tie an animation to the scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .band::before {
+      animation: crackle linear both;
+      animation-timeline: view();
+    }
   }
-  .fit {
-    grid-column: 1/-1;
-    grid-template-columns: 1fr 1fr;
+}
+@keyframes crackle {
+  from {
+    mask-position: 0 100%;
+    animation-timing-function: steps(12);
+  }
+  to {
+    mask-position: calc(var(--px) * 12) 100%;
   }
 }
-@media (max-width: 780px) {
-  .hero {
+
+@media (max-width: 860px) {
+  .program,
+  .teacher,
+  .finale,
+  .sales .school-stack {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 34px;
-    gap: 22px;
   }
-  .hero h1 {
-    font-size: clamp(3.3rem, 15.6vw, 6rem);
-  }
-  .hero-copy > p {
-    margin-top: 20px;
-  }
-  .hero .actions {
-    gap: 8px 24px;
-  }
-  .hero .button {
-    width: 100%;
-  }
-  .hero .plain {
-    margin-inline: auto;
-    min-height: 44px;
-  }
-  .hero-copy > small {
-    margin-top: 4px;
-    text-align: center;
-  }
-  .facts {
-    grid-template-columns: 1fr 1fr;
-  }
-  .syllabus-home > div:first-child {
+  .program > div:first-child {
     position: static;
   }
-  .last,
-  .me {
-    grid-template-columns: minmax(0, 1fr);
+  .teacher > div {
+    padding-bottom: 0;
+  }
+  .teacher img {
+    order: 2;
+    width: min(100%, 400px);
+  }
+  .finale .mascotte {
+    width: min(74%, 300px);
+    margin-left: -14px;
   }
 }
 @media (max-width: 560px) {
-  .fit {
-    grid-template-columns: 1fr;
+  .sales .program summary .mono {
+    width: 40px;
+    height: 40px;
   }
 }

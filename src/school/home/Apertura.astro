@@ -1,0 +1,401 @@
+---
+// The hero: the computer eats the boring jobs and gives back the finished ones.
+// No amounts among the jobs: the first price a visitor reads must be the one of the course.
+import Play from "@lucide/astro/icons/play";
+import Check from "@lucide/astro/icons/check";
+import Down from "@lucide/astro/icons/arrow-down";
+import Mascotte from "./Mascotte.astro";
+import { audience, euro, launch } from "../../courses/content";
+import { lessons, url } from "../catalog";
+interface Props {
+  buy: { href: string; label: string };
+  /** The course can be bought now. */
+  open: boolean;
+  /** The visitor already has the course. */
+  enrolled: boolean;
+  /** The free lesson can be watched now. */
+  trial: boolean;
+  /** What the course costs today. */
+  price: number;
+}
+const { buy, open, enrolled, trial, price } = Astro.props;
+const jobs = [
+  ["Confronta 3 preventivi", "Tabella pronta"],
+  ["Riordina 50 file", "3 cartelle in ordine"],
+  ["Rispondi al fornitore", "Mail da rileggere"],
+  ["Prepara il budget in Excel", "Totali che si aggiornano"],
+  ["Chi non mi ha risposto?", "Ecco i nomi"],
+  ["Prepara 4 diapositive", "Presentazione pronta"],
+];
+const numbers = [
+  [audience.followers, "follower"],
+  [audience.views, "di visualizzazioni"],
+  [audience.saves, "salvataggi"],
+];
+---
+
+<section class="hero band gold">
+  <div class="wrap top">
+    <div class="pitch">
+      <h1>
+        <span><i>Il lavoro</i></span> <span><i>noioso lo fa</i></span> <span><i>Claude.</i></span>
+      </h1>
+      <p class="lead">
+        In {lessons.length} lezioni brevi impari a dargli mail, Excel, preventivi e presentazioni, e a controllare quello che ti prepara. Parti da zero.
+      </p>
+      <div class="actions">
+        <a class="button dark" href={buy.href} data-main>
+          {buy.label}
+          {open && !enrolled && <> · {euro(price)}</>}
+        </a>
+        {trial && !enrolled ? (
+          <a class="plain" href={url(lessons[1])} data-free>
+            <span class="disc">
+              <Play size={17} fill="currentColor" />
+            </span>
+            Guarda una lezione gratis
+          </a>
+        ) : (
+          <a class="plain" href="#prezzi">
+            Vedi i corsi <Down size={18} />
+          </a>
+        )}
+      </div>
+      {!enrolled && <small>{open ? "Entri subito. Paghi una volta sola e il corso resta tuo." : `Costerà ${euro(price)}${price === launch.price ? ` per i primi ${launch.seats} iscritti, poi ${euro(launch.then)}` : ""}. Paghi una volta sola.`}</small>}
+    </div>
+    <div class="scene" data-scene data-jobs={JSON.stringify(jobs)}>
+      <svg class="disc-back" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M7 0h6v1h2v1h2v1h1v2h1v2h1v6h-1v2h-1v2h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-2H1v-2H0V7h1V5h1V3h1V2h2V1h2z"></path>
+      </svg>
+      <Mascotte first />
+      <div aria-hidden="true">
+        {jobs.slice(0, 3).map(([job], i) => (
+          <span class="chip" data-chip style={`--i:${i}`}>
+            {job}
+          </span>
+        ))}
+        <span class="done" data-done>
+          <Check size={20} stroke-width={3.4} />
+          <span data-result>{jobs[5][1]}</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="wrap numbers">
+    <p>@fedeinfe.ai sui social</p>
+    <dl>
+    {numbers.map(([number, what]) => (
+      <div>
+        <dt>{what}</dt>
+        <dd>{number}</dd>
+      </div>
+    ))}
+    </dl>
+  </div>
+</section>
+<script>
+  import { react } from "./mascotte";
+  const scene = document.querySelector<HTMLElement>("[data-scene]")!;
+  const face = scene.querySelector<HTMLElement>("[data-mascotte]")!;
+  const chips = [...scene.querySelectorAll<HTMLElement>("[data-chip]")];
+  const done = scene.querySelector<HTMLElement>("[data-done]")!;
+  const result = done.querySelector<HTMLElement>("[data-result]")!;
+  const jobs: [string, string][] = JSON.parse(scene.dataset.jobs!);
+  const wait = (ms: number) => new Promise((go) => setTimeout(go, ms));
+  let seen = true;
+  new IntersectionObserver(([entry]) => (seen = entry.isIntersecting)).observe(scene);
+
+  async function eat(turn: number) {
+    const chip = chips[turn % chips.length];
+    const at = chip.getBoundingClientRect();
+    const box = face.getBoundingClientRect();
+    const x = box.left + box.width * 0.485 - at.left - at.width / 2;
+    const y = box.top + box.height * 0.42 - at.top - at.height / 2;
+    react(face, "open", 900);
+    await chip.animate(
+      [
+        { transform: "none", offset: 0 },
+        { transform: `translate(${-x * 0.07}px,${-y * 0.07 - 10}px) rotate(-4deg)`, offset: 0.35, easing: "cubic-bezier(.6,0,.9,.6)" },
+        { transform: `translate(${x}px,${y}px) scale(.12)`, opacity: 1, offset: 0.98 },
+        { transform: `translate(${x}px,${y}px) scale(.05)`, opacity: 0 },
+      ],
+      { duration: 780, fill: "forwards" },
+    ).finished;
+    for (let bite = 0; bite < 3; bite++) {
+      react(face, "chew", 400);
+      await wait(150);
+      react(face, "open", 400);
+      await wait(120);
+    }
+    react(face, "happy", 1900);
+    result.textContent = jobs[turn % jobs.length][1];
+    done.animate(
+      [
+        { opacity: 0, transform: "translate(-60%,120%) scale(.2) rotate(-12deg)" },
+        { opacity: 1, transform: "translate(0,-8%) scale(1.06) rotate(3deg)", offset: 0.6 },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 520, easing: "ease-out", fill: "forwards" },
+    );
+    await wait(500);
+    chip.textContent = jobs[(turn + chips.length) % jobs.length][0];
+    chip.getAnimations().forEach((a) => a instanceof CSSAnimation || a.cancel());
+    chip.animate([{ opacity: 0, transform: "translateY(30px) scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 460, easing: "cubic-bezier(.3,1.5,.5,1)" });
+    await wait(1700);
+    await done.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-46px)" }], { duration: 300, fill: "forwards" }).finished;
+  }
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    (async () => {
+      done.style.opacity = "0";
+      await wait(1500);
+      for (let turn = 0; ; turn++) {
+        while (!seen || document.hidden) await wait(400);
+        await eat(turn);
+        await wait(450);
+      }
+    })();
+  // The computer is glad when someone is about to start.
+  for (const link of document.querySelectorAll("[data-main]")) link.addEventListener("pointerenter", () => react(face, "love", 1200));
+</script>
+<style>
+  .hero {
+    padding-block: clamp(20px, 3vw, 44px) clamp(70px, 8vw, 118px);
+  }
+  .hero::before {
+    display: none;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 44px);
+    align-items: center;
+  }
+  h1 {
+    font-size: clamp(3.1rem, 6.3vw, 5.85rem) !important;
+    line-height: 0.92 !important;
+  }
+  h1 span {
+    display: block;
+    clip-path: inset(-0.06em -1em -0.14em);
+    white-space: nowrap;
+  }
+  h1 i {
+    display: block;
+    font-style: normal;
+    animation: rise 0.8s var(--ease) both;
+  }
+  h1 span:nth-child(2) i {
+    animation-delay: 0.09s;
+  }
+  h1 span:nth-child(3) i {
+    animation-delay: 0.18s;
+  }
+  .lead {
+    margin-top: 30px;
+    max-width: 27em;
+    font-weight: 600;
+    animation: arrive 0.7s 0.35s var(--ease) both;
+  }
+  .actions {
+    margin-top: 32px;
+    animation: arrive 0.7s 0.45s var(--ease) both;
+  }
+  .button {
+    min-height: 66px;
+    padding-inline: 32px;
+    font-size: 1.18rem;
+  }
+  .plain {
+    min-height: 48px;
+    font-size: 1.05rem;
+    font-weight: 750;
+  }
+  .plain:hover {
+    color: inherit;
+  }
+  .disc {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.3s var(--spring);
+  }
+  .plain:hover .disc {
+    transform: scale(1.12);
+  }
+  .plain:hover .disc :global(svg) {
+    transform: none;
+  }
+  small {
+    display: block;
+    margin-top: 16px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--soft);
+  }
+  .scene {
+    position: relative;
+    animation: land 0.95s 0.12s var(--ease) both;
+  }
+  .disc-back {
+    position: absolute;
+    inset: 3% 2% auto;
+    width: 96%;
+    fill: var(--pink);
+  }
+  .scene :global(.mascotte) {
+    animation: float 5s ease-in-out infinite;
+    cursor: pointer;
+    filter: drop-shadow(0 26px 22px #7a4a0059);
+  }
+  .chip,
+  .done {
+    position: absolute;
+    padding: 13px 18px;
+    border-radius: 16px;
+    font: 760 clamp(0.95rem, 1.25vw, 1.14rem)/1.15 Archivo, Arial, sans-serif;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .chip {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 10px 22px #7a4a0040;
+  }
+  .chip:nth-child(1) {
+    left: -5%;
+    top: 7%;
+    rotate: -4deg;
+  }
+  .chip:nth-child(2) {
+    left: -9%;
+    top: 55%;
+    rotate: 3deg;
+    background: var(--blue);
+    color: #fff;
+  }
+  .chip:nth-child(3) {
+    left: 38%;
+    top: 91%;
+    rotate: -2deg;
+    background: var(--red);
+  }
+  .done {
+    right: -3%;
+    top: -3%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    rotate: 3deg;
+    background: var(--ink);
+    color: #fff;
+  }
+  .done :global(svg) {
+    color: var(--gold);
+  }
+  .numbers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 14px clamp(24px, 4vw, 60px);
+    margin-block: clamp(34px, 5vw, 64px) 0;
+  }
+  .numbers p {
+    font-weight: 760;
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px clamp(24px, 4vw, 60px);
+    margin: 0;
+  }
+  .numbers div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 10px;
+  }
+  dd {
+    margin: 0;
+    font: 840 clamp(1.5rem, 2.3vw, 2.1rem)/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.045em;
+  }
+  dt {
+    font-weight: 650;
+    color: var(--soft);
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(112%) rotate(3deg);
+    }
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-60px) rotate(5deg) scale(0.92);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-2.4%) rotate(0.8deg);
+    }
+  }
+  @media (max-width: 860px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    h1 {
+      font-size: clamp(2.4rem, 12.6vw, 6rem) !important;
+    }
+    .lead {
+      margin-top: 20px;
+    }
+    .actions {
+      justify-content: flex-start;
+      margin-top: 24px;
+    }
+    .scene {
+      width: min(86%, 440px);
+      margin: 26px auto 0;
+    }
+    .chip:nth-child(1) {
+      left: -6%;
+    }
+    .chip:nth-child(2) {
+      left: -9%;
+    }
+    .chip:nth-child(3) {
+      left: 30%;
+    }
+    .done {
+      right: -6%;
+    }
+  }
+  @media (max-width: 560px) {
+    .button {
+      width: 100%;
+    }
+    dl {
+      display: grid;
+      width: 100%;
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .numbers div {
+      flex-direction: column-reverse;
+      gap: 4px;
+    }
+    dt {
+      font-size: 0.86rem;
+      line-height: 1.25;
+    }
+    dd {
+      font-size: 1.32rem;
+      white-space: nowrap;
+    }
+  }
+</style>

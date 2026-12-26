@@ -83,16 +83,18 @@ pnpm school
 
 ### The sales page
 
-[Home.astro](src/school/Home.astro) puts the sections in order. Each one is in [src/school/home](src/school/home), with its own script and styles.
+[Home.astro](src/school/Home.astro) puts the sections in order. Each one is in [src/school/home](src/school/home), with its own script and styles. Every section is a flat band of one colour (`gold`, `blue`, `red`, `pink` or the dark ground) with a fringe of pixels between one and the next: [home.css](src/school/home.css). Text is short and there is no paper: no receipts, sheets or notes.
 
+- **The computer** ([Mascotte.astro](src/school/home/Mascotte.astro)) has an empty screen. Its faces are pixels in [faces.ts](src/school/home/faces.ts), drawn by [mascotte.ts](src/school/home/mascotte.ts): it blinks, follows the pointer and reacts. In the hero it eats the boring jobs and gives back the finished ones.
+- **Three courses side by side** ([Corsi.astro](src/school/home/Corsi.astro)), right after the hero. The base course says «Parti da qui»: nobody has bought yet, so never write that it is the most popular. The other two are in preparation and lead to the list, with the price of all three and what is missing to get there from the base.
 - **One price first.** The base course is the only thing on sale, so its price is the first amount a visitor reads. Keep other amounts out of the hero and off the big type: a budget in an example gets read as the price of the course.
 - **One main button**, decided once in `Home.astro`: it leads back to the course, to the checkout or, before the opening, to the list. The local server shows the page as it will be with sales open; `node scripts/school-closed-test.mjs` checks the one before.
-- **The other two courses** are shown as in preparation, with the price of all three and what is missing to get there from the base.
-- **The signature** drawn on the first sheet stays in the browser ([signature.ts](src/school/home/signature.ts)) and comes back on the certificate.
-- **Only true claims.** The launch price ends by itself, places left come from the orders, and the audience numbers in `content.ts` were read from socials.fedeinfe.ai on 26 December 2026. Update them with their date. There are no countdowns and no testimonials: add reviews only when students have written them, with their consent.
+- **The six jobs** in [Lavori.astro](src/school/home/Lavori.astro) show requests and results taken from the lessons. Change them together with the lesson.
+- **The signature** drawn on the certificate stays in the browser ([signature.ts](src/school/home/signature.ts)) and comes back on the real one.
+- **Only true claims.** The launch price ends by itself, places left come from the orders, a file used in more lessons counts once (`files` in `content.ts` until every lesson is online), and the audience numbers in `content.ts` were read from socials.fedeinfe.ai on 26 December 2026. Update them with their date. There are no countdowns and no testimonials: add reviews only when students have written them, with their consent.
 - **The promises are terms of sale.** The launch price and the upgrade by paying the difference are in `content.ts` and in [privacy.astro](src/pages/school/privacy.astro). Change them together. The upgrade and the checkout of the bundle still have to be built before the other two courses go on sale.
-
-- **No refunds, and the page says so** next to the price, in the questions, in [Decidi.astro](src/school/home/Decidi.astro) and at checkout. The law allows it for digital content only if the buyer asks to start at once, accepts losing the right of withdrawal and receives an email that confirms both. So the checkout has its own box (`waiver`), Stripe keeps the moment of the consent and the webhook sends the confirmation ([mail.ts](src/school/mail.ts)), asking Stripe to try again until it leaves. The legal guarantee of conformity stays. Do not remove any of these steps.
+- **Motion** stops for whoever asks for less of it, and the page reads the same without it.
+- **No refunds, and the page says so** next to the price, in the questions and at checkout. The law allows it for digital content only if the buyer asks to start at once, accepts losing the right of withdrawal and receives an email that confirms both. So the checkout has its own box (`waiver`), Stripe keeps the moment of the consent and the webhook sends the confirmation ([mail.ts](src/school/mail.ts)), asking Stripe to try again until it leaves. The legal guarantee of conformity stays. Do not remove any of these steps.
 - **Before the lessons are online** (no film for lesson 2 in `SCHOOL_CONTENT`) the page says the free lesson arrives on opening day, hides the player and sends people to the list.
 
 ### Updating the course

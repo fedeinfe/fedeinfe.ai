@@ -1,0 +1,296 @@
+---
+// What the student keeps when the course is over.
+import Attestato from "./Attestato.astro";
+interface Props {
+  /** Files that come with the lessons. */
+  files: number;
+}
+const { files } = Astro.props;
+const kinds = ["xlsx", "pptx", "pdf", "docx", "zip"];
+---
+
+<section id="resta" class="band pink">
+  <div class="wrap">
+    <h2 data-reveal>Finito il corso, questo resta tuo.</h2>
+    <div class="tiles">
+      <article class="files" data-reveal>
+        <div class="fan" aria-hidden="true">
+          {kinds.map((kind, i) => (
+            <span style={`--n:${i - 2}`}>{kind}</span>
+          ))}
+        </div>
+        <h3>{files} file da riusare</h3>
+        <p>Nel budget in Excel cambi le cifre e i conti si rifanno da soli. Hai anche la presentazione, il calcolatore e le istruzioni per le mail.</p>
+      </article>
+      <article class="diploma" data-reveal style="--i:1">
+        <Attestato />
+      </article>
+      <article class="skill" data-reveal>
+        <div class="type" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <b></b>
+        </div>
+        <h3>Mail che ti somigliano</h3>
+        <p>Nella lezione 16 parti da tre mail scritte da te e insegni a Claude il tuo tono. Le risposte le rileggi e le invii tu.</p>
+      </article>
+      <article class="job" data-reveal style="--i:1">
+        <div class="steps" aria-hidden="true">
+          <i></i>
+          <i></i>
+          <i></i>
+          <i></i>
+        </div>
+        <h3>Un progetto tuo</h3>
+        <p>Nella prima lezione scrivi tre cose che fai al lavoro. Nella 22 ne scegli una e la fai con Claude, dall’inizio alla fine.</p>
+      </article>
+      <article class="access" data-reveal style="--i:2">
+        <svg viewBox="0 0 18 8" shape-rendering="crispEdges" aria-hidden="true">
+          {["", "run"].map((kind) => (
+            <path class={kind} pathLength="100" d="M9 4L7 2H3L2 3V5L3 6H7L11 2H15L16 3V5L15 6H11Z"></path>
+          ))}
+        </svg>
+        <h3>Le lezioni, senza scadenza</h3>
+        <p>Le riapri quando ti servono, dal telefono o dal computer. Gli aggiornamenti sono compresi.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: clamp(14px, 1.7vw, 24px);
+    margin-top: clamp(36px, 4.5vw, 64px);
+  }
+  article {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    min-height: 370px;
+    padding: clamp(22px, 2.3vw, 32px);
+    border-radius: 36px;
+    overflow: hidden;
+  }
+  .files,
+  .diploma {
+    grid-column: span 3;
+    min-height: 460px;
+  }
+  .files {
+    background: var(--ink);
+    color: #fff;
+  }
+  .diploma {
+    background: #fff;
+  }
+  .skill {
+    background: var(--blue);
+    color: #fff;
+  }
+  .job {
+    background: var(--gold);
+  }
+  .access {
+    background: var(--red);
+  }
+  article > p {
+    margin-top: 10px;
+    color: inherit;
+    font-size: 1.07rem;
+    font-weight: 600;
+    line-height: 1.42;
+  }
+  article > h3 {
+    font: 830 clamp(1.6rem, 2.3vw, 2.05rem)/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.045em;
+  }
+  .files > h3 {
+    font-size: clamp(2.6rem, 5vw, 4.4rem);
+    color: var(--gold);
+  }
+  article > :is(.fan, .type, .steps, svg) {
+    margin-block: auto;
+  }
+
+  .fan {
+    display: flex;
+    justify-content: center;
+    padding: 26px 0 40px;
+  }
+  .fan span {
+    display: grid;
+    align-items: end;
+    width: clamp(78px, 9.4vw, 122px);
+    aspect-ratio: 0.78;
+    margin-inline: clamp(-22px, -1.6vw, -12px);
+    padding: 12px;
+    border-radius: 18px;
+    font: 850 clamp(1.05rem, 1.8vw, 1.5rem)/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    background: var(--gold);
+    box-shadow: -8px 0 20px #0006;
+    transform: translateY(calc(var(--n) * var(--n) * 7px)) rotate(calc(var(--n) * 8deg));
+    transition: transform 0.55s var(--spring);
+  }
+  .fan span:nth-child(2) {
+    background: var(--red);
+  }
+  .fan span:nth-child(3) {
+    background: #fff;
+  }
+  .fan span:nth-child(4) {
+    background: var(--blue);
+    color: #fff;
+  }
+  .fan span:nth-child(5) {
+    background: var(--pink);
+  }
+  .files:hover .fan span {
+    transform: translate(calc(var(--n) * 13px), calc(var(--n) * var(--n) * 9px - 10px)) rotate(calc(var(--n) * 12deg));
+  }
+
+  .type {
+    display: grid;
+    gap: 11px;
+  }
+  .type i {
+    height: 15px;
+    border-radius: 5px;
+    background: #ffffffd9;
+    transform-origin: 0 0;
+    animation: write 4.6s calc(var(--k) * 0.5s) steps(14) infinite both;
+  }
+  .type i:nth-child(1) {
+    --k: 0;
+    width: 46%;
+  }
+  .type i:nth-child(2) {
+    --k: 1;
+    width: 92%;
+  }
+  .type i:nth-child(3) {
+    --k: 2;
+    width: 72%;
+  }
+  .type b {
+    justify-self: end;
+    width: 74px;
+    height: 34px;
+    margin-top: 6px;
+    border-radius: 12px;
+    background: var(--gold);
+    animation: send 4.6s infinite both;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .steps i {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 16px;
+    background: #1e13021f;
+  }
+  .steps i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--ink)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffc53d' d='M2 5h1v1h1v1h1V6h1V5h1V4h1V3h1v1H8v1H7v1H6v1H5v1H4V7H3V6H2z'/%3E%3C/svg%3E")
+      center/88% no-repeat;
+    animation: tick 4.6s calc(var(--k, 0) * 0.42s) infinite both;
+  }
+  .steps i:nth-child(2)::after {
+    --k: 1;
+  }
+  .steps i:nth-child(3)::after {
+    --k: 2;
+  }
+  .steps i:nth-child(4)::after {
+    --k: 3;
+  }
+  .access svg {
+    width: min(100%, 250px);
+    overflow: visible;
+  }
+  .access path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.35;
+    stroke-linejoin: round;
+  }
+  .access .run {
+    stroke: #fff;
+    stroke-dasharray: 14 86;
+    animation: loop 3s linear infinite;
+  }
+  @keyframes loop {
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+  @keyframes write {
+    0% {
+      transform: scaleX(0);
+    }
+    18%,
+    88% {
+      transform: none;
+      opacity: 1;
+    }
+    94%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes send {
+    0%,
+    46% {
+      transform: scale(0);
+    }
+    54%,
+    82% {
+      transform: none;
+      opacity: 1;
+    }
+    94%,
+    100% {
+      transform: translate(70px, -70px) scale(0.6);
+      opacity: 0;
+    }
+  }
+  @keyframes tick {
+    0%,
+    6% {
+      transform: scale(0) rotate(-40deg);
+    }
+    14%,
+    86% {
+      transform: none;
+      opacity: 1;
+    }
+    94%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (max-width: 900px) {
+    article,
+    .files,
+    .diploma {
+      grid-column: 1/-1;
+      min-height: 0;
+    }
+    .type,
+    .steps,
+    .access svg {
+      max-width: 270px;
+      margin-bottom: 26px !important;
+    }
+  }
+</style>

@@ -1,0 +1,52 @@
+---
+// The smiling computer. Its face is drawn on the empty screen, so it can blink, follow the pointer and react.
+import { look } from "./faces";
+interface Props {
+  /** Above the fold: load it first. */
+  first?: boolean;
+}
+const { first } = Astro.props;
+---
+
+<div class="mascotte" data-mascotte>
+  <img
+    src="/scuola/mascotte.webp"
+    alt="Un vecchio computer giallo che sorride"
+    width="1100"
+    height="1100"
+    loading={first ? "eager" : "lazy"}
+    fetchpriority={first ? "high" : undefined}
+    draggable="false"
+  />
+  <svg viewBox="0 0 1254 1254" aria-hidden="true">
+    <g transform="matrix(21.6 .9 -.95 17.4 412 296)">
+      <path data-face d={look()}></path>
+    </g>
+  </svg>
+</div>
+<script>
+  import { mascot } from "./mascotte";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-mascotte]")) mascot(el);
+</script>
+<style>
+  .mascotte {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  img,
+  svg {
+    width: 100%;
+    height: auto;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  path {
+    fill: #ffd15c;
+    filter: drop-shadow(0 0 0.5px #ffb32e) drop-shadow(0 0 1px #ff9d1f99);
+  }
+</style>

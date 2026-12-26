@@ -13,7 +13,7 @@ interface Props {
 }
 const {
   title,
-  description = "Impara a far leggere a Claude i preventivi, preparare gli Excel e scrivere le mail. Lezioni brevi in italiano con Federico Infelici.",
+  description = `Impara a usare Claude per scrivere mail, confrontare preventivi e fare i conti in Excel. ${lessons.length} lezioni in italiano con Federico Infelici.`,
   publicPage = false,
 } = Astro.props;
 const user = student(Astro);
@@ -30,7 +30,7 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title} · Fede Infe School</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#14110f" />
+    <meta name="theme-color" content={publicPage ? "#ffc53d" : "#14110f"} />
     {publicPage ? (
       <link rel="canonical" href={new URL("/school/", Astro.site)} />
     ) : (
@@ -38,7 +38,10 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
     )}
     <meta property="og:title" content={title + " · Fede Infe School"} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL("/scuola/computer.webp", Astro.site)} />
+    <meta property="og:image" content={new URL("/scuola/anteprima.jpg", Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body class:list={{ sales: publicPage }}>
@@ -50,9 +53,9 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
         <Wordmark />
       </a>
       <nav aria-label="School">
+        <a href="/school/#prezzi">Corsi</a>
         <a href="/school/#prova">{trial ? "Prova gratis" : "Prima e dopo"}</a>
         <a href="/school/#programma">Lezioni</a>
-        <a href="/school/#prezzi">Prezzi</a>
         <a href="/school/#faq">Domande</a>
       </nav>
       <a class="login" href={user ? "/school/area" : accounts ? "/school/accedi" : "/school/#lista"}>

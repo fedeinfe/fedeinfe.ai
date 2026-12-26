@@ -5,14 +5,7 @@ import { clock, library, lessons, url } from "../catalog";
 const lesson = lessons[1];
 const film = library().hasVideo(lesson);
 const media = "/api/school/media/" + lesson.id + "/";
-const before = [
-  ["9:00", "Colazione"],
-  ["9:30", "Apertura"],
-  ["10:30", "Lavoro a gruppi"],
-  ["13:00", "Pranzo"],
-  ["14:30", "Attività a squadre"],
-  ["17:30", "Aperitivo"],
-];
+const before = ["Colazione", "Lavoro a gruppi", "Pranzo", "Attività a squadre", "Aperitivo"];
 const after = [
   ["8:30", "Pullman", "1.100 €"],
   ["10:00", "Colazione", "240 €"],
@@ -21,264 +14,317 @@ const after = [
   ["16:15", "Merenda", "240 €"],
 ];
 const ask = [
-  ["Obiettivo", "la bozza del programma, da far vedere al mio capo."],
-  ["Materiale", "siamo 40 persone, venerdì 18 giugno, in pullman."],
-  ["Limiti", "6.000 € in tutto, partenza non prima delle 8:30."],
-  ["Forma", "una tabella con orario, attività e cosa prenotare."],
+  ["Obiettivo", "la bozza del programma per il mio capo."],
+  ["Materiale", "siamo 40, venerdì 18 giugno, in pullman."],
+  ["Limiti", "6.000 € in tutto, si parte dalle 8:30."],
+  ["Forma", "una tabella con orario, attività e costi."],
 ];
 ---
 
-<section id="prova" class:list={["wrap block proof", { pair: !film }]}>
-  <div class="intro">
-    <h2>Stesso Claude, due risposte.</h2>
-    <p>Marta deve organizzare una giornata per 40 colleghi. Cambia solo il modo in cui lo chiede, ed è la lezione 2.</p>
-  </div>
-  <div class="versus">
-    {film && (
-      <div class="switch" role="group" aria-label="Confronta le due richieste">
-        <button type="button" aria-pressed="true" data-side="before">Prima della lezione</button>
-        <button type="button" aria-pressed="false" data-side="after">Dopo la lezione</button>
-      </div>
-    )}
-    <div class="stack">
-      <div class="sheet card" data-card="before">
-        {!film && <span class="tag">Prima della lezione</span>}
-        <p class="ask">«Organizzami una giornata aziendale»</p>
-        <table>
-          <tbody>
-            {before.map(([hour, what]) => (
-              <tr>
-                <td>{hour}</td>
-                <td>{what}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p class="end">Mancano i costi. Le persone e il posto li ha ipotizzati Claude.</p>
-      </div>
-      <div class="sheet card" data-card="after" inert={film}>
-        {!film && <span class="tag">Dopo la lezione</span>}
-        <dl class="ask">
-          {ask.map(([part, text]) => (
-            <div>
-              <dt>
-                <mark>{part}</mark>
-              </dt>
-              <dd>{text}</dd>
-            </div>
-          ))}
-        </dl>
-        <table>
-          <tbody>
-            {after.map(([hour, what, cost]) => (
-              <tr>
-                <td>{hour}</td>
-                <td>{what}</td>
-                <td>{cost}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p class="end">
-          Ci sono orari, costi e cosa prenotare. Si può portare al capo.
-        </p>
-      </div>
+<section id="prova" class="band">
+  <div class:list={["wrap proof", { pair: !film }]}>
+    <div class="intro">
+      <h2 data-reveal>Stesso Claude. Cambia la domanda.</h2>
+      <p class="lead" data-reveal>Marta, la protagonista del corso, organizza una giornata per 40 colleghi. Guarda cosa cambia quando spiega meglio cosa le serve.</p>
     </div>
-  </div>
-  {film ? (
-    <div class="film">
-      <video
-        controls
-        playsinline
-        preload="none"
-        poster={media + "poster.jpg"}
-        src={media + "video.mp4"}
-        aria-label={"Lezione 2: " + lesson.title}
-      >
-        <track kind="subtitles" srclang="it" label="Italiano" src={media + "it.vtt"} />
-      </video>
-      <div class="under">
-        <div>
-          <h3>La lezione 2 è qui, intera</h3>
-          <p>{clock(lesson.seconds)} minuti. Non ti chiedo l’email.</p>
+    <div class="versus" data-versus data-reveal>
+      {film && (
+        <div class="switch" role="group" aria-label="Confronta le due richieste">
+          <button type="button" aria-pressed="true" data-side="before">Prima</button>
+          <button type="button" aria-pressed="false" data-side="after">Dopo la lezione 2</button>
         </div>
-        <a class="plain" href={url(lesson)}>
-          Fai anche l’esercizio <Arrow size={17} />
-        </a>
+      )}
+      <div class="stack">
+        <div class="card" data-card="before">
+          {!film && <h3>Prima</h3>}
+          <p class="bubble">Organizzami una giornata aziendale</p>
+          <ul>
+            {before.map((what) => (
+              <li>{what}</li>
+            ))}
+          </ul>
+          <p class="verdict">Mancano gli orari e i costi.</p>
+        </div>
+        <div class="card" data-card="after" inert={film}>
+          {!film && <h3>Dopo la lezione 2</h3>}
+          <dl class="bubble">
+            {ask.map(([part, text]) => (
+              <div>
+                <dt>{part}</dt>
+                <dd>{text}</dd>
+              </div>
+            ))}
+          </dl>
+          <table>
+            <tbody>
+              {after.map(([hour, what, cost]) => (
+                <tr>
+                  <td>{hour}</td>
+                  <td>{what}</td>
+                  <td>{cost}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="verdict">Ora ha una bozza con orari e costi da ricontrollare.</p>
+        </div>
       </div>
     </div>
-  ) : (
-    <p class="soon">Il giorno dell’apertura trovi qui tutta la lezione 2, gratis e senza lasciare l’email.</p>
-  )}
+    {film ? (
+      <div class="film" data-reveal style="--i:1">
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster={media + "poster.jpg"}
+          src={media + "video.mp4"}
+          aria-label={"Lezione 2: " + lesson.title}
+        >
+          <track kind="subtitles" srclang="it" label="Italiano" src={media + "it.vtt"} />
+        </video>
+        <div class="under">
+          <div>
+            <h3>Guarda gratis la lezione 2.</h3>
+            <p>Dura {clock(lesson.seconds)}, è intera e non ti chiedo l’email.</p>
+          </div>
+          <a class="button" href={url(lesson)}>
+            Fai l’esercizio <Arrow size={19} />
+          </a>
+        </div>
+      </div>
+    ) : (
+      <p class="lead soon">Quando apre il corso, qui guardi la lezione 2 per intero. È gratis e non ti chiedo l’email.</p>
+    )}
+  </div>
 </section>
 <script>
-  const sides = [...document.querySelectorAll<HTMLButtonElement>("[data-side]")];
+  const root = document.querySelector<HTMLElement>("[data-versus]")!;
+  const sides = [...root.querySelectorAll<HTMLButtonElement>("[data-side]")];
+  let touched = false;
+  const show = (name: string) => {
+    for (const b of sides) b.ariaPressed = String(b.dataset.side === name);
+    for (const card of root.querySelectorAll<HTMLElement>("[data-card]")) card.inert = card.dataset.card !== name;
+  };
   for (const side of sides)
     side.onclick = () => {
-      for (const b of sides) b.ariaPressed = String(b === side);
-      for (const card of document.querySelectorAll<HTMLElement>("[data-card]")) card.inert = card.dataset.card !== side.dataset.side;
+      touched = true;
+      show(side.dataset.side!);
     };
+  // The better answer comes by itself once, after there has been time to read the first.
+  if (sides.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let wait = 0;
+    const look = new IntersectionObserver(
+      ([entry]) => {
+        clearTimeout(wait);
+        if (!entry.isIntersecting) return;
+        wait = window.setTimeout(() => {
+          look.disconnect();
+          if (!touched) show("after");
+        }, 3600);
+      },
+      { threshold: 0.6 },
+    );
+    look.observe(root);
+  }
 </script>
 <style>
   .proof {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr);
-    gap: 36px clamp(30px, 4.6vw, 64px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
+    gap: clamp(36px, 4vw, 56px) clamp(30px, 4.6vw, 64px);
     align-items: center;
   }
-  .intro {
+  .intro,
+  .pair .versus,
+  .soon {
     grid-column: 1/-1;
-    max-width: 760px;
-  }
-  .intro p {
-    margin-top: 16px;
-    font-size: 1.12rem;
   }
   .switch {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 5px;
-    border-radius: 999px;
-    background: #ffffff0d;
-    border: 1px solid var(--line);
-    margin-bottom: 26px;
+    grid-template-columns: 1fr 1.35fr;
+    padding: 6px;
+    border-radius: 20px;
+    background: #ffffff14;
+    margin-bottom: 18px;
   }
   .switch button {
-    min-height: 46px;
-    border-radius: 999px;
-    font-weight: 750;
-    color: var(--sub);
+    min-height: 52px;
+    border-radius: 15px;
+    font: 760 1.1rem/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.025em;
+    color: #cfc7ba;
     transition:
-      background 0.2s,
-      color 0.2s;
+      background 0.25s,
+      color 0.25s;
   }
-  .switch button[aria-pressed="true"] {
-    background: var(--gold);
+  .switch [aria-pressed="true"] {
+    background: #fff;
     color: var(--ink);
+  }
+  .switch [data-side="after"][aria-pressed="true"] {
+    background: var(--pink);
   }
   .stack {
     display: grid;
   }
   .card {
     grid-area: 1/1;
-    padding: 24px;
-    min-height: 424px;
     display: flex;
     flex-direction: column;
+    min-height: 480px;
+    padding: 24px;
+    border-radius: 32px;
+    background: #2c2823;
+    color: #d8d0c3;
     transition:
-      transform 0.5s var(--ease),
-      opacity 0.3s,
-      visibility 0.5s;
+      transform 0.6s var(--spring),
+      opacity 0.25s,
+      visibility 0.6s;
   }
   .card[inert] {
-    transform: translate(-34px, 20px) rotate(-5deg) scale(0.95);
+    transform: translateX(-60px) rotate(-6deg) scale(0.92);
     opacity: 0;
     visibility: hidden;
   }
-  .card[data-card="after"][inert] {
-    transform: translate(34px, 20px) rotate(5deg) scale(0.95);
-  }
-  p.ask {
-    font: 780 1.35rem/1.25 Archivo, Arial, sans-serif;
-    letter-spacing: -0.02em;
+  .card[data-card="after"] {
+    background: var(--pink);
     color: var(--ink);
-    margin-bottom: 14px;
   }
-  dl.ask {
-    margin: 0 0 10px;
-    font-size: 0.93rem;
+  .card[data-card="after"][inert] {
+    transform: translateX(60px) rotate(6deg) scale(0.92);
+  }
+  .card p {
+    color: inherit;
+  }
+  .card h3 {
+    margin-bottom: 16px;
+  }
+  .bubble {
+    margin: 0 0 16px;
+    padding: 15px 18px;
+    border-radius: 20px 20px 20px 5px;
+    font-weight: 700;
     line-height: 1.4;
   }
-  dl.ask div {
+  p.bubble {
+    width: fit-content;
+    background: #46403a;
+    font-size: 1.12rem;
+  }
+  dl.bubble {
     display: grid;
-    grid-template-columns: 88px 1fr;
-    gap: 8px;
-    padding: 4px 0;
+    gap: 6px;
+    background: #fff;
+    font-size: 0.98rem;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 10px;
+    align-items: baseline;
   }
   dt {
-    font: 780 0.95rem/1.45 Archivo, Arial, sans-serif;
+    width: fit-content;
+    padding: 2px 9px;
+    border-radius: 7px;
+    background: var(--gold);
+    font: 780 0.92rem/1.4 Archivo, Arial, sans-serif;
+  }
+  dl div:nth-child(2) dt {
+    background: var(--red);
+  }
+  dl div:nth-child(3) dt {
+    background: var(--blue);
+    color: #fff;
+  }
+  dl div:nth-child(4) dt {
+    background: var(--ink);
+    color: #fff;
   }
   dd {
     margin: 0;
   }
+  ul {
+    flex: 1;
+    display: grid;
+    align-content: space-evenly;
+    padding-left: 22px;
+    font-size: 1.12rem;
+  }
   table {
-    border-collapse: collapse;
     width: 100%;
-    font-size: 0.97rem;
+    border-collapse: collapse;
+    font-weight: 650;
   }
   td {
     padding: 7px 0;
-    border-top: 1px solid #1e130221;
+    border-bottom: 1px solid #1e130233;
   }
   td:first-child {
     width: 66px;
-    color: #6b5c44;
   }
-  td:nth-child(3) {
+  td:last-child {
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  .end {
+  .verdict {
     margin-top: auto;
-    padding-top: 14px;
-    border-top: 2px solid var(--ink);
-    color: var(--ink);
-    font-weight: 650;
-    line-height: 1.4;
+    padding-top: 16px;
+    font: 780 clamp(1.2rem, 1.8vw, 1.45rem)/1.2 Archivo, Arial, sans-serif;
+    letter-spacing: -0.03em;
   }
   /* Until the film is online the two answers stay side by side. */
-  .pair .versus,
-  .soon {
-    grid-column: 1/-1;
-  }
   .pair .stack {
     grid-template-columns: 1fr 1fr;
-    gap: 34px clamp(20px, 3vw, 40px);
-    margin-top: 14px;
+    gap: 24px;
   }
   .pair .card {
     grid-area: auto;
-    padding-top: 40px;
-  }
-  .card .tag {
-    position: absolute;
-    top: -14px;
-    left: 22px;
-  }
-  .soon {
-    font-size: 1.12rem;
   }
   video {
     width: 100%;
     aspect-ratio: 16/9;
-    border-radius: 14px;
+    border-radius: 28px;
     background: #0c0a08;
-    box-shadow: 0 22px 50px #0007;
+    box-shadow: 0 0 0 8px var(--gold);
   }
   .under {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px 24px;
     flex-wrap: wrap;
-    margin-top: 20px;
+    gap: 16px 24px;
+    margin-top: 30px;
   }
-  .under .plain {
-    color: var(--gold);
-    min-height: 44px;
+  .under h3 {
+    font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+    font-weight: 800;
+  }
+  .under p {
+    margin-top: 5px;
+    font-size: 1.05rem;
   }
   @media (max-width: 860px) {
-    .proof {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .card {
-      padding: 20px 17px;
-    }
+    .proof,
     .pair .stack {
       grid-template-columns: minmax(0, 1fr);
     }
+    .card {
+      padding: 18px;
+      min-height: 500px;
+    }
     .pair .card {
       min-height: 0;
+    }
+    dl div {
+      grid-template-columns: 88px 1fr;
+    }
+    video {
+      border-radius: 20px;
+      box-shadow: 0 0 0 5px var(--gold);
+    }
+    .under .button {
+      width: 100%;
     }
   }
 </style>
