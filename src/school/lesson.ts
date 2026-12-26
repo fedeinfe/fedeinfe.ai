@@ -213,7 +213,7 @@ addEventListener("popstate", () => show(true));
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-choice]")) {
   button.onclick = () => {
     const right = button.dataset.choice === "yes";
-    el("#feedback").textContent = right ? "Esatto!" : "No, riprova. La risposta è nella guida.";
+    el("#feedback").textContent = right ? "Esatto!" : "Riprova. Trovi la risposta nella guida.";
     react(el(".quiz [data-mascotte]"), right ? "love" : "oops", 1900);
     if (right && button.getAttribute("aria-pressed") !== "true") burst(button, 26);
     el("#why").hidden = !right;

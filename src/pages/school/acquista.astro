@@ -20,7 +20,7 @@ const params = Astro.url.searchParams;
     {demo && <p class="fine">Acquisto di prova. Nessun addebito.</p>}
     <h1>Claude per intero</h1>
     <p class="lead">
-      Lo apri con <strong>{user.email}</strong> appena il pagamento è confermato.
+      Appena arriva il pagamento, entri in aula con <strong>{user.email}</strong>.
     </p>
     <ul>
       {[`${lessons.length} lezioni, ${minutes} minuti di video`, "File, esercizi e aggiornamenti", "Attestato col tuo nome", "Accesso senza scadenza"].map((line) => (
@@ -39,12 +39,12 @@ const params = Astro.url.searchParams;
       <img src="/scuola/base.webp" alt="" width="570" height="570" />
       <p class="total">
         <strong>{price} €</strong>
-        <span>una volta sola{price === launch.price && `. È il prezzo dei primi ${launch.seats} iscritti, poi passa a ${launch.then} €`}</span>
+        <span>una volta sola{price === launch.price && `, per i primi ${launch.seats} iscritti. Poi il prezzo sale a ${launch.then}\u00a0€`}</span>
       </p>
       <p>
         <b>Non sono previsti rimborsi.</b> Se non l’hai ancora fatto, prova prima <a href={url(lessons[1])}>la lezione gratis</a>.
       </p>
-      <p>L’abbonamento a Claude è separato. Per iniziare basta il piano gratuito, per alcuni esercizi serve quello a pagamento.</p>
+      <p>L’abbonamento a Claude non è incluso. Per iniziare basta il piano gratuito, per alcuni esercizi serve quello a pagamento.</p>
       <label class="check">
         <input type="checkbox" name="terms" required />
         <span>

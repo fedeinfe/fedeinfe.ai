@@ -124,6 +124,10 @@
 }
 .controls button {
   transition: background 0.2s;
+  white-space: nowrap;
+}
+.controls .short {
+  display: none;
 }
 .controls button:hover {
   background: #ffffff1f;
@@ -744,7 +748,11 @@ textarea {
     gap: 6px;
     padding-inline: 9px;
   }
-  .controls label span {
+  .controls .short {
+    display: inline;
+  }
+  .controls label span,
+  .controls .long {
     display: none;
   }
   .written {

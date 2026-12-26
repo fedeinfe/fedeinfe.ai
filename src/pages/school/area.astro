@@ -19,18 +19,18 @@ const complete = done === lessons.length;
 const pending = Astro.url.searchParams.has("pagamento") && !user.enrolled;
 const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
 const left = lessons.length - done;
-const free = lessons.filter(preview).length;
+const free = new Intl.ListFormat("it").format(lessons.filter(preview).map((l) => String(l.id)));
 const film = library().hasVideo(current);
 const notes = rows.filter((r) => r.notes || r.answer).sort((a, b) => a.lesson - b.lesson);
 const intro = !user.enrolled
-  ? `Hai ${free} lezioni gratis. Guardale con calma.`
+  ? `Puoi guardare gratis le lezioni ${free}.`
   : complete
     ? "Hai finito il corso. L’attestato è tuo."
     : !rows.length
       ? "Si comincia da qui."
       : position
-        ? "Riparti da dove eri."
-        : "Ecco la prossima.";
+        ? "Riprendi da dove hai lasciato."
+        : "Questa è la prossima lezione.";
 ---
 
 <Layout title="La mia aula">
@@ -38,7 +38,7 @@ const intro = !user.enrolled
     <div class="wrap hello">
       <div>
         {demo && <p class="fine">Demo locale. Nessun acquisto reale.</p>}
-        <h1>{user.name ? "Ciao, " + user.name.split(" ")[0] + "." : "Eccoti in aula."}</h1>
+        <h1>{user.name ? "Ciao, " + user.name.split(" ")[0] + "." : "Ciao!"}</h1>
         <p class="lead">{intro}</p>
         {pending && (
           <p id="payment-pending" class="notice" data-pending>
@@ -83,7 +83,7 @@ const intro = !user.enrolled
   </section>
   <section class="band" id="lezioni">
     <div class="wrap">
-      <h2>{complete ? `${done} su ${done}.` : done ? `${done} fatt${done > 1 ? "e" : "a"}, ${left} da fare.` : `${lessons.length} lezioni da fare.`}</h2>
+      <h2>{done ? `${done} lezion${done > 1 ? "i" : "e"} su ${lessons.length}.` : `${lessons.length} lezioni da fare.`}</h2>
       <Path rows={rows} user={user} current={current} buy={buy} />
       <div class="below">
         <Outline user={user} rows={rows} current={current} buy={buy} />
@@ -96,12 +96,12 @@ const intro = !user.enrolled
             <h3>{complete ? "L’attestato è tuo" : "Il tuo attestato"}</h3>
             <p>
               {complete
-                ? "Aprilo, stampalo o salvalo in PDF."
+                ? "Puoi stamparlo o salvarlo in PDF."
                 : user.enrolled
                   ? left > 1
-                    ? `Lo apri dopo le ultime ${left} lezioni.`
-                    : "Ti manca una lezione sola."
-                  : "Lo ricevi alla fine del corso completo."}
+                    ? `Ti mancano ${left} lezioni per averlo.`
+                    : "Ti manca solo una lezione."
+                  : "Lo ricevi quando finisci il corso completo."}
             </p>
             {complete && (
               <a class="button dark" href="/school/attestato">
@@ -119,7 +119,7 @@ const intro = !user.enrolled
                 </a>
               ))
             ) : (
-              <p>Quello che scrivi nelle lezioni lo ritrovi qui.</p>
+              <p>Qui trovi gli appunti di tutte le lezioni.</p>
             )}
           </section>
         </div>

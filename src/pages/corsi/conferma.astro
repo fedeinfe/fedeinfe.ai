@@ -45,7 +45,7 @@ import Door from "../../school/Door.astro";
       body: JSON.stringify({ token }),
     });
     if (response.ok) {
-      show("Sei in lista!", "Ti scrivo il giorno in cui apre il corso. Intanto trovi le mie guide, gratis.", "https://guide.fedeinfe.ai", "Leggi le guide gratuite");
+      show("Sei in lista!", "Ti scrivo appena apre il corso. Intanto puoi leggere le mie guide gratuite.", "https://guide.fedeinfe.ai", "Leggi le guide gratuite");
       react(face, "love", 3000);
       if (face) burst(face);
     } else if (response.status === 410) {

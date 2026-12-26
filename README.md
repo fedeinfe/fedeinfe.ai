@@ -81,9 +81,13 @@ pnpm school
 - [Access](http://127.0.0.1:4386/school/accedi) accepts a fictitious address locally. The one-time link opens directly. A simulated purchase is scoped to the local database. No real emails, waiting-list subscriptions or purchases are created by the School demo.
 - `pnpm test` runs the unit tests. With the first two films imported, Chromium for Playwright and the dev server running, `pnpm test:school` runs three independent parts at once in the browser: the sales page on a computer and on a phone, a guest’s lessons and a student’s account. With the import and a fresh `pnpm build`, `pnpm test:release` first checks the built site as it runs before the opening (no database, lessons or sales), then exercises the compiled handler, a stub inbox and signed Stripe test events on loopback, and last rehearses the opening: tiny fake lessons sent with the real command, sales open, checkout, payment and access. Run the browser test separately from builds so the dev server is not reloading.
 
+### The look
+
+[school.css](src/school/school.css) holds what every School page shares. A section is a flat `.band` of one colour (`gold`, `blue`, `red`, `pink`, `white` or the dark ground) with a fringe of pixels between one and the next. The tone class sets the colours of the band and of the text on it, so components read `--band`, `--on` and `--tint` and never name a colour. Text is short and there is no paper: no receipts, sheets or notes.
+
 ### The sales page
 
-[Home.astro](src/school/Home.astro) puts the sections in order. Each one is in [src/school/home](src/school/home), with its own script and styles. Every section is a flat band of one colour (`gold`, `blue`, `red`, `pink` or the dark ground) with a fringe of pixels between one and the next: [home.css](src/school/home.css). Text is short and there is no paper: no receipts, sheets or notes.
+[Home.astro](src/school/Home.astro) puts the sections in order. Each one is in [src/school/home](src/school/home), with its own script and styles. What only this page uses is in [home.css](src/school/home.css).
 
 - **The computer** ([Mascotte.astro](src/school/home/Mascotte.astro)) has an empty screen. Its faces are pixels in [faces.ts](src/school/home/faces.ts), drawn by [mascotte.ts](src/school/home/mascotte.ts): it blinks, follows the pointer and reacts. In the hero it eats the boring jobs and gives back the finished ones.
 - **Three courses side by side** ([Corsi.astro](src/school/home/Corsi.astro)), right after the hero. The base course says «Parti da qui»: nobody has bought yet, so never write that it is the most popular. The other two are in preparation and lead to the list, with the price of all three and what is missing to get there from the base.
@@ -96,6 +100,15 @@ pnpm school
 - **Motion** stops for whoever asks for less of it, and the page reads the same without it.
 - **No refunds, and the page says so** next to the price, in the questions and at checkout. The law allows it for digital content only if the buyer asks to start at once, accepts losing the right of withdrawal and receives an email that confirms both. So the checkout has its own box (`waiver`), Stripe keeps the moment of the consent and the webhook sends the confirmation ([mail.ts](src/school/mail.ts)), asking Stripe to try again until it leaves. The legal guarantee of conformity stays. Do not remove any of these steps.
 - **Before the lessons are online** (no film for lesson 2 in `SCHOOL_CONTENT`) the page says the free lesson arrives on opening day, hides the player and sends people to the list.
+
+### The classroom
+
+Styles are in [classroom.css](src/school/classroom.css).
+
+- **Each module has its colour** (`tones` in [catalog.ts](src/school/catalog.ts)). The lesson page, the outline and the map of the lessons all take it from there.
+- **The lights go down with the film** ([lesson.ts](src/school/lesson.ts)): the page darkens while the video plays and comes back at the pause. A right answer and a finished lesson throw pixels ([pixels.ts](src/school/pixels.ts)).
+- **[Path.astro](src/school/Path.astro)** draws the lessons as blocks, each in the colour of its module. **[Door.astro](src/school/Door.astro)** is the frame of the pages with one thing to do: sign in, open the link, pay, confirm the address.
+- The certificate prints on one landscape page.
 
 ### Updating the course
 

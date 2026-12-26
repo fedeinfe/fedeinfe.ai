@@ -18,8 +18,8 @@ const messages: Record<string, string> = {
   <Door>
     {!accounts ? (
       <>
-        <h1>L’aula apre presto.</h1>
-        <p class="lead">Lasciami l’email e ti avviso il giorno in cui apre il corso.</p>
+        <h1>Il corso non è ancora aperto.</h1>
+        <p class="lead">Lasciami l’email e ti avviso appena apre.</p>
         <a class="button dark" href="/school/#lista">
           Avvisami quando apre
         </a>
@@ -27,15 +27,15 @@ const messages: Record<string, string> = {
     ) : q.has("inviato") ? (
       <>
         <h1>Controlla la posta.</h1>
-        <p class="lead">Ti ho mandato un link, vale 15 minuti. Se non lo vedi, guarda nello spam.</p>
+        <p class="lead">Ti ho mandato un link che vale 15 minuti. Se non lo vedi, guarda nello spam.</p>
         <a class="button dark" href="/school/accedi">
           Cambia indirizzo
         </a>
       </>
     ) : (
       <>
-        <h1>{checkout ? "Dove ti mando il corso?" : "Entra in aula."}</h1>
-        <p class="lead">{checkout ? "Scrivi la tua email. Ti arriva un link per continuare, senza password." : "Niente password: ti mando un link. Se hai comprato il corso, usa la stessa email."}</p>
+        <h1>{checkout ? "Quale email vuoi usare?" : "Entra in aula."}</h1>
+        <p class="lead">{checkout ? "Ti mando un link per continuare senza password." : "Ti mando un link per entrare senza password. Se hai già comprato il corso, usa l’email dell’acquisto."}</p>
         <form class="panel fields" method="post" action="/api/school/action">
           <input type="hidden" name="action" value="request" />
           <input type="hidden" name="next" value={checkout ? "checkout" : "area"} />

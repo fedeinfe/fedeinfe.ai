@@ -41,10 +41,10 @@ const tone = toneOf(l);
 // What the lesson asks for, said before it starts.
 const plans: Record<string, string> = {
   Gratis: "Basta Claude gratis",
-  "Gratis; Research chiede Pro": "Claude gratis, la ricerca chiede Pro",
+  "Gratis; Research chiede Pro": "Claude gratis, per la ricerca serve Pro",
   "Gratis, fino a 5": "Claude gratis, fino a 5 progetti",
   Pro: "Serve Claude Pro",
-  "Pro, con una strada gratuita": "Claude Pro, o una strada gratis",
+  "Pro, con una strada gratuita": "Claude Pro o alternativa gratuita",
 };
 const plan = plans[l.plan] ?? "Claude " + l.plan;
 const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), plan].filter(Boolean);
@@ -91,8 +91,8 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
                 <button type="button" id="restart">
                   <First size={18} /> Dall’inizio
                 </button>
-                <button type="button" id="replay">
-                  <Replay size={18} /> 10 secondi
+                <button type="button" id="replay" aria-label="Indietro di 10 secondi">
+                  <Replay size={18} /> <span class="long">Indietro di 10 secondi</span><span class="short">10 s</span>
                 </button>
                 <label>
                   <span>Velocità</span>
@@ -158,7 +158,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
               Ho fatto l’esercizio
             </label>
             <details>
-              <summary>Se non ti torna</summary>
+              <summary>Ti serve una mano?</summary>
               <div class="prose" set:html={renderMarkdown(sheet.help)} />
             </details>
             <div class="quiz">
@@ -203,7 +203,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
             </label>
             <button type="button" class="plain" id="export">
               <Download size={18} />
-              Salva una copia dei tuoi testi
+              Salva una copia
             </button>
           </section>
           <div class="save-line">
@@ -243,7 +243,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
         </div>
         {next ? (
           <a class="next" href={url(next)}>
-            <small>{user?.enrolled ? "La prossima" : "Un’altra gratis"}</small>
+            <small>{user?.enrolled ? "La prossima" : "Un’altra lezione gratis"}</small>
             <strong>{next.title}</strong>
             <span>
               <i class={toneOf(next)}>{next.id}</i>
@@ -253,7 +253,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
           </a>
         ) : (
           <a class="next" href={user?.enrolled ? "/school/area#attestato" : buy}>
-            <small>{user?.enrolled ? "Il corso finisce qui" : "Il corso continua"}</small>
+            <small>{user?.enrolled ? "Il corso finisce qui" : "Il corso completo"}</small>
             <strong>{user?.enrolled ? "Vai al tuo attestato" : `Altre ${lessons.length - 2} lezioni`}</strong>
             <span>
               <i class="pink">{user?.enrolled ? <Check size={22} stroke-width={3} /> : "+"}</i>

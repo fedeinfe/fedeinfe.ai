@@ -136,7 +136,7 @@ async function guest() {
   assert.equal((await pdf.body()).subarray(0, 4).toString(), "%PDF");
   await page.locator(".tabs [href='#esercizio']").click();
   await page.locator("[data-choice=no]").first().click();
-  assert.match(await page.locator("#feedback").innerText(), /riprova/);
+  assert.match(await page.locator("#feedback").innerText(), /Riprova/);
   await page.locator("[data-choice=yes]").click();
   assert.match(await page.locator("#feedback").innerText(), /Esatto/);
   await page.fill("#answer", "Sola prova sul telefono");

@@ -139,6 +139,12 @@ const code = createHash("sha256")
   .face {
     fill: var(--ink);
   }
+  @media screen and (max-width: 560px) {
+    .stamp {
+      width: 80px;
+      right: 12px;
+    }
+  }
   @media print {
     .band.gold {
       padding: 0;
@@ -151,15 +157,21 @@ const code = createHash("sha256")
       display: none;
     }
     .certificate {
+      display: flex;
+      flex-direction: column;
+      min-height: 98vh;
       margin: 0;
       padding: 46px 52px;
       break-inside: avoid;
     }
     .certificate h2 {
-      font-size: 70px;
+      font-size: 92px;
     }
     .certificate > p:first-of-type {
       margin-top: 60px;
+    }
+    .foot {
+      margin-top: auto;
     }
     .stamp {
       top: 26px;

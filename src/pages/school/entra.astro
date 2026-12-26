@@ -6,8 +6,8 @@ import Door from "../../school/Door.astro";
 
 <Layout title="Conferma accesso">
   <Door>
-    <h1>Apri la tua aula.</h1>
-    <p class="lead">Un clic e sei dentro. Questo link funziona una volta sola.</p>
+    <h1>Entra in aula.</h1>
+    <p class="lead">Puoi usare questo link una volta sola.</p>
     <form action="/api/school/action" method="post">
       <input type="hidden" name="action" value="redeem" />
       <input type="hidden" name="token" id="token" />

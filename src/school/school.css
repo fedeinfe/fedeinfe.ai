@@ -240,6 +240,7 @@ summary,
 .login {
   background: var(--ink);
   color: #fff;
+  white-space: nowrap;
   padding: 11px 20px;
   border-radius: 999px;
 }
@@ -657,6 +658,11 @@ input[type="checkbox"] {
   .login {
     padding: 9px 14px;
     font-size: 0.9rem;
+  }
+  @media (max-width: 350px) {
+    .login svg {
+      display: none;
+    }
   }
   .actions {
     justify-content: center;
