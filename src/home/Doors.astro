@@ -127,8 +127,11 @@ const doors = [
     line-height: 1.42;
     color: var(--on-soft);
   }
-  .door > :nth-last-child(2) {
+  .door > p {
     margin-bottom: 24px;
+  }
+  .door > p:has(+ .slot:not([hidden])) {
+    margin-bottom: 0;
   }
   .slot b {
     color: var(--on);
