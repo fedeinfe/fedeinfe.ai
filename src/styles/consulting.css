@@ -368,7 +368,7 @@
 .consulting .cs-field :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--red);
 }
-.consulting .cs-error {
+.consulting .cs-book .cs-error {
   color: #ff8a72;
   font-size: 0.92rem;
   font-weight: 700;
@@ -649,6 +649,15 @@ button.cs-day[aria-pressed="true"],
   }
 }
 @media (max-width: 600px) {
+  .cs-chips-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cs-chips-row .cs-chip-wide > span {
+    padding-inline: 13px;
+  }
+  .cs-chosen span {
+    text-wrap: balance;
+  }
   .cs-examples {
     grid-template-columns: minmax(0, 1fr);
   }
