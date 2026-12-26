@@ -1,11 +1,18 @@
 ---
-import Base from "../layouts/Base.astro";
+import Site from "../layouts/Site.astro";
+import "../motion/motion.css";
+import Door from "../school/Door.astro";
 ---
 
-<Base title="Page not found" description="This page doesn't exist.">
-  <section class="glass my-auto rounded-[1.75rem] px-6 py-10 text-center">
-    <h1 class="text-[1.75rem] leading-tight font-bold tracking-[-0.022em]">Nothing here</h1>
-    <p class="mt-2 text-[1.0625rem] leading-[1.45] text-ink-soft">This page doesn't exist, or it moved.</p>
-    <a href="/" class="mt-6 inline-block rounded-full bg-(--press) px-5 py-2.5 font-semibold text-accent-ink">Back to fedeinfe.ai</a>
-  </section>
-</Base>
+<Site title="Pagina non trovata · Federico Infelici" description="Questa pagina non esiste o ha cambiato indirizzo." hidden>
+  <Door>
+    <h1>Qui non c’è niente.</h1>
+    <p class="lead">La pagina non esiste o ha cambiato indirizzo.</p>
+    <a class="button dark" href="/">Torna alla home</a>
+  </Door>
+</Site>
+<script>
+  import "../motion/seams";
+  import { react } from "../school/home/mascotte";
+  setTimeout(() => react(document.querySelector("[data-mascotte]"), "oops", 2600), 700);
+</script>

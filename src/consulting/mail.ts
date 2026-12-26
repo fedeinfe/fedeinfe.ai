@@ -27,17 +27,18 @@ const zone = rules.timeZone;
 
 export const color = {
   page: "#14110f",
-  card: "#221d19",
-  rim: "#3a322b",
-  ink: "#f5f5f7",
-  soft: "#b3aca5",
-  faint: "#857d75",
+  card: "#211c17",
+  ink: "#faf9f6",
+  soft: "#cfc8bd",
+  faint: "#aaa195",
   saffron: "#ffc53d",
   onSaffron: "#1e1302",
-  glow: "#3a2c10",
+  onSaffronSoft: "#3d2c0b",
+  blue: "#2f5bff",
 };
-// Single quotes only: the stack goes inside style="…" attributes.
-const font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+// Single quotes only: the stacks go inside style="…" attributes. Mail programs rarely load a font, so these are the closest ones they have.
+const font = "Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+const display = "Archivo, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 // ---- Words
 
@@ -140,11 +141,10 @@ export function googleLink(booked: Booked) {
 
 // ---- Layout
 
+/** The buttons stand on the saffron card: ink the main one, white the other. */
 export function button(href: string, label: string, primary = true) {
-  const look = primary
-    ? `background:${color.saffron};color:${color.onSaffron};border:1px solid ${color.saffron};`
-    : `background:${color.card};color:${color.ink};border:1px solid ${color.rim};`;
-  return `<a href="${escape(href)}" style="${look}display:inline-block;margin:0 8px 8px 0;padding:13px 22px;border-radius:999px;font-family:${font};font-size:15px;font-weight:700;line-height:20px;text-decoration:none;mso-padding-alt:0;">${label}</a>`;
+  const look = primary ? `background:${color.onSaffron};color:#ffffff;` : `background:#ffffff;color:${color.onSaffron};`;
+  return `<a href="${escape(href)}" style="${look}display:inline-block;margin:0 8px 8px 0;padding:16px 26px;border-radius:999px;font-family:${font};font-size:16px;font-weight:800;line-height:22px;letter-spacing:-.02em;text-decoration:none;mso-padding-alt:0;">${label}</a>`;
 }
 
 function rows(entries: [string, string | undefined][]) {
@@ -153,8 +153,8 @@ function rows(entries: [string, string | undefined][]) {
     .map(
       ([label, value], index) => `<tr>
   <td style="padding:${index ? "14px" : "0"} 0 0;font-family:${font};">
-    <div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:${color.faint};">${label}</div>
-    <div style="padding-top:4px;font-size:16px;line-height:23px;color:${color.ink};">${value}</div>
+    <div style="font-size:14px;line-height:19px;font-weight:600;color:${color.faint};">${label}</div>
+    <div style="padding-top:4px;font-size:17px;line-height:25px;font-weight:600;color:${color.ink};">${value}</div>
   </td>
 </tr>`,
     )
@@ -163,9 +163,9 @@ function rows(entries: [string, string | undefined][]) {
 
 function card(title: string, body: string) {
   return `<tr><td style="padding:12px 0 0;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${color.card};border:1px solid ${color.rim};border-radius:20px;">
-    <tr><td style="padding:22px 24px 24px;">
-      <div style="font-family:${font};font-size:17px;line-height:22px;font-weight:700;color:${color.ink};padding-bottom:14px;">${title}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${color.card};border-radius:28px;">
+    <tr><td style="padding:26px 26px 28px;">
+      <div style="font-family:${display};font-size:24px;line-height:27px;font-weight:800;letter-spacing:-.04em;color:${color.ink};padding-bottom:16px;">${title}</div>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${body}</table>
     </td></tr>
   </table>
@@ -176,7 +176,7 @@ function topicsList(topics: string[]) {
   return topics
     .map(
       (topic) =>
-        `<span style="display:inline-block;margin:0 6px 6px 0;padding:5px 11px;border-radius:999px;background:${color.glow};color:${color.saffron};font-size:14px;line-height:19px;font-weight:600;">${escape(topic)}</span>`,
+        `<span style="display:inline-block;margin:0 6px 6px 0;padding:7px 12px;border-radius:10px;background:${color.blue};color:#ffffff;font-size:15px;line-height:20px;font-weight:700;">${escape(topic)}</span>`,
     )
     .join("");
 }
@@ -197,30 +197,24 @@ export function page(options: { title: string; preheader: string; badge: string;
 <tr><td align="center" style="padding:28px 16px 40px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
 
-<tr><td style="padding:0 4px 20px;">
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td style="padding-right:12px;"><img src="${SITE}/email/avatar.jpg" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border-radius:22px;border:2px solid ${color.saffron};"></td>
-    <td style="font-family:${font};">
-      <div style="font-size:16px;line-height:20px;font-weight:700;color:${color.ink};">Federico Infelici</div>
-      <div style="font-size:13px;line-height:18px;color:${color.soft};"><a href="${SITE}" style="color:${color.soft};text-decoration:none;">fedeinfe.ai</a></div>
-    </td>
-  </tr></table>
-</td></tr>
-
 <tr><td>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${color.card};background-image:linear-gradient(160deg,${color.glow} 0%,${color.card} 60%);border:1px solid ${color.rim};border-radius:24px;">
-    <tr><td style="padding:28px 24px 28px;font-family:${font};">
-      <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:${color.glow};color:${color.saffron};font-size:13px;line-height:18px;font-weight:700;">&#9679;&nbsp; ${options.badge}</span>
-      <h1 style="margin:16px 0 0;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.02em;color:${color.ink};">${options.heading}</h1>
-      <p style="margin:12px 0 0;font-size:16px;line-height:24px;color:${color.soft};">${options.intro}</p>
-      ${options.actions ? `<div style="padding-top:22px;margin-bottom:-8px;">${options.actions}</div>` : ""}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${color.saffron};border-radius:32px;">
+    <tr><td style="padding:22px 26px 30px;font-family:${font};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="middle" style="font-family:${display};font-size:20px;line-height:24px;font-weight:800;letter-spacing:-.05em;"><a href="${SITE}" style="color:${color.onSaffron};text-decoration:none;">Fede Infe</a></td>
+        <td align="right"><img src="${SITE}/email/computer.png" width="104" height="104" alt="" style="display:block;width:104px;height:104px;border:0;"></td>
+      </tr></table>
+      <span style="display:inline-block;margin-top:4px;padding:8px 13px;border-radius:11px;background:#ffffff;color:${color.onSaffron};font-family:${display};font-size:15px;line-height:18px;font-weight:700;letter-spacing:-.02em;">${options.badge}</span>
+      <h1 style="margin:16px 0 0;font-family:${display};font-size:38px;line-height:38px;font-weight:800;letter-spacing:-.05em;color:${color.onSaffron};">${options.heading}</h1>
+      <p style="margin:14px 0 0;font-size:17px;line-height:26px;font-weight:500;color:${color.onSaffronSoft};">${options.intro}</p>
+      ${options.actions ? `<div style="padding-top:24px;margin-bottom:-8px;">${options.actions}</div>` : ""}
     </td></tr>
   </table>
 </td></tr>
 
 ${options.cards}
 
-<tr><td style="padding:24px 4px 0;font-family:${font};font-size:16px;line-height:24px;color:${color.soft};">${options.closing}</td></tr>
+<tr><td style="padding:28px 4px 0;font-family:${font};font-size:16px;line-height:24px;color:${color.soft};">${options.closing}</td></tr>
 
 <tr><td style="padding:28px 4px 0;font-family:${font};font-size:12px;line-height:18px;color:${color.faint};">${options.footer}</td></tr>
 
@@ -250,11 +244,11 @@ export function confirmation(booked: Booked): Message {
     title: "Call confermata",
     preheader: `${span(booked)} · ${video ? "Google Meet" : "ti chiamo io"}`,
     badge: "Call confermata",
-    heading: `Ci sentiamo <span style="color:${color.saffron};">${escape(when(booked))}</span>`,
+    heading: `Ci sentiamo ${escape(when(booked))}`,
     intro: `Ciao ${escape(firstName(booked.name))}, grazie per aver prenotato. In ${rules.durationMinutes} minuti mi racconti come lavorate e ti dico cosa si può automatizzare e da dove conviene partire.`,
     actions:
       actions +
-      `<div style="padding-top:6px;font-size:13px;line-height:19px;color:${color.faint};">Usi Apple Calendar o Outlook? Apri l’allegato <b style="color:${color.soft};">invito.ics</b>.</div>`,
+      `<div style="padding-top:6px;font-size:13px;line-height:19px;color:${color.onSaffronSoft};">Usi Apple Calendar o Outlook? Apri l’allegato <b>invito.ics</b>.</div>`,
     cards:
       card(
         "La call",
@@ -330,7 +324,7 @@ export function notice(booked: Booked, to: string): Message {
     title: "Nuova call prenotata",
     preheader: `${booked.name} · ${booked.company} · ${span(booked)}`,
     badge: "Nuova call prenotata",
-    heading: `${escape(booked.name)} <span style="color:${color.soft};font-weight:700;">·</span> <span style="color:${color.saffron};">${escape(booked.company)}</span>`,
+    heading: `${escape(booked.name)} · ${escape(booked.company)}`,
     intro: `${escape(upper(when(booked)))}, ${rules.durationMinutes} minuti, ${video ? "in videochiamata" : "al telefono"}. È già nel calendario.`,
     actions,
     cards:

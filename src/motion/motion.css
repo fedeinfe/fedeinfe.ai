@@ -1,0 +1,52 @@
+/* The moves of the reels, for the pages that import them. Whoever asks for less motion gets none of them. */
+.words span {
+  display: inline-block;
+  transition:
+    opacity 0.18s calc(var(--w) * 75ms),
+    transform 0.7s calc(var(--w) * 75ms) var(--spring);
+}
+.unsaid span {
+  opacity: 0;
+  transform: translateY(0.34em) scale(0.86);
+  transition: none;
+}
+/* The cubes of seams.ts stand on the edge of the band, in the place of the flat fringe. */
+.seam {
+  --cube: clamp(13px, 1.7vw, 24px);
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 100%;
+  height: calc(var(--cube) * 9);
+  pointer-events: none;
+}
+.band:has(> .seam)::before {
+  display: none;
+}
+.chapters {
+  position: fixed;
+  z-index: 4;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  width: min(1216px, 100% - var(--gutter) * 2);
+  translate: -50% 0;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  color: #fff;
+}
+.chapters.on {
+  opacity: 1;
+}
+.chapters.light {
+  color: var(--ink);
+}
+.chapters i {
+  flex: 1 1 0;
+  height: 5px;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 0 / calc(var(--full, 0) * 100%) 100%, color-mix(in srgb, currentColor 24%, transparent);
+  transition: color 0.2s;
+}

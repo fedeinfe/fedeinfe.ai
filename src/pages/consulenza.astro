@@ -1,5 +1,4 @@
 ---
-import { Image } from "astro:assets";
 import ArrowRight from "@lucide/astro/icons/arrow-right";
 import Bot from "@lucide/astro/icons/bot";
 import ChartColumn from "@lucide/astro/icons/chart-column";
@@ -9,15 +8,17 @@ import FileText from "@lucide/astro/icons/file-text";
 import Mail from "@lucide/astro/icons/mail";
 import ReceiptText from "@lucide/astro/icons/receipt-text";
 import Wrench from "@lucide/astro/icons/wrench";
-import avatar from "../assets/avatar.jpg";
 import Booking from "../components/Booking.astro";
 import { contactEmail, rules } from "../consulting/config";
 import { credentials, examples, faqs, steps } from "../consulting/content";
-import Base from "../layouts/Base.astro";
+import Site from "../layouts/Site.astro";
+import Mascotte from "../school/home/Mascotte.astro";
 import { profile } from "../links";
+import "../motion/motion.css";
 import "../styles/consulting.css";
 
 const icons = { quote: ReceiptText, mail: Mail, file: FileText, chart: ChartColumn, chat: Bot, tool: Wrench };
+const tones = ["gold", "blue", "pink", "red", "white", "gold"];
 const title = "Consulenza AI per aziende · " + profile.name;
 const description =
   "Prenota una call di " + rules.durationMinutes + " minuti con Federico Infelici: mi racconti come lavorate e ti dico cosa si può automatizzare con l’AI.";
@@ -28,134 +29,126 @@ const structured = {
 };
 ---
 
-<Base title={title} description={description} lang="it" wide>
-  <nav class="cs-top" aria-label="Sito">
-    <a href="/">
-      <Image src={avatar} alt="" width={32} height={32} densities={[1, 2, 3]} loading="eager" />
-      {profile.name}
-    </a>
-  </nav>
+<Site title={title} description={description} tone="blue" image="/consulenza.jpg" action={["Prenota", "#prenota"]} class="consulting">
+  <section class="band blue cs-hero">
+    <div class="wrap">
+      <div class="cs-intro">
+        <h1>Fai fare all’AI il lavoro ripetitivo.</h1>
+        <p class="lead">
+          Preventivi, email, documenti, report. In {rules.durationMinutes} minuti mi racconti come lavora la tua azienda e ti dico cosa si può automatizzare e da dove conviene partire.
+        </p>
+        <ul class="cs-assure" role="list">
+          {[`${rules.durationMinutes} minuti`, "Ti chiamo io", "Senza impegno"].map((fact) => (
+            <li><Check size={17} stroke-width={3.4} aria-hidden="true" />{fact}</li>
+          ))}
+        </ul>
+        <img class="cs-key" src="/scuola/programmazione.webp" alt="" width="540" height="540" fetchpriority="high" draggable="false" />
+      </div>
+      <Booking />
+    </div>
+  </section>
 
-  <div class="cs-hero">
-    <header class="cs-intro">
-      <p class="cs-eyebrow"><i aria-hidden="true"></i>Consulenza AI per aziende</p>
-      <h1>Fai fare all’AI il lavoro ripetitivo della tua azienda.</h1>
-      <p class="cs-lead">
-        Preventivi, email, documenti, report. In una call di {rules.durationMinutes} minuti mi racconti come lavorate e ti dico cosa si può
-        automatizzare e da dove conviene partire.
-      </p>
-      <ul class="cs-assure" role="list">
-        <li><Check size={16} stroke-width={3} aria-hidden="true" />{rules.durationMinutes} minuti</li>
-        <li><Check size={16} stroke-width={3} aria-hidden="true" />Ti chiamo io</li>
-        <li><Check size={16} stroke-width={3} aria-hidden="true" />Senza impegno</li>
+  <section class="band" aria-labelledby="esempi">
+    <div class="wrap">
+      <h2 id="esempi" data-words>Di solito si parte da qui.</h2>
+      <ul class="cs-examples" role="list">
+        {
+          examples.map((example, i) => {
+            const Glyph = icons[example.icon];
+            return (
+              <li class={tones[i]} data-reveal style={`--i:${i % 3}`}>
+                <span class="cs-glyph"><Glyph size={34} stroke-width={2.2} aria-hidden="true" /></span>
+                <h3>{example.title}</h3>
+                <p>{example.text}</p>
+              </li>
+            );
+          })
+        }
       </ul>
-    </header>
-    <Booking />
-  </div>
+    </div>
+  </section>
 
-  <section class="cs-section" aria-labelledby="esempi" data-reveal>
-    <h2 id="esempi">Da dove si parte di solito</h2>
-    <p class="cs-sub">Sono i lavori che si ripetono uguali ogni settimana. Se ne riconosci uno, vale una call.</p>
-    <ul class="cs-examples" role="list">
-      {
-        examples.map((example) => {
-          const Glyph = icons[example.icon];
-          return (
-            <li class="glass">
-              <span class="cs-glyph"><Glyph size={20} stroke-width={2} aria-hidden="true" /></span>
-              <h3>{example.title}</h3>
-              <p>{example.text}</p>
+  <section class="band pink" aria-labelledby="come-funziona">
+    <div class="wrap">
+      <h2 id="come-funziona" data-words>Come funziona</h2>
+      <ol class="cs-steps" role="list">
+        {
+          steps.map((step, i) => (
+            <li data-reveal style={`--i:${i}`}>
+              <span class="cs-number" aria-hidden="true">{i + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
             </li>
-          );
-        })
-      }
-    </ul>
+          ))
+        }
+      </ol>
+    </div>
   </section>
 
-  <section class="cs-section" aria-labelledby="come-funziona" data-reveal>
-    <h2 id="come-funziona">Come funziona</h2>
-    <ol class="cs-steps" role="list">
-      {
-        steps.map((step, index) => (
-          <li>
-            <span class="cs-step-number" aria-hidden="true">{index + 1}</span>
-            <h3>{step.title}</h3>
-            <p>{step.text}</p>
-          </li>
-        ))
-      }
-    </ol>
+  <section class="band gold cs-who" aria-labelledby="chi">
+    <div class="wrap">
+      <div>
+        <h2 id="chi" data-words>Ti chiamo io.</h2>
+        <p class="lead" data-reveal>
+          Sono Federico. Uso l’AI ogni giorno per costruire prodotti e per togliere lavoro manuale alle aziende.
+        </p>
+        <ul role="list" data-reveal>
+          {credentials.map((fact) => <li><Check size={17} stroke-width={3.4} aria-hidden="true" />{fact}</li>)}
+        </ul>
+      </div>
+      <div class="cs-me" data-reveal>
+        <svg viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+          <path d="M7 0h6v1h2v1h2v1h1v2h1v2h1v6h-1v2h-1v2h-1v1h-2v1h-2v1H7v-1H5v-1H3v-1H2v-2H1v-2H0V7h1V5h1V3h1V2h2V1h2z"></path>
+        </svg>
+        <img src="/scuola/federico-indica.webp" alt="Federico Infelici" width="1000" height="1000" loading="lazy" draggable="false" />
+      </div>
+    </div>
   </section>
 
-  <section class="cs-who glass" aria-labelledby="chi" data-reveal>
-    <span class="ring block size-fit flex-none">
-      <Image src={avatar} alt="" width={88} height={88} densities={[1, 2, 3]} class="size-22 rounded-full object-cover" />
-    </span>
-    <div>
-      <h2 id="chi">Chi ti chiama</h2>
+  <section class="band" aria-labelledby="domande">
+    <div class="wrap school-stack">
+      <h2 id="domande" data-words>Prima di prenotare</h2>
+      <div class="school-faq" data-reveal>
+        {
+          faqs.map((faq) => (
+            <details>
+              <summary>{faq.question}<ChevronRight size={18} stroke-width={2.4} aria-hidden="true" /></summary>
+              <p>{faq.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+    <details class="wrap cs-privacy" id="privacy">
+      <summary>Come tratto i tuoi dati</summary>
       <p>
-        Sono Federico Infelici. Scrivo software dal 2014 e oggi lavoro quasi solo con l’AI: la uso ogni giorno per costruire prodotti e per togliere
-        lavoro manuale alle aziende.
+        Il titolare del trattamento è Federico Infelici, P.IVA 02427350513, <a href={"mailto:" + contactEmail}>{contactEmail}</a>. Raccolgo solo ciò
+        che scrivi nel modulo (nome, email, telefono, azienda e risposte) per fissare e preparare la call che hai chiesto. I dati sono salvati
+        nell’appuntamento del mio calendario Google e nell’email di conferma che ricevi, inviata tramite il servizio Resend; non li uso per newsletter e non li cedo ad altri. Li conservo
+        per il tempo necessario alla call e all’eventuale collaborazione. Puoi chiedermi in ogni momento di vederli, correggerli o cancellarli
+        scrivendo all’indirizzo qui sopra, e puoi rivolgerti al Garante per la protezione dei dati personali.
       </p>
-      <ul role="list">
-        {credentials.map((fact) => <li><Check size={15} stroke-width={3} aria-hidden="true" />{fact}</li>)}
-      </ul>
+    </details>
+  </section>
+
+  <section class="band blue cs-close">
+    <div class="wrap">
+      <div class="cs-pal"><Mascotte /></div>
+      <div>
+        <h2 data-words>Quante ore puoi recuperare?</h2>
+        <p class="lead" data-reveal>Ne parliamo in {rules.durationMinutes} minuti.</p>
+        <a class="button" href="#prenota">Scegli giorno e ora <ArrowRight size={21} aria-hidden="true" /></a>
+      </div>
     </div>
   </section>
-
-  <section class="cs-section" aria-labelledby="domande" data-reveal>
-    <h2 id="domande">Domande frequenti</h2>
-    <div class="cs-faq glass">
-      {
-        faqs.map((faq) => (
-          <details>
-            <summary>{faq.question}<ChevronRight size={18} stroke-width={2.25} aria-hidden="true" /></summary>
-            <p>{faq.answer}</p>
-          </details>
-        ))
-      }
-    </div>
-  </section>
-
-  <section class="cs-close" data-reveal>
-    <h2>Trenta minuti per capire quante ore puoi recuperare.</h2>
-    <a class="cs-button" href="#prenota">Scegli giorno e ora <ArrowRight size={18} stroke-width={2.4} aria-hidden="true" /></a>
-  </section>
-
-  <details class="cs-privacy" id="privacy">
-    <summary>Come tratto i tuoi dati</summary>
-    <p>
-      Il titolare del trattamento è Federico Infelici, P.IVA 02427350513, <a href={"mailto:" + contactEmail}>{contactEmail}</a>. Raccolgo solo ciò
-      che scrivi nel modulo (nome, email, telefono, azienda e risposte) per fissare e preparare la call che hai chiesto. I dati sono salvati
-      nell’appuntamento del mio calendario Google e nell’email di conferma che ricevi, inviata tramite il servizio Resend; non li uso per newsletter e non li cedo ad altri. Li conservo
-      per il tempo necessario alla call e all’eventuale collaborazione. Puoi chiedermi in ogni momento di vederli, correggerli o cancellarli
-      scrivendo all’indirizzo qui sopra, e puoi rivolgerti al Garante per la protezione dei dati personali.
-    </p>
-  </details>
 
   <script type="application/ld+json" is:inline set:html={JSON.stringify(structured).replace(/</g, "\\u003c")} />
-</Base>
+</Site>
 
 <script>
-  // Sections rise into place as they are reached. Without the observer they are simply there.
-  const sections = document.querySelectorAll<HTMLElement>("[data-reveal]");
-  if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.remove("is-waiting");
-          observer.unobserve(entry.target);
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px" },
-    );
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top < innerHeight) continue;
-      section.classList.add("is-waiting");
-      observer.observe(section);
-    }
-  }
+  import "../motion/words";
+  import "../motion/seams";
+  import "../motion/chapters";
 
   // The privacy note opens when a link points at it.
   const privacy = document.querySelector<HTMLDetailsElement>("#privacy");

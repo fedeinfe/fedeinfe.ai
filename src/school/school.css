@@ -229,7 +229,7 @@ summary,
   background: linear-gradient(currentColor, currentColor) no-repeat 0 100%/0 2px;
   transition: background-size 0.3s var(--ease);
 }
-.mast > nav a:hover {
+.mast > nav a:is(:hover, [aria-current]) {
   background-size: 100% 2px;
 }
 .login,

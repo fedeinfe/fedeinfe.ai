@@ -1,6 +1,5 @@
 // @ts-check
 import node from "@astrojs/node";
-import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
 // The personal site stays static. School pages and the API run on Node.
@@ -15,6 +14,5 @@ export default defineConfig({
       fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/.school-local/**"] },
       watch: { ignored: ["**/.school-local/**"] },
     },
-    plugins: [tailwindcss()],
   },
 });

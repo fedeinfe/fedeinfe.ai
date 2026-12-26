@@ -1,12 +1,13 @@
 # fedeinfe.ai
 
-Personal site: a short bio and a tree of links to my projects.
+Personal site: the home, the consulting page with its bookings, and the School.
 
-## Editing the links
+## The pages
 
-Everything on the page comes from [`src/links.ts`](src/links.ts). A node is either a link (`href`) or a group (`children`), and groups nest to any depth.
-
-`icon` is either a built-in glyph name or `appIcon("name")`, which loads `src/assets/icons/name.webp`. Icons are square with the artwork filling the canvas; the page rounds the corners.
+- **Home**: the sections are in [`src/home`](src/home) and their words in [`src/home/content.ts`](src/home/content.ts). Facts, addresses and dates repeat [`src/links.ts`](src/links.ts): change them together.
+- **The frame** of the home, the consulting page and the 404 is [`Site.astro`](src/layouts/Site.astro): head, header, menu on phones and footer. The School has its own, [`src/school/Layout.astro`](src/school/Layout.astro).
+- **The look** is one for the whole site and lives in [`school.css`](src/school/school.css). See [The look](#the-look).
+- **The moves** in [`src/motion`](src/motion) are for the pages that import them: today the consulting page and the 404. Cubes rain on the edge between two bands, titles arrive word by word and a bar shows how far down the page you are. They stop for whoever asks for less motion.
 
 ## Development
 
@@ -19,7 +20,7 @@ pnpm test     # the rules that decide which call times are free
 
 ## Consulting call
 
-The card under the profile opens [`/consulenza/`](src/pages/consulenza.astro): a sales page with a four-step form that ends in a calendar of free times. Booking writes the call into Google Calendar and sends two emails in the site's look ([`src/consulting/mail.ts`](src/consulting/mail.ts)): a confirmation to the visitor, with what they wrote and the call as an `invito.ics` file, and a notice to me that answers to them.
+[`/consulenza/`](src/pages/consulenza.astro) is a sales page with a four-step form that ends in a calendar of free times. Booking writes the call into Google Calendar and sends two emails in the site's look ([`src/consulting/mail.ts`](src/consulting/mail.ts), with the computer in `public/email`): a confirmation to the visitor, with what they wrote and the call as an `invito.ics` file, and a notice to me that answers to them.
 
 - **Hours and answers**: [`src/consulting/config.ts`](src/consulting/config.ts) holds the weekly hours, call length, notice, how far ahead the calendar opens, the choices in the form and the limits against abuse. Italy's national holidays are closed.
 - **Words**: [`src/consulting/content.ts`](src/consulting/content.ts). The facts about me repeat [`src/links.ts`](src/links.ts): change them together.
