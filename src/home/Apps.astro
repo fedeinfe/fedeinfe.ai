@@ -236,7 +236,17 @@ import { apps } from "./content";
       font-size: 0.95rem;
     }
   }
+  /* Both stores on one row. */
+  @media (max-width: 400px) {
+    .button :global(svg) {
+      display: none;
+    }
+  }
   @media (max-width: 360px) {
+    .button {
+      padding-inline: 11px;
+      font-size: 0.88rem;
+    }
     .top img {
       width: 72px;
     }
