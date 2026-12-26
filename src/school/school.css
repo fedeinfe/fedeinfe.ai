@@ -570,6 +570,8 @@ input[type="checkbox"] {
   height: calc(var(--px) * 3);
   background: var(--band);
   mask: var(--fringe) 0 100% / calc(var(--px) * 24) 100% repeat-x;
+  /* At fractional sizes the last row of the mask leaks into a line at the top. */
+  clip-path: inset(1px 0 0);
   pointer-events: none;
 }
 /* The first band goes on from the header. */
