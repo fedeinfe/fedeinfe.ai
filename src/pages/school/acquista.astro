@@ -1,0 +1,55 @@
+---
+export const prerender = false;
+import Layout from "../../school/Layout.astro";
+import { sales, demo, student } from "../../school/server";
+import { price, minutes, lessons } from "../../school/catalog";
+const user = student(Astro);
+if (user?.enrolled) return Astro.redirect("/school/area");
+if (!demo && !sales()) return Astro.redirect("/school/#lista");
+if (!user) return Astro.redirect("/school/accedi?next=checkout");
+const params = Astro.url.searchParams;
+---
+
+<Layout title="Acquista il corso base">
+  <section class="wrap narrow">
+    <p class="eyebrow">{demo ? "Acquisto di prova · Nessun addebito" : "Riepilogo dell’ordine"}</p>
+    <h1>Claude per intero</h1>
+    <p>
+      {lessons.length} lezioni in italiano · {minutes} minuti di video · File, esercizi e aggiornamenti inclusi. Accesso senza
+      scadenza per <strong>{user.email}</strong>.
+    </p>
+    <form class="panel fields" method="post" action="/api/school/action">
+      <div class="section-top">
+        <strong>Totale, una volta sola</strong>
+        <h2>{price} €</h2>
+      </div>
+      <p>
+        L’abbonamento a Claude è separato. Per iniziare basta il piano gratuito. Alcuni esercizi avanzati richiedono un piano a
+        pagamento.
+      </p>
+      <label class="check">
+        <input type="checkbox" name="terms" required />
+        <span>
+          Ho letto le{" "}
+          <a href="/school/privacy#condizioni" target="_blank">
+            condizioni di acquisto e rimborso
+          </a>
+          .
+        </span>
+      </label>
+      {params.has("annullato") && <p class="notice">Pagamento annullato. Puoi riprovare quando vuoi.</p>}
+      {params.has("errore") && <p class="notice">Il pagamento non è partito. Riprova fra poco.</p>}
+      <button class="button" name="action" value="buy">
+        {demo ? "Simula acquisto" : "Paga con Stripe"} · {price} €
+      </button>
+      <small>
+        {demo
+          ? "Questa prova sblocca l’aula locale. Alcuni video sono ancora in lavorazione."
+          : "Rimborso entro 14 giorni. Scrivi a info@fedeinfe.ai."}
+      </small>
+    </form>
+    <a class="plain" href="/school/#programma">
+      Torna al programma
+    </a>
+  </section>
+</Layout>

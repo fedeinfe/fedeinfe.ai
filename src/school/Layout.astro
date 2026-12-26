@@ -1,0 +1,107 @@
+---
+import User from "@lucide/astro/icons/circle-user-round";
+import Arrow from "@lucide/astro/icons/arrow-up-right";
+import Wordmark from "./SchoolWordmark.astro";
+import { student, demo } from "./server";
+import "./school.css";
+import "./classroom.css";
+interface Props {
+  title: string;
+  description?: string;
+  publicPage?: boolean;
+}
+const {
+  title,
+  description = "Videocorsi in italiano con Federico Infelici. Apri una lezione, scarica i file e prova a rifare il lavoro con Claude.",
+  publicPage = false,
+} = Astro.props;
+const user = student(Astro);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("Referrer-Policy", "same-origin");
+Astro.response.headers.set("X-Frame-Options", "DENY");
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title} · Fede Infe School</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#101010" />
+    {publicPage ? (
+      <link rel="canonical" href={new URL("/school/", Astro.site)} />
+    ) : (
+      <meta name="robots" content="noindex,nofollow" />
+    )}
+    <meta property="og:title" content={title + " · Fede Infe School"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL("/scuola/computer.webp", Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Salta al contenuto
+    </a>
+    <header class="mast wrap">
+      <a class="logo" href="/school/">
+        <Wordmark />
+      </a>
+      <nav aria-label="School">
+        <a href="/school/#corsi">Corsi</a>
+        <a href="/school/#programma">Programma</a>
+        <a href="/school/#chi">Chi sono</a>
+        <a href="/school/#faq">FAQ</a>
+      </nav>
+      <a class="login" href={user ? "/school/area" : "/school/accedi"}>
+        {user ? (
+          <>
+            <User size={18} /> La mia aula
+          </>
+        ) : (
+          <>
+            Accedi <Arrow size={18} />
+          </>
+        )}
+      </a>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="end wrap">
+      <div>
+        <a href="/school/">
+          <Wordmark />
+        </a>
+        <a href="/">fedeinfe.ai</a>
+        {demo && <a href="/school/studio">Studio locale</a>}
+        <a href="/school/privacy">Privacy</a>
+        <a href="mailto:info@fedeinfe.ai">Assistenza</a>
+      </div>
+      <div>
+        <small>© {new Date().getFullYear()} Federico Infelici · P. IVA 02427350513</small>
+        <small>Built with Fish Audio</small>
+      </div>
+    </footer>
+  </body>
+</html>
+<script>
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    const show = new IntersectionObserver(
+      (items) =>
+        items.forEach((item) => {
+          if (item.isIntersecting) {
+            item.target.classList.remove("waiting");
+            show.unobserve(item.target);
+          }
+        }),
+      { rootMargin: "0px 0px 36px" },
+    );
+    document.querySelectorAll("[data-reveal]").forEach((el) => {
+      if (el.getBoundingClientRect().top > innerHeight) {
+        el.classList.add("waiting");
+        show.observe(el);
+      }
+    });
+  }
+</script>

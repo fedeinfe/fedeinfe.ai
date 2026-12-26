@@ -1,0 +1,251 @@
+---
+import Arrow from "@lucide/astro/icons/arrow-right";
+import External from "@lucide/astro/icons/arrow-up-right";
+import Play from "@lucide/astro/icons/play";
+import Down from "@lucide/astro/icons/arrow-down";
+import X from "@lucide/astro/icons/x";
+import { Image } from "astro:assets";
+import avatar from "../assets/avatar.jpg";
+import Layout from "./Layout.astro";
+import Faq from "./Faq.astro";
+import Budget from "./Budget.astro";
+import Outline from "./Outline.astro";
+import WaitingList from "../components/WaitingList.astro";
+import { coming, jsonLd } from "../courses/content";
+import { lessons, minutes, price, url, resume, library } from "./catalog";
+import { student, store, sales, demo } from "./server";
+const user = student(Astro);
+const rows = user ? store().progress(user.id) : [];
+const open = sales();
+const lib = library();
+const previewId = lib.hasVideo(lessons[1]) || !lib.hasSheet(lessons[6]) ? 1 : 6;
+const hasPreview = lib.hasSheet(lessons[previewId]);
+const first = user?.enrolled ? resume(rows, true) : lessons[previewId];
+const buy = open || demo ? "/school/acquista" : "/school/#lista";
+const course = {
+  slug: "base",
+  title: "Claude per intero",
+  level: "Corso base",
+  price,
+  text: "Dalla prima richiesta a un progetto con i tuoi documenti, la posta e il calendario.",
+};
+---
+
+<Layout title="Corsi pratici su Claude in italiano" publicPage>
+  <script
+    type="application/ld+json"
+    is:inline
+    set:html={jsonLd({
+      "@context": "https://schema.org",
+      "@type": "Course",
+      name: course.title,
+      description: course.text,
+      inLanguage: "it",
+      provider: { "@type": "Person", name: "Federico Infelici", url: "https://fedeinfe.ai" },
+    })}
+  />
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <a href="#chi" class="by">
+          <Image src={avatar} alt="" width={38} height={38} densities={[1, 2]} loading="eager" /> Con Federico Infelici
+        </a>
+        <h1>
+          Porta Claude
+          <br />
+          <em>al lavoro.</em>
+        </h1>
+        <p>
+          Ti mostro come confrontare preventivi, fare i conti in Excel e scrivere le mail con l’AI. Prova insieme a me, con gli
+          stessi file.
+        </p>
+        <div class="actions">
+          <a class="button" href={user?.enrolled || hasPreview ? url(first) : "#lista"}>
+            <Play size={17} fill="currentColor" />
+            {user?.enrolled ? "Riprendi il corso" : hasPreview ? "Prova una lezione gratis" : "Entra in lista"}
+          </a>
+          <a class="plain" href="#corsi">
+            Esplora i corsi <Down size={17} />
+          </a>
+        </div>
+      </div>
+      <a
+        class="machine"
+        href={user?.enrolled || hasPreview ? url(first) : "#lista"}
+        aria-label={user?.enrolled ? "Riprendi il corso" : hasPreview ? "Apri la lezione di prova" : "Entra in lista"}
+      >
+        <img src="/scuola/computer.webp" draggable="false" alt="" width="1280" height="1280" fetchpriority="high" />
+        <svg class="glint g1" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 0Q22 18 40 20Q22 22 20 40Q18 22 0 20Q18 18 20 0" />
+        </svg>
+        <svg class="glint g2" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 0Q22 18 40 20Q22 22 20 40Q18 22 0 20Q18 18 20 0" />
+        </svg>
+      </a>
+    </section>
+    <section id="corsi" class="shelf">
+      <div class="section-top">
+        <h2>I corsi</h2>
+        <a class="plain" href="#programma">
+          Programma del corso base <Down size={16} />
+        </a>
+      </div>
+      <div class="covers">
+        {[course, ...coming].map((c, i) => (
+          <a class="cover" href={i ? "?corso=" + c.slug + "#lista" : "#programma"} data-course={c.slug}>
+            <div class="art">
+              <div class="mono">N° {String(i + 1).padStart(2, "0")}</div>
+              <img src={"/scuola/" + c.slug + ".webp"} alt="" width="540" height="540" />
+            </div>
+            <div class="cover-body">
+              <small>{i ? "In preparazione" : lessons.length + " lezioni · " + minutes + " min"}</small>
+              <h3>{c.title}</h3>
+              <p>{c.text}</p>
+              <div>
+                <span>{i ? "Scopri il corso" : user?.enrolled ? "Vai al programma" : "Corso base · " + price + " €"}</span>
+                <External size={18} />
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+    {coming.map((c) => (
+      <dialog id={c.slug} aria-labelledby={"t-" + c.slug}>
+        <form method="dialog">
+          <button class="close" aria-label="Chiudi">
+            <X />
+          </button>
+        </form>
+        <img src={"/scuola/" + c.slug + ".webp"} width="105" height="105" alt="" loading="lazy" />
+        <p class="eyebrow">In preparazione · Prezzo previsto {c.price} €</p>
+        <h2 id={"t-" + c.slug}>{c.title}</h2>
+        <p>{c.project}</p>
+        <ol>
+          {c.steps.map((step) => (
+            <li>{step}</li>
+          ))}
+        </ol>
+        <a class="button" href="#lista" data-interest={c.title}>
+          Avvisami quando esce <Arrow size={18} />
+        </a>
+      </dialog>
+    ))}
+    <section id="programma" class="split block" data-reveal>
+      <aside class="sticky">
+        <p class="eyebrow">
+          Corso base · {lessons.length} lezioni · {minutes} min
+        </p>
+        <h2>Claude per intero</h2>
+        <p>
+          Quaranta colleghi, tre preventivi e 6.000 € di budget. Organizzi con Marta una giornata aziendale e impari a controllare
+          ogni cifra che ti dà Claude.
+        </p>
+        <p>
+          Per iniziare basta il piano gratuito. La ricerca approfondita e alcuni esercizi dal quarto modulo richiedono un
+          abbonamento a Claude, a parte.
+        </p>
+        {user?.enrolled ? (
+          <a class="button" href={url(first)}>
+            Continua <Arrow size={17} />
+          </a>
+        ) : (
+          <>
+            <a class="button" href={buy}>
+              {open ? "Acquista · " + price + " €" : demo ? "Prova l’acquisto · " + price + " €" : "Avvisami all’apertura"}{" "}
+              <Arrow size={17} />
+            </a>
+            <small>
+              {demo
+                ? "Demo locale · Nessun addebito"
+                : (open ? "Pagamento unico" : "Prezzo previsto " + price + " €") + " · Accesso senza scadenza"}
+            </small>
+          </>
+        )}
+        {hasPreview && (
+          <div class="try">
+            <b>Due lezioni gratuite</b>
+            {[lessons[1], lessons[6]].map((l) => (
+              <a href={url(l)}>
+                <Play size={15} />
+                {l.title.split(":")[0]}
+              </a>
+            ))}
+          </div>
+        )}
+      </aside>
+      <Outline user={user} rows={rows} buy={buy} />
+    </section>
+    {hasPreview && <Budget />}
+    <section id="chi" class="author block" data-reveal>
+      <Image src={avatar} width={330} height={330} densities={[1, 2]} alt="Federico Infelici" loading="lazy" />
+      <div>
+        <p class="eyebrow">Il docente</p>
+        <h2>Sono Federico.</h2>
+        <p>
+          Scrivo software dal 2014. Su Instagram mi trovi come <a href="https://www.instagram.com/fedeinfe.ai/">@fedeinfe.ai</a>.
+          Qui posso fermarmi anche sui passaggi che in un Reel durano mezzo secondo.
+        </p>
+        <p>
+          Ho inventato Marta e la sua azienda così possiamo lavorare sugli stessi documenti, senza usare i dati dei tuoi clienti.
+          Nei video uso una replica della mia voce e della mia immagine creata con l’AI.
+        </p>
+      </div>
+    </section>
+    <div id="faq" class="block">
+      <Faq structured />
+    </div>
+    <div class="split block signup" data-reveal>
+      <div>
+        <p class="eyebrow">Novità dalla School</p>
+        <h2>
+          Ti scrivo quando
+          <br />
+          esce il corso.
+        </h2>
+        <p>Dimmi quale ti interessa. L’iscrizione alla lista è gratuita e puoi cancellarti quando vuoi.</p>
+      </div>
+      <WaitingList />
+    </div>
+    <p id="privacy" class="fine">
+      La lista d’attesa è separata dall’account. <a href="/school/privacy">Leggi come tratto i tuoi dati</a>.
+    </p>
+  </div>
+</Layout>
+<script>
+  const machine = document.querySelector<HTMLElement>(".machine");
+  if (machine && matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
+    machine.onpointermove = (e) => {
+      const r = machine.getBoundingClientRect();
+      machine.style.setProperty("--x", ((e.clientX - r.left) / r.width - 0.5) * 12 + "deg");
+      machine.style.setProperty("--y", ((e.clientY - r.top) / r.height - 0.5) * -10 + "deg");
+    };
+    machine.onpointerleave = () => {
+      machine.style.removeProperty("--x");
+      machine.style.removeProperty("--y");
+    };
+  }
+  for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-course]")) {
+    const dialog = document.getElementById(a.dataset.course!) as HTMLDialogElement | null;
+    if (!dialog?.showModal) continue;
+    a.onclick = (e) => {
+      e.preventDefault();
+      dialog.showModal();
+    };
+    dialog.onclick = (e) => {
+      if (e.target !== dialog) return;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) dialog.close();
+    };
+    dialog.querySelector<HTMLAnchorElement>("[data-interest]")!.onclick = (e) => {
+      const title = (e.currentTarget as HTMLElement).dataset.interest!;
+      dialog.close();
+      const form = document.querySelector<HTMLFormElement>("[data-list-form]")!;
+      if (form.hidden) document.querySelector<HTMLButtonElement>("[data-list-again]")?.click();
+      const wish = form.querySelector("textarea")!;
+      if (!wish.value || wish.value === wish.dataset.auto)
+        wish.value = wish.dataset.auto = "Mi interessa il corso «" + title + "».";
+      form.querySelector<HTMLInputElement>("input")!.focus({ preventScroll: true });
+    };
+  }
+</script>

@@ -1,0 +1,54 @@
+---
+import Lock from "@lucide/astro/icons/lock-keyhole";
+import Play from "@lucide/astro/icons/circle-play";
+import Check from "@lucide/astro/icons/circle-check";
+import Plus from "@lucide/astro/icons/plus";
+import { library, lessons, modules, clock, pad, url, preview, allowed, type Unit } from "./catalog";
+import type { Progress, Student } from "./store";
+interface Props {
+  rows?: Progress[];
+  user?: Student;
+  current?: Unit;
+  compact?: boolean;
+  buy: string;
+}
+const { rows = [], user, current, compact, buy } = Astro.props;
+const lib = library();
+---
+
+<div class:list={["outline", { compact }]}>
+  {modules.map((m, i) => {
+    const entries = lessons.filter((l) => l.module === m);
+    return (
+      <details open={current ? current.module === m : i === 0}>
+        <summary>
+          <span class="mono">{pad(i + 1)}</span>
+          <strong>{m.slice(3)}</strong>
+          <small>{entries.length} lezioni</small>
+          <Plus size={19} />
+        </summary>
+        {entries.map((l) => {
+          const row = rows.find((r) => r.lesson === l.id);
+          const open = allowed(l, user) && lib.hasSheet(l);
+          const Icon = !open ? Lock : row?.completed ? Check : Play;
+          return (
+            <a
+              class:list={["unit", { complete: !!row?.completed, locked: !open }]}
+              href={open ? url(l) : buy}
+              aria-current={l.id === current?.id ? "page" : undefined}
+              data-unit={l.id}
+            >
+              <Icon size={16} aria-hidden="true" />
+              <span>
+                {l.title}
+                {!user?.enrolled && open && preview(l) && <b>Gratis</b>}
+                {!open && <span class="sr"> · Corso completo</span>}
+              </span>
+              {open && !lib.hasVideo(l) ? <time>Guida</time> : <time>{clock(l.seconds)}</time>}
+            </a>
+          );
+        })}
+      </details>
+    );
+  })}
+</div>

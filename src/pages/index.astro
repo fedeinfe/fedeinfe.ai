@@ -10,6 +10,12 @@ import { links, profile } from "../links";
 
 <Base title={profile.name} description={profile.bio}>
   <Profile />
+  <a class="glass flex items-center gap-4 rounded-3xl p-4" lang="it" href="/school/">
+    <img src="/scuola/computer.webp" alt="" width="68" height="68"/>
+    <div><h2 class="text-xl font-bold tracking-tight">Fede Infe <span class="text-accent-ink">School</span></h2>
+      <p class="text-sm text-ink-soft">Impara a usare Claude · Prova una lezione →</p>
+    </div>
+  </a>
   <ConsultingCard />
   <CollapsibleSection title="Projects" animationDelay="80ms">
     <nav aria-label="Projects" class="border-t border-(--hairline)">

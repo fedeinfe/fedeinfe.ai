@@ -1,0 +1,186 @@
+[
+  {
+    "id": 1,
+    "slug": "01-giro-completo",
+    "title": "Cosa sa fare Claude: il giro completo",
+    "module": "1. Conoscere Claude",
+    "plan": "Gratis",
+    "seconds": 294
+  },
+  {
+    "id": 2,
+    "slug": "02-chiedere-bene",
+    "title": "Chiedere bene: la richiesta in quattro pezzi",
+    "module": "1. Conoscere Claude",
+    "plan": "Gratis",
+    "seconds": 308
+  },
+  {
+    "id": 3,
+    "slug": "03-istruzioni-memoria",
+    "title": "Istruzioni e memoria: Claude ti conosce",
+    "module": "1. Conoscere Claude",
+    "plan": "Gratis",
+    "seconds": 267
+  },
+  {
+    "id": 4,
+    "slug": "04-i-tuoi-dati",
+    "title": "I tuoi dati: dove finiscono",
+    "module": "1. Conoscere Claude",
+    "plan": "Gratis",
+    "seconds": 227
+  },
+  {
+    "id": 5,
+    "slug": "05-modelli-limiti-piani",
+    "title": "Modelli, limiti e piani",
+    "module": "1. Conoscere Claude",
+    "plan": "Gratis",
+    "seconds": 196
+  },
+  {
+    "id": 6,
+    "slug": "06-voce-telefono",
+    "title": "Claude a voce e sul telefono",
+    "module": "1. Conoscere Claude",
+    "plan": "Gratis",
+    "seconds": 259
+  },
+  {
+    "id": 7,
+    "slug": "07-documenti-e-foto",
+    "title": "Fargli leggere documenti e foto",
+    "module": "2. Documenti e ricerche",
+    "plan": "Gratis",
+    "seconds": 235
+  },
+  {
+    "id": 8,
+    "slug": "08-web-e-ricerca",
+    "title": "Cercare sul web e fare una ricerca approfondita",
+    "module": "2. Documenti e ricerche",
+    "plan": "Gratis; Research chiede Pro",
+    "seconds": 229
+  },
+  {
+    "id": 9,
+    "slug": "09-creare-file",
+    "title": "Fargli creare Word, Excel, PDF e presentazioni",
+    "module": "2. Documenti e ricerche",
+    "plan": "Gratis",
+    "seconds": 199
+  },
+  {
+    "id": 10,
+    "slug": "10-artifact",
+    "title": "Gli artifact: pagine e piccoli strumenti",
+    "module": "2. Documenti e ricerche",
+    "plan": "Gratis",
+    "seconds": 211
+  },
+  {
+    "id": 11,
+    "slug": "11-controllare",
+    "title": "Controllare quello che dice",
+    "module": "2. Documenti e ricerche",
+    "plan": "Gratis",
+    "seconds": 228
+  },
+  {
+    "id": 12,
+    "slug": "12-contesto",
+    "title": "Una conversazione, un argomento: il contesto",
+    "module": "3. Organizzarsi",
+    "plan": "Gratis",
+    "seconds": 205
+  },
+  {
+    "id": 13,
+    "slug": "13-progetti",
+    "title": "I progetti",
+    "module": "3. Organizzarsi",
+    "plan": "Gratis, fino a 5",
+    "seconds": 192
+  },
+  {
+    "id": 14,
+    "slug": "14-struttura-progetto",
+    "title": "Come si struttura un progetto vero",
+    "module": "3. Organizzarsi",
+    "plan": "Gratis, fino a 5",
+    "seconds": 217
+  },
+  {
+    "id": 15,
+    "slug": "15-skill",
+    "title": "Le skill: cosa sono e quali usare",
+    "module": "4. Claude lavora per te",
+    "plan": "Gratis",
+    "seconds": 176
+  },
+  {
+    "id": 16,
+    "slug": "16-prima-skill",
+    "title": "Crea la tua prima skill",
+    "module": "4. Claude lavora per te",
+    "plan": "Gratis",
+    "seconds": 205
+  },
+  {
+    "id": 17,
+    "slug": "17-connettori",
+    "title": "Collegare posta, calendario e Drive",
+    "module": "4. Claude lavora per te",
+    "plan": "Gratis",
+    "seconds": 228
+  },
+  {
+    "id": 18,
+    "slug": "18-cowork",
+    "title": "Cowork: dargli un lavoro intero",
+    "module": "4. Claude lavora per te",
+    "plan": "Pro",
+    "seconds": 195
+  },
+  {
+    "id": 19,
+    "slug": "19-cartella-in-ordine",
+    "title": "Una cartella del computer in ordine",
+    "module": "4. Claude lavora per te",
+    "plan": "Pro",
+    "seconds": 185
+  },
+  {
+    "id": 20,
+    "slug": "20-claude-nel-browser",
+    "title": "Claude nel browser",
+    "module": "4. Claude lavora per te",
+    "plan": "Pro",
+    "seconds": 177
+  },
+  {
+    "id": 21,
+    "slug": "21-attivita-pianificate",
+    "title": "Attività pianificate: ogni lunedì, da sole",
+    "module": "4. Claude lavora per te",
+    "plan": "Pro",
+    "seconds": 183
+  },
+  {
+    "id": 22,
+    "slug": "22-un-lavoro-vero",
+    "title": "Un lavoro vero, dall'inizio alla fine",
+    "module": "5. Tutto insieme",
+    "plan": "Pro, con una strada gratuita",
+    "seconds": 186
+  },
+  {
+    "id": 23,
+    "slug": "23-claude-code",
+    "title": "Claude Code: cos'è e quando serve",
+    "module": "5. Tutto insieme",
+    "plan": "Pro",
+    "seconds": 200
+  }
+]

@@ -1,4 +1,4 @@
-// Production server: Astro's handler for the prerendered pages and the booking endpoints,
+// Production server: Astro's handler for the prerendered pages and the dynamic endpoints and School pages,
 // with the headers nginx used to add when the site was only static files.
 import http from "node:http";
 

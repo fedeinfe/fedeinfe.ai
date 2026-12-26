@@ -1,0 +1,235 @@
+---
+export const prerender = false;
+import Layout from "../../../school/Layout.astro";
+import Outline from "../../../school/Outline.astro";
+import Meter from "../../../school/Meter.astro";
+import { lessons, library, url, allowed, pad, clock } from "../../../school/catalog";
+import { student, store, demo, sales } from "../../../school/server";
+import { renderMarkdown } from "../../../school/markdown";
+import { quizzes } from "../../../school/quiz";
+import Download from "@lucide/astro/icons/download";
+import Next from "@lucide/astro/icons/arrow-right";
+import Back from "@lucide/astro/icons/arrow-left";
+import Check from "@lucide/astro/icons/check";
+import Replay from "@lucide/astro/icons/rotate-ccw";
+const l = lessons.find((x) => x.slug === Astro.params.slug);
+if (!l) return Astro.redirect("/school/#programma", 302);
+const user = student(Astro);
+const buy = demo || sales() ? "/school/acquista" : "/school/#lista";
+if (!allowed(l, user)) return Astro.redirect(user ? buy : "/school/accedi", 302);
+const lib = library();
+const sheet = lib.sheet(l);
+if (!sheet) return Astro.redirect("/school/#lista", 302);
+const media = "/api/school/media/" + l.id + "/";
+const rows = user ? store().progress(user.id) : [];
+const current = rows.find((r) => r.lesson === l.id);
+const done = rows.filter((r) => r.completed).length;
+const next = user?.enrolled ? lessons[l.id] : l.id === 2 ? lessons[6] : undefined;
+const [question, right, wrong, other, why] = quizzes[l.id - 1];
+const choices = [wrong, other];
+choices.splice((l.id * 7 + 1) % 3, 0, right);
+const panels = [
+  ["guida", "Guida"],
+  ["esercizio", "Esercizio"],
+  ["file", "File (" + sheet.downloads.length + ")"],
+  ["appunti", "Appunti"],
+].filter(([id]) => id !== "file" || sheet.downloads.length);
+const hasVideo = lib.hasVideo(l);
+---
+
+<Layout title={l.title}>
+  <article
+    class="wrap lesson"
+    data-lesson={l.id}
+    data-auth={user ? "yes" : "no"}
+    data-time={current?.seconds || 0}
+    data-done={current?.completed ? "yes" : "no"}
+  >
+    <div class="crumb">
+      <a href={user ? "/school/area" : "/school/#programma"}>
+        <Back size={16} /> {user ? "La mia aula" : "Corso base"}
+      </a>{" "}
+      / <span>Claude per intero</span>
+    </div>
+    <div class="desk">
+      <div class="study">
+        {hasVideo ? (
+          <>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              src={media + "video.mp4"}
+              poster={media + "poster.jpg"}
+              aria-label={l.title}
+            >
+              <track label="Italiano" kind="captions" srclang="it" src={media + "it.vtt"} />
+            </video>
+            <div class="controls">
+              <button type="button" id="replay">
+                <Replay size={16} /> 10 s
+              </button>
+              <button type="button" id="restart">
+                Dall’inizio
+              </button>
+              <label>
+                Velocità{" "}
+                <select id="speed">
+                  {[0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
+                    <option value={rate} selected={rate === 1}>
+                      {String(rate).replace(".", ",")}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </>
+        ) : (
+          <div class="written">
+            <img src="/scuola/base.webp" width="72" height="72" alt="" />
+            <div>
+              <strong>Lezione scritta</strong>
+              <p>Il video è in preparazione. Puoi già seguire la guida e fare l’esercizio.</p>
+            </div>
+          </div>
+        )}
+        <header>
+          <p class="eyebrow">
+            Lezione {pad(l.id)} / {lessons.length}
+            {hasVideo ? " · " + clock(l.seconds) : ""} · Piano Claude {l.plan}
+          </p>
+          <h1>{l.title}</h1>
+          {demo && user?.enrolled && (
+            <small class="local-badge">
+              Aula di prova · <a href="/school/studio">Stato delle lezioni</a>
+            </small>
+          )}
+        </header>
+        <div class="tabs" aria-label="Materiali della lezione">
+          {panels.map(([id, text], i) => (
+            <a href={"#" + id} aria-current={i === 0 ? "true" : undefined}>
+              {text}
+            </a>
+          ))}
+        </div>
+        <div class="save-line">
+          <span data-state role="status">
+            {user ? "Salvataggio automatico" : "Progressi su questo dispositivo"}
+          </span>
+          {!user && (
+            <button type="button" id="clear">
+              Cancella i miei dati
+            </button>
+          )}
+        </div>
+        <section class="pane" id="guida">
+          <div class="prose" set:html={renderMarkdown(sheet.guide)} />
+          <div class="actions">
+            <a href="#esercizio" class="button ghost">
+              Vai all’esercizio <Next size={18} />
+            </a>
+            {sheet.downloads.length > 0 && (
+              <a href="#file" class="plain">
+                <Download size={17} />
+                Scarica i file
+              </a>
+            )}
+          </div>
+        </section>
+        <section class="pane" id="esercizio">
+          <h2>{l.id === 22 ? "Prova finale" : "Tocca a te"}</h2>
+          <div class="prose" set:html={renderMarkdown(sheet.exercise)} />
+          <label class="entry">
+            La tua risposta
+            <textarea
+              id="answer"
+              rows="5"
+              maxlength="5000"
+              placeholder="Scrivi la richiesta o il risultato, senza dati riservati."
+            >{current?.answer||""}</textarea>
+          </label>
+          <div class="quiz panel">
+            <p class="eyebrow">Verifica rapida</p>
+            <h3>{question}</h3>
+            {choices.map((c) => (
+              <button type="button" data-choice={c === right ? "yes" : "no"}>
+                {c}
+              </button>
+            ))}
+            <p id="feedback" aria-live="polite"></p>
+            <p id="why" hidden>
+              {why}
+            </p>
+          </div>
+          <label class="exercise-check">
+            <input id="exercise" type="checkbox" checked={!!current?.exercise} />
+            Ho svolto l’esercizio
+          </label>
+          <details>
+            <summary>Se non ti torna</summary>
+            <div class="prose" set:html={renderMarkdown(sheet.help)} />
+          </details>
+        </section>
+        {sheet.downloads.length > 0 && (
+          <section class="pane" id="file">
+            <h2>File della lezione</h2>
+            {sheet.downloads.map((f) => (
+              <a class="download" href={media + encodeURIComponent(f.name)} download={f.name}>
+                <Download size={20} />
+                <span>{f.name}</span>
+                <small>{f.size > 1048576 ? (f.size / 1048576).toFixed(1) + " MB" : Math.ceil(f.size / 1024) + " KB"}</small>
+              </a>
+            ))}
+          </section>
+        )}
+        <section class="pane" id="appunti">
+          <h2>Appunti personali</h2>
+          <label class="entry">
+            Cosa vuoi ricordare di questa lezione?
+            <textarea
+              id="notes"
+              rows="8"
+              maxlength="5000"
+              placeholder="Evita nomi, indirizzi e dati dei clienti."
+            >{current?.notes||""}</textarea>
+          </label>
+          <button type="button" class="plain" id="export">
+            <Download size={16} />
+            Salva una copia dei tuoi testi
+          </button>
+        </section>
+        <footer class="lesson-foot">
+          <button class="button" type="button" id="mark">
+            <Check size={18} />
+            <span>Completa la lezione</span>
+          </button>
+          {next ? (
+            <a class="plain" href={url(next)}>
+              {user?.enrolled ? "Lezione successiva" : "Altra lezione gratis"} <Next size={18} />
+            </a>
+          ) : (
+            <a class="plain" href={user?.enrolled ? "/school/area" : buy}>
+              {user?.enrolled ? "La mia aula" : "Vedi corso completo"} <Next size={18} />
+            </a>
+          )}
+        </footer>
+      </div>
+      <aside class="syllabus">
+        <h3>Programma</h3>
+        <p class="fine">
+          <span id="count">{done}</span> di {lessons.length} lezioni completate
+        </p>
+        <Meter max={lessons.length} value={done} label="Avanzamento" />
+        <Outline current={l} user={user} rows={rows} buy={buy} compact />
+        {!user?.enrolled && (
+          <a href={buy} class="plain">
+            {buy.includes("#") ? "Entra in lista" : "Accedi al corso completo"} <Next size={16} />
+          </a>
+        )}
+      </aside>
+    </div>
+  </article>
+</Layout>
+<script>
+  import "../../../school/lesson";
+</script>

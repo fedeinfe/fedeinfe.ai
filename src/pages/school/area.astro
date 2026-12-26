@@ -1,0 +1,143 @@
+---
+export const prerender = false;
+import Layout from "../../school/Layout.astro";
+import Outline from "../../school/Outline.astro";
+import Meter from "../../school/Meter.astro";
+import { student, store, sales, demo } from "../../school/server";
+import { lessons, clock, price, url, resume, pad } from "../../school/catalog";
+import Play from "@lucide/astro/icons/play";
+import Arrow from "@lucide/astro/icons/arrow-up-right";
+const user = student(Astro);
+if (!user) return Astro.redirect("/school/accedi");
+const rows = store().progress(user.id);
+const current = resume(rows, !!user.enrolled);
+const position = rows.find((r) => r.lesson === current.id)?.seconds || 0;
+const done = rows.filter((r) => r.completed).length;
+const complete = done === lessons.length;
+const pending = Astro.url.searchParams.has("pagamento") && !user.enrolled;
+const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
+---
+
+<Layout title="La mia aula">
+  <div class="wrap area">
+    {demo && <p class="eyebrow">Demo locale · Nessun acquisto reale</p>}
+    <div class="section-top">
+      <h1>{user.name ? "Ciao, " + user.name.split(" ")[0] : "La mia aula"}</h1>
+      <a class="plain" href="#account">
+        Il mio account ↓
+      </a>
+    </div>
+    {pending && (
+      <p id="payment-pending" class="notice" data-pending>
+        Attendo la conferma del pagamento da Stripe. <a href="/school/area?pagamento=1">Aggiorna</a> o scrivi a info@fedeinfe.ai
+        se il corso non compare.
+      </p>
+    )}
+    <section class="split">
+      <div>
+        <article class="panel">
+          <div class="row">
+            <img alt="" width="62" height="62" src="/scuola/base.webp" />
+            <div>
+              <p class="eyebrow">{user.enrolled ? "Corso base" : "Anteprima gratuita"}</p>
+              <h3>Claude per intero</h3>
+            </div>
+          </div>
+          <Meter value={done} max={lessons.length} label="Lezioni completate" />
+          <p class="fine">
+            {done} di {lessons.length} lezioni completate · {rows.filter((r) => r.exercise).length} esercizi svolti
+          </p>
+          {complete ? (
+            <a href="/school/attestato" class="button">
+              Il tuo attestato <Arrow size={18} />
+            </a>
+          ) : (
+            <>
+              <h3>
+                {pad(current.id)}. {current.title}
+              </h3>
+              <a class="button" href={url(current)}>
+                <Play size={16} fill="currentColor" />
+                {position ? "Riprendi da " + clock(position) : rows.length ? "Continua" : "Inizia"}
+              </a>
+            </>
+          )}
+          {!user.enrolled && !pending && (
+            <a class="plain" href={buy}>
+              {buy.includes("#")
+                ? "Entra in lista d’attesa"
+                : (demo ? "Prova l’acquisto" : "Acquista il corso") + " · " + price + " €"}{" "}
+              <Arrow size={18} />
+            </a>
+          )}
+        </article>
+        {rows.some((r) => r.notes || r.answer) && (
+          <section class="notebook">
+            <h3>Il mio quaderno</h3>
+            {rows
+              .filter((r) => r.notes || r.answer)
+              .map((r) => (
+                <a href={url(lessons[r.lesson - 1]) + (r.notes ? "#appunti" : "#esercizio")}>
+                  <b>
+                    {pad(r.lesson)} · {lessons[r.lesson - 1].title}
+                  </b>
+                  <p>{r.notes || r.answer}</p>
+                </a>
+              ))}
+          </section>
+        )}
+      </div>
+      <Outline user={user} rows={rows} current={current} buy={buy} />
+    </section>
+    <section class="block split" id="account">
+      <div>
+        <h2>Il mio account</h2>
+        <p>{user.email}</p>
+        <form method="post" action="/api/school/action">
+          <button class="plain" name="action" value="logout">
+            Esci dall’aula →
+          </button>
+        </form>
+      </div>
+      <div>
+        <form class="fields" method="post" action="/api/school/action">
+          <label>
+            Nome e cognome per l’attestato
+            <input name="name" maxlength="70" required value={user.name} autocomplete="name" />
+          </label>
+          <button class="button ghost" name="action" value="rename">
+            Salva il nome
+          </button>
+        </form>
+        <details open={Astro.url.searchParams.has("errore")}>
+          <summary>Elimina account</summary>
+          {Astro.url.searchParams.has("errore") && <p class="notice">L’email non corrisponde a quella del tuo account.</p>}
+          <form class="fields" method="post" action="/api/school/action">
+            <p>
+              Perderai l’accesso al corso, le risposte e gli appunti. L’operazione è definitiva. Per un rimborso scrivi prima a
+              info@fedeinfe.ai.
+            </p>
+            <label>
+              Riscrivi la tua email per confermare
+              <input type="email" required name="confirm" autocomplete="off" />
+            </label>
+            <button class="button ghost" name="action" value="erase">
+              Elimina definitivamente
+            </button>
+          </form>
+        </details>
+      </div>
+    </section>
+  </div>
+</Layout>
+<script>
+  if (document.querySelector("[data-pending]")) {
+    let tries = 0;
+    const poll = setInterval(async () => {
+      if (++tries >= 10) clearInterval(poll);
+      const r = await fetch("/school/area?pagamento=1");
+      if (r.ok && !new DOMParser().parseFromString(await r.text(), "text/html").getElementById("payment-pending"))
+        location.replace("/school/area");
+    }, 3000);
+  }
+</script>

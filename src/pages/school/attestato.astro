@@ -1,0 +1,53 @@
+---
+export const prerender = false;
+import { createHash } from "node:crypto";
+import Layout from "../../school/Layout.astro";
+import Wordmark from "../../school/SchoolWordmark.astro";
+import { lessons } from "../../school/catalog";
+import { student, store, demo } from "../../school/server";
+const user = student(Astro);
+if (!user?.enrolled) return Astro.redirect("/school/area");
+const rows = store().progress(user.id);
+if (!lessons.every((l) => rows.some((r) => r.lesson === l.id && r.completed))) return Astro.redirect("/school/area");
+const date = new Date(Math.max(...rows.map((r) => r.completed))).toLocaleDateString("it-IT", {
+  dateStyle: "long",
+  timeZone: "Europe/Rome",
+});
+const code = createHash("sha256")
+  .update(user.id + ":base")
+  .digest("hex")
+  .slice(0, 10)
+  .toUpperCase();
+---
+
+<Layout title="Attestato">
+  <div class="wrap area">
+    <div class="section-top">
+      <a class="plain" href="/school/area">
+        ← La mia aula
+      </a>
+      {user.name ? (
+        <button id="print" class="button">
+          Stampa o salva in PDF
+        </button>
+      ) : (
+        <a class="button" href="/school/area#account">
+          Aggiungi il tuo nome
+        </a>
+      )}
+    </div>
+    <article class="certificate panel">
+      <Wordmark />
+      <p class="eyebrow">{demo ? "Facsimile · " : ""}Attestato di completamento</p>
+      <h1>{user.name || "Nome e cognome"}</h1>
+      <p>ha completato le {lessons.length} lezioni del corso</p>
+      <h2>Claude per intero</h2>
+      <p>
+        Federico Infelici · {date} · {code}
+      </p>
+    </article>
+  </div>
+</Layout>
+<script>
+  document.getElementById("print")?.addEventListener("click", () => window.print());
+</script>

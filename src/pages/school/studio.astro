@@ -1,0 +1,138 @@
+---
+export const prerender = false;
+import Layout from "../../school/Layout.astro";
+import Meter from "../../school/Meter.astro";
+import { existsSync } from "node:fs";
+import { lessons, library, clock, pad, url } from "../../school/catalog";
+import { demo, student } from "../../school/server";
+if (!demo || !["127.0.0.1", "localhost", "[::1]"].includes(Astro.url.hostname)) return new Response(null, { status: 404 });
+const user = student(Astro);
+const lib = library();
+const units = lessons.map((l) => {
+  const data = lib.sheet(l);
+  return {
+    ...l,
+    data,
+    movie: lib.hasVideo(l),
+    cc: existsSync(lib.path(l, "it.vtt")),
+    files: data?.downloads.filter((d) => existsSync(lib.path(l, d.name))).length || 0,
+  };
+});
+const films = units.filter((u) => u.movie).length;
+const sheets = units.filter((u) => u.data).length;
+const files = units.reduce((s, u) => s + u.files, 0);
+---
+
+<Layout title="Studio locale">
+  <div class="wrap area">
+    <p class="eyebrow">Studio locale · Solo su questo Mac</p>
+    <h1>Claude per intero</h1>
+    <section class="summary panel">
+      <div>
+        <h3>
+          {films} su {lessons.length} video
+        </h3>
+        <Meter label="Video importati" value={films} max={lessons.length} />
+      </div>
+      <p>
+        {sheets} guide con esercizio · {files} download
+        <br />
+        {lib.ready() ? "Materiali completi" : "Materiali in lavorazione"} · Vendite disattivate
+      </p>
+    </section>
+    <p>
+      Questa pagina mostra l’ultima importazione. I sottotitoli sono automatici e i video importati possono essere ancora in
+      revisione.
+    </p>
+    {!user && (
+      <form method="post" action="/api/school/action">
+        <button class="button" value="studio" name="action">
+          Apri tutte le lezioni in modalità prova
+        </button>
+      </form>
+    )}
+    {user && !user.enrolled && (
+      <a class="button" href="/school/acquista">
+        Simula l’acquisto per aprire tutte le lezioni
+      </a>
+    )}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lezione</th>
+            <th>Durata</th>
+            <th>Video</th>
+            <th>Sottotitoli</th>
+            <th>Guida</th>
+            <th>File</th>
+          </tr>
+        </thead>
+        <tbody>
+          {units.map((l) => (
+            <tr>
+              <td>
+                <span class="mono">{pad(l.id)}</span> {user?.enrolled && l.data ? <a href={url(l)}>{l.title}</a> : l.title}
+              </td>
+              <td>{clock(l.seconds)}</td>
+              <td class:list={{ ready: l.movie }}>{l.movie ? "Presente" : "In attesa"}</td>
+              <td>{l.cc ? "Sì" : "—"}</td>
+              <td>{l.data ? "Sì" : "—"}</td>
+              <td>{l.files || "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Layout>
+<style>
+  .summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin: 32px 0 16px;
+  }
+  .summary :global(.school-meter) {
+    margin-top: 14px;
+  }
+  .table-wrap,
+  .button {
+    margin-top: 24px;
+  }
+  table {
+    width: 100%;
+    text-align: left;
+    border-collapse: collapse;
+    min-width: 800px;
+  }
+  td,
+  th {
+    padding: 14px 10px;
+    border-bottom: 1px solid #fff2;
+  }
+  td {
+    color: var(--sub);
+  }
+  td:first-child {
+    width: 50%;
+    color: #fff;
+  }
+  .ready,
+  a,
+  .mono {
+    color: var(--gold);
+  }
+  .mono {
+    margin-right: 12px;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  @media (max-width: 680px) {
+    .summary {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+</style>

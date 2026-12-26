@@ -1,0 +1,39 @@
+---
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import { faqs, jsonLd } from "../courses/content";
+
+interface Props {
+  /** Adds the FAQPage structured data. Only one page should carry it. */
+  structured?: boolean;
+}
+
+const { structured = false } = Astro.props;
+const data = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((item) => ({
+    "@type": "Question",
+    name: item.question,
+    acceptedAnswer: { "@type": "Answer", text: item.answer },
+  })),
+};
+---
+
+<section class="school-stack" aria-labelledby="faq-title">
+  <div class="school-section-heading" data-reveal>
+    <p class="school-kicker">Prima di iniziare</p>
+    <h2 id="faq-title">Domande frequenti</h2>
+  </div>
+  <div class="glass school-faq" data-reveal>
+    {faqs.map((item) => (
+      <details>
+        <summary>
+          {item.question}
+          <ChevronRight class="chevron" size={18} aria-hidden="true" />
+        </summary>
+        <p>{item.answer}</p>
+      </details>
+    ))}
+  </div>
+  {structured && <script type="application/ld+json" is:inline set:html={jsonLd(data)} />}
+</section>

@@ -30,6 +30,15 @@ if (root && form) {
     }
     button.setAttribute("aria-busy", "true");
     try {
+      if (import.meta.env.DEV) {
+        heading.textContent = "Prova completata";
+        text.textContent = "Il modulo locale non aggiunge indirizzi alla lista e non invia email.";
+        form.hidden = true;
+        done.hidden = false;
+        done.querySelector(".cs-fine")?.setAttribute("hidden", "");
+        heading.focus();
+        return;
+      }
       const response = await fetch("/api/corsi/iscriviti", {
         method: "POST",
         headers: { "content-type": "application/json" },

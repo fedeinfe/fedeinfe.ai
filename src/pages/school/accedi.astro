@@ -1,0 +1,78 @@
+---
+export const prerender = false;
+import Layout from "../../school/Layout.astro";
+import { accounts, demo, student } from "../../school/server";
+const q = Astro.url.searchParams;
+const checkout = q.get("next") === "checkout";
+if (student(Astro)) return Astro.redirect(checkout ? "/school/acquista" : "/school/area");
+const messages: Record<string, string> = {
+  link: "Questo link è scaduto o è già stato usato. Richiedine uno nuovo.",
+  dati: "Verifica l’email e la presa visione dell’informativa.",
+  limite: "Hai richiesto diversi link. Riprova tra mezz’ora.",
+  servizio: "Non riesco a inviare il link. Riprova più tardi o scrivi a info@fedeinfe.ai.",
+};
+---
+
+<Layout title="Accedi">
+  <div class="wrap narrow">
+    <p class="eyebrow">Area personale</p>
+    {!accounts ? (
+      <>
+        <h1>Le iscrizioni apriranno presto.</h1>
+        <p>Ti avviso quando puoi accedere al corso.</p>
+        <a class="button" href="/school/#lista">
+          Entra in lista
+        </a>
+      </>
+    ) : q.has("inviato") ? (
+      <>
+        <h1>Controlla la posta.</h1>
+        <p>Il link che ti ho mandato vale per 15 minuti. Se non lo trovi, controlla anche lo spam.</p>
+        <a class="button ghost" href="/school/accedi">
+          Cambia indirizzo
+        </a>
+      </>
+    ) : (
+      <>
+        <h1>{checkout ? "Dove vuoi ricevere il corso?" : "Entra nella tua aula."}</h1>
+        <p>Se hai già acquistato un corso, usa la stessa email. Al primo accesso il link crea il tuo account.</p>
+        <form class="panel fields" method="post" action="/api/school/action">
+          <input type="hidden" name="action" value="request" />
+          <input type="hidden" name="next" value={checkout ? "checkout" : "area"} />
+          <label>
+            La tua email
+            <input type="email" name="email" maxlength="120" autocomplete="email" required placeholder="nome@esempio.it" />
+          </label>
+          <label class="check">
+            <input type="checkbox" required name="privacy" />
+            <span>
+              Ho letto l’
+              <a href="/school/privacy" target="_blank">
+                informativa sulla privacy
+              </a>
+              .
+            </span>
+          </label>
+          {q.has("errore") && (
+            <p role="alert" class="notice">
+              {messages[q.get("errore")!]}
+            </p>
+          )}
+          <button class="button">{demo ? "Apri il link di prova" : "Mandami il link"}</button>
+          <small>
+            {demo
+              ? "Demo locale. Puoi usare un’email inventata, non parte nessun messaggio."
+              : "Ti mando un link monouso. Nessuna iscrizione alla newsletter."}
+          </small>
+        </form>
+      </>
+    )}
+    {demo && (
+      <form method="post" action="/api/school/action" class="demo">
+        <button class="plain" name="action" value="demo">
+          Esplora da studente con il corso completo →
+        </button>
+      </form>
+    )}
+  </div>
+</Layout>
