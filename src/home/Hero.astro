@@ -21,7 +21,7 @@ import { audience } from "../courses/content";
       <ul>
         {profile.socials.map((social) => (
           <li>
-            <a href={social.href} aria-label={social.label}>
+            <a href={social.href} aria-label={social.label} target={social.icon === "mail" ? undefined : "_blank"} rel="noopener">
               <SocialIcon name={social.icon} />
             </a>
           </li>
@@ -38,7 +38,7 @@ import { audience } from "../courses/content";
       </div>
       <a class="chip a" href="/school/">Corsi su Claude</a>
       <a class="chip b" href="#app">Le mie 20 app</a>
-      <a class="chip c" href="https://www.instagram.com/fedeinfe.ai/">{audience.followers} follower</a>
+      <a class="chip c" href="https://www.instagram.com/fedeinfe.ai/" target="_blank" rel="noopener">{audience.followers} follower</a>
       <div class="pal"><Mascotte first /></div>
     </div>
   </div>
@@ -305,6 +305,12 @@ import { audience } from "../courses/content";
     }
     ul {
       margin-top: 20px;
+    }
+  }
+  @media (max-width: 360px) {
+    .chip {
+      padding: 9px 12px;
+      font-size: 0.86rem;
     }
   }
 </style>

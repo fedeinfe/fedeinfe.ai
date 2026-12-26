@@ -16,7 +16,7 @@ const socials = profile.socials.filter((social) => social.icon !== "mail");
       <div class="actions">
         <a class="button dark" href={"mailto:" + contactEmail} data-write><Mail size={21} /> {contactEmail}</a>
         {socials.map((social) => (
-          <a class="social" href={social.href} aria-label={social.label}><SocialIcon name={social.icon} /></a>
+          <a class="social" href={social.href} aria-label={social.label} target="_blank" rel="noopener"><SocialIcon name={social.icon} /></a>
         ))}
       </div>
     </div>
@@ -52,12 +52,17 @@ const socials = profile.socials.filter((social) => social.icon !== "mail");
     place-items: center;
     width: 66px;
     height: 66px;
-    border-radius: 50%;
-    background: #fff;
-    transition: transform 0.3s var(--spring);
+    border-radius: 20px;
+    background: #1e130217;
+    transition:
+      transform 0.3s var(--spring),
+      background 0.2s,
+      color 0.2s;
   }
   .social:hover {
     transform: translateY(-5px) rotate(-6deg);
+    background: var(--ink);
+    color: #fff;
   }
   @media (max-width: 860px) {
     .band > div {

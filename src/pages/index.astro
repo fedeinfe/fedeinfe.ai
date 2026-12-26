@@ -1,6 +1,7 @@
 ---
 import "../school/school.css";
 import "../home/home.css";
+import Menu from "../school/Menu.astro";
 import Hero from "../home/Hero.astro";
 import Doors from "../home/Doors.astro";
 import Apps from "../home/Apps.astro";
@@ -8,7 +9,13 @@ import Jobs from "../home/Jobs.astro";
 import Finale from "../home/Finale.astro";
 import { profile } from "../links";
 const title = "Federico Infelici · Metto l’AI al lavoro";
-const description = "Creo app con gli agenti AI, automatizzo i lavori ripetitivi delle aziende e ti insegno a usare Claude.";
+const description = "Ti insegno a usare Claude nel tuo lavoro, creo app e tolgo alle aziende i compiti ripetitivi.";
+const links: [label: string, href: string][] = [
+  ["School", "/school/"],
+  ["Consulenza", "/consulenza/"],
+  ["App", "#app"],
+  ["Guide", "https://guide.fedeinfe.ai"],
+];
 ---
 
 <!doctype html>
@@ -42,12 +49,10 @@ const description = "Creo app con gli agenti AI, automatizzo i lavori ripetitivi
         <b>Fede Infe</b>
       </a>
       <nav aria-label="Sito">
-        <a href="/school/">School</a>
-        <a href="/consulenza/">Consulenza</a>
-        <a href="#app">App</a>
-        <a href="https://guide.fedeinfe.ai">Guide</a>
+        {links.map(([label, href]) => <a href={href}>{label}</a>)}
       </nav>
       <a class="login" href="#scrivimi">Scrivimi</a>
+      <Menu links={[...links, ["Scrivimi", "#scrivimi"]]} />
     </header>
     <main id="main">
       <Hero />
@@ -59,9 +64,8 @@ const description = "Creo app con gli agenti AI, automatizzo i lavori ripetitivi
     <footer class="band end">
       <div class="wrap">
         <small>© {new Date().getFullYear()} {profile.name} · P. IVA 02427350513</small>
-        <a href="/school/">School</a>
-        <a href="/consulenza/">Consulenza</a>
-        <a href="https://guide.fedeinfe.ai">Guide</a>
+        {links.map(([label, href]) => <a href={href}>{label}</a>)}
+        <a href="/school/privacy">Privacy</a>
       </div>
     </footer>
   </body>

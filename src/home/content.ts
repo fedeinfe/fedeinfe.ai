@@ -5,18 +5,22 @@ import { appIcon } from "../icons";
 export interface App {
   name: string;
   what: string;
+  /** Where it runs. */
+  on: string;
   icon: ImageMetadata;
   links: [label: string, href: string][];
 }
 const mac = (slug: string, name: string, what: string): App => ({
   name,
   what,
+  on: "Mac",
   icon: appIcon(slug),
   links: [["Provala dal browser", `https://getquits.app/apps/${slug}/`]],
 });
 const phone = (slug: string, name: string, what: string, ios: string, android: string): App => ({
   name,
   what,
+  on: ios ? "iPhone e Android" : "Android",
   icon: appIcon(slug),
   links: [["App Store", ios] as [string, string], ["Google Play", android] as [string, string]].filter(([, href]) => href),
 });
@@ -32,6 +36,7 @@ export const apps: App[] = [
   {
     name: "Rapp",
     what: "L’app per fare freestyle. È arrivata 18ª sull’App Store.",
+    on: "iPhone",
     icon: appIcon("rapp"),
     links: [["Instagram", "https://www.instagram.com/rappmobile/"]],
   },
@@ -39,7 +44,7 @@ export const apps: App[] = [
   mac("pausa", "Pausa", "Ogni 20 minuti ti ricorda di guardare lontano."),
   mac("onda", "Onda", "Incolli il link e salvi il video sul Mac."),
   mac("freshen", "Freshen", "Trova le app da aggiornare."),
-  phone("scratchy", "Scratchy", "Tocchi la schiena sullo schermo e l’altra persona vede dove grattarti.", "https://apps.apple.com/it/app/scratchy-the-perfect-spot/id6477536545", play + "scratchy"),
+  phone("scratchy", "Scratchy", "Tocchi dove ti prude e chi ti gratta lo vede.", "https://apps.apple.com/it/app/scratchy-the-perfect-spot/id6477536545", play + "scratchy"),
   mac("scrap", "Scrap", "Ritrovi tutto quello che hai copiato."),
   mac("vigil", "Vigil", "Tiene sveglio il Mac."),
   phone("revenue-glance", "Revenue Glance", "I guadagni di AdMob in un widget.", "https://apps.apple.com/app/revenue-glance/id6838062608", play + "admob"),

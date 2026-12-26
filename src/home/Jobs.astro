@@ -36,6 +36,9 @@ import { jobs } from "./content";
     align-items: end;
     gap: 24px;
   }
+  .head .button:hover :global(svg) {
+    transform: translateY(4px);
+  }
   .jobs {
     margin-top: clamp(28px, 4vw, 56px);
   }
@@ -111,6 +114,11 @@ import { jobs } from "./content";
     p b {
       display: block;
       color: var(--ink);
+    }
+  }
+  @media (max-width: 360px) {
+    strong {
+      font-size: 1.25rem;
     }
   }
 </style>
