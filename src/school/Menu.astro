@@ -1,0 +1,78 @@
+---
+// The links of the header where there is no room for them: a button opens them over the page.
+import Open from "@lucide/astro/icons/menu";
+import Close from "@lucide/astro/icons/x";
+interface Props {
+  links: [label: string, href: string][];
+}
+const { links } = Astro.props;
+---
+
+<button class="menu" type="button" popovertarget="menu" aria-label="Apri il menu">
+  <Open size={24} stroke-width={2.6} />
+</button>
+<div id="menu" popover>
+  <button class="menu" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Chiudi il menu">
+    <Close size={24} stroke-width={2.6} />
+  </button>
+  <nav aria-label="Menu">
+    {links.map(([label, href]) => (
+      <a href={href}>{label}</a>
+    ))}
+  </nav>
+</div>
+<style>
+  .menu {
+    display: none;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  #menu {
+    position: fixed;
+    inset: 8px 8px auto;
+    width: auto;
+    margin: 0;
+    padding: 8px 24px 16px;
+    border: 0;
+    border-radius: 30px;
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 24px 60px #0008;
+    transition: transform 0.35s var(--spring);
+    transform-origin: 100% 0;
+  }
+  @starting-style {
+    #menu:popover-open {
+      transform: scale(0.9);
+    }
+  }
+  #menu::backdrop {
+    background: #14110f99;
+  }
+  #menu .menu {
+    margin: 0 -16px 0 auto;
+  }
+  a {
+    display: block;
+    padding: 13px 0;
+    font: 850 2rem/1.1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.045em;
+  }
+  a + a {
+    border-top: 2px solid #ffffff1f;
+  }
+  @media (max-width: 780px) {
+    @supports selector(:popover-open) {
+      .menu {
+        display: grid;
+      }
+    }
+  }
+</style>
+<script>
+  const menu = document.getElementById("menu")!;
+  menu.addEventListener("click", (e) => (e.target as Element).closest("a") && menu.hidePopover());
+</script>

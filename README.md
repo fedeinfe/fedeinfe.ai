@@ -85,6 +85,8 @@ pnpm school
 
 [school.css](src/school/school.css) holds what every School page shares. A section is a flat `.band` of one colour (`gold`, `blue`, `red`, `pink`, `white` or the dark ground) with a fringe of pixels between one and the next. The tone class sets the colours of the band and of the text on it, so components read `--band`, `--on` and `--tint` and never name a colour. Text is short and there is no paper: no receipts, sheets or notes.
 
+On a phone the links of the header are in [Menu.astro](src/school/Menu.astro), a native popover.
+
 ### The sales page
 
 [Home.astro](src/school/Home.astro) puts the sections in order. Each one is in [src/school/home](src/school/home), with its own script and styles. What only this page uses is in [home.css](src/school/home.css).

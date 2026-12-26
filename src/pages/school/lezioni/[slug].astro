@@ -96,7 +96,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
                 </button>
                 <label>
                   <span>Velocità</span>
-                  <select id="speed">
+                  <select id="speed" aria-label="Velocità">
                     {[0.75, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
                       <option value={rate} selected={rate === 1}>
                         {String(rate).replace(".", ",")}×

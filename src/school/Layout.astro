@@ -2,6 +2,7 @@
 import User from "@lucide/astro/icons/circle-user-round";
 import Arrow from "@lucide/astro/icons/arrow-up-right";
 import Wordmark from "./SchoolWordmark.astro";
+import Menu from "./Menu.astro";
 import { student, demo, accounts } from "./server";
 import { lessons, library, tones } from "./catalog";
 import "./school.css";
@@ -21,6 +22,26 @@ const {
 } = Astro.props;
 const user = student(Astro);
 const trial = library().hasVideo(lessons[1]);
+type Link = [label: string, href: string];
+const area = Astro.url.pathname.startsWith("/school/area");
+const account: Link = ["Account", "/school/area#account"];
+const links: Link[] =
+  user?.enrolled && !publicPage
+    ? [["Lezioni", "/school/area#lezioni"], ["Attestato", "/school/area#attestato"], ...(area ? [] : [account])]
+    : [
+        ["Corsi", "/school/#prezzi"],
+        [trial ? "Prova gratis" : "Prima e dopo", "/school/#prova"],
+        ["Lezioni", "/school/#programma"],
+        ["Domande", "/school/#faq"],
+      ];
+// In the area the button would lead to the page itself: it goes to the account.
+const enter: Link = user
+  ? area
+    ? account
+    : ["La mia aula", "/school/area"]
+  : accounts
+    ? ["Accedi", "/school/accedi"]
+    : ["Avvisami", "/school/#lista"];
 Astro.response.headers.set("Cache-Control", "private, no-store");
 Astro.response.headers.set("Referrer-Policy", "same-origin");
 Astro.response.headers.set("X-Frame-Options", "DENY");
@@ -56,32 +77,16 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
         <Wordmark />
       </a>
       <nav aria-label="School">
-        {user?.enrolled && !publicPage ? (
-          <>
-            <a href="/school/area#lezioni">Lezioni</a>
-            <a href="/school/area#attestato">Attestato</a>
-            <a href="/school/area#account">Account</a>
-          </>
-        ) : (
-          <>
-            <a href="/school/#prezzi">Corsi</a>
-            <a href="/school/#prova">{trial ? "Prova gratis" : "Prima e dopo"}</a>
-            <a href="/school/#programma">Lezioni</a>
-            <a href="/school/#faq">Domande</a>
-          </>
-        )}
+        {links.map(([label, href]) => (
+          <a href={href}>{label}</a>
+        ))}
       </nav>
-      <a class="login" href={user ? "/school/area" : accounts ? "/school/accedi" : "/school/#lista"}>
-        {user ? (
-          <>
-            <User size={18} /> La mia aula
-          </>
-        ) : (
-          <>
-            {accounts ? "Accedi" : "Avvisami"} <Arrow size={18} />
-          </>
-        )}
+      <a class="login" href={enter[1]} aria-label={enter[0]}>
+        {user && <User size={18} />}
+        <span class:list={{ words: user }}>{enter[0]}</span>
+        {!user && <Arrow size={18} />}
       </a>
+      <Menu links={[...links, enter]} />
     </header>
     <main id="main">
       <slot />
