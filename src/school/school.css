@@ -201,7 +201,8 @@ summary,
   color: var(--on);
   /* The header is as wide as the text, its colour as wide as the window. */
   box-shadow: 0 0 0 100vmax var(--band);
-  clip-path: inset(0 -100vmax);
+  /* One pixel lower than the header, or a line shows below it at some browser zooms. */
+  clip-path: inset(0 -100vmax -1px);
 }
 .wordmark {
   gap: 12px;
