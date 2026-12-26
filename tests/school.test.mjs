@@ -6,6 +6,17 @@ import { record } from "../src/school/payments.ts";
 import { renderMarkdown } from "../src/school/markdown.ts";
 import { quizzes } from "../src/school/quiz.ts";
 import program from "../src/school/program.json" with { type: "json" };
+import { bundle, courses, euro } from "../src/courses/content.ts";
+
+test("the bundle costs 2.25 times the mean price of the three courses", () => {
+  assert.deepEqual(
+    courses.map((item) => item.price),
+    [79, 129, 119],
+  );
+  assert.deepEqual(bundle, { total: 327, price: 245.25, discount: 25, saving: 81.75 });
+  assert.equal(bundle.price, (bundle.total * 2.25) / courses.length);
+  assert.equal(euro(bundle.price).replace(/\s+/g, " "), "245,25 €");
+});
 
 test("magic links are single use, progress is private and independent fields survive saves", () => {
   const db = openStore(":memory:");
@@ -65,6 +76,7 @@ test("only the correct paid session grants access, replay and out of order refun
     { amount_total: 100 },
     { currency: "usd" },
     { metadata: {} },
+    { metadata: { school: "bundle" }, amount_total: bundle.price * 100 },
     { payment_intent: null },
   ])
     checkout(wrong);

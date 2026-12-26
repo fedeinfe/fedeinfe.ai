@@ -11,7 +11,7 @@ import Faq from "./Faq.astro";
 import Budget from "./Budget.astro";
 import Outline from "./Outline.astro";
 import WaitingList from "../components/WaitingList.astro";
-import { coming, jsonLd } from "../courses/content";
+import { bundle, coming, course, courses, euro, jsonLd } from "../courses/content";
 import { lessons, minutes, price, url, resume, library } from "./catalog";
 import { student, store, sales, demo } from "./server";
 const user = student(Astro);
@@ -21,14 +21,8 @@ const lib = library();
 const previewId = lib.hasVideo(lessons[1]) || !lib.hasSheet(lessons[6]) ? 1 : 6;
 const hasPreview = lib.hasSheet(lessons[previewId]);
 const first = user?.enrolled ? resume(rows, true) : lessons[previewId];
-const buy = open || demo ? "/school/acquista" : "/school/#lista";
-const course = {
-  slug: "base",
-  title: "Claude per intero",
-  level: "Corso base",
-  price,
-  text: "Dalla prima richiesta a un progetto con i tuoi documenti, la posta e il calendario.",
-};
+const buy = open || demo ? "/school/acquista" : "#lista";
+const interest = (title: string) => "Mi interessa il corso «" + title + "».";
 ---
 
 <Layout title="Corsi pratici su Claude in italiano" publicPage>
@@ -91,7 +85,7 @@ const course = {
         </a>
       </div>
       <div class="covers">
-        {[course, ...coming].map((c, i) => (
+        {courses.map((c, i) => (
           <a class="cover" href={i ? "?corso=" + c.slug + "#lista" : "#programma"} data-course={c.slug}>
             <div class="art">
               <div class="mono">N° {String(i + 1).padStart(2, "0")}</div>
@@ -102,13 +96,37 @@ const course = {
               <h3>{c.title}</h3>
               <p>{c.text}</p>
               <div>
-                <span>{i ? "Scopri il corso" : user?.enrolled ? "Vai al programma" : "Corso base · " + price + " €"}</span>
+                <span>
+                  {i
+                    ? "Prezzo previsto · " + euro(c.price)
+                    : user?.enrolled
+                      ? "Vai al programma"
+                      : "Corso base · " + euro(c.price)}
+                </span>
                 <External size={18} />
               </div>
             </div>
           </a>
         ))}
       </div>
+      <section id="bundle" class="bundle" aria-labelledby="bundle-title">
+        <div class="bundle-stamp" aria-label={"Sconto del " + bundle.discount + "%"}>
+          −{bundle.discount}%
+        </div>
+        <div class="bundle-copy">
+          <h3 id="bundle-title">Tutti e tre i corsi</h3>
+          <p>
+            Separatamente {euro(bundle.total)}. Con il pacchetto risparmi <strong>{euro(bundle.saving)}</strong>.
+          </p>
+        </div>
+        <div class="bundle-price">
+          <small>Prezzo previsto</small>
+          <strong>{euro(bundle.price)}</strong>
+        </div>
+        <a class="button" href="#lista" data-interest="Mi interessa il pacchetto con tutti e tre i corsi.">
+          Avvisami quando esce <Arrow size={18} />
+        </a>
+      </section>
     </section>
     {coming.map((c) => (
       <dialog id={c.slug} aria-labelledby={"t-" + c.slug}>
@@ -118,7 +136,7 @@ const course = {
           </button>
         </form>
         <img src={"/scuola/" + c.slug + ".webp"} width="105" height="105" alt="" loading="lazy" />
-        <p class="eyebrow">In preparazione · Prezzo previsto {c.price} €</p>
+        <p class="eyebrow">In preparazione · Prezzo previsto {euro(c.price)}</p>
         <h2 id={"t-" + c.slug}>{c.title}</h2>
         <p>{c.project}</p>
         <ol>
@@ -126,7 +144,7 @@ const course = {
             <li>{step}</li>
           ))}
         </ol>
-        <a class="button" href="#lista" data-interest={c.title}>
+        <a class="button" href="#lista" data-interest={interest(c.title)}>
           Avvisami quando esce <Arrow size={18} />
         </a>
       </dialog>
@@ -136,7 +154,7 @@ const course = {
         <p class="eyebrow">
           Corso base · {lessons.length} lezioni · {minutes} min
         </p>
-        <h2>Claude per intero</h2>
+        <h2>{course.title}</h2>
         <p>
           Quaranta colleghi, tre preventivi e 6.000 € di budget. Organizzi con Marta una giornata aziendale e impari a controllare
           ogni cifra che ti dà Claude.
@@ -151,7 +169,7 @@ const course = {
           </a>
         ) : (
           <>
-            <a class="button" href={buy}>
+            <a class="button" href={buy} data-interest={buy === "#lista" ? interest(course.title) : undefined}>
               {open ? "Acquista · " + price + " €" : demo ? "Prova l’acquisto · " + price + " €" : "Avvisami all’apertura"}{" "}
               <Arrow size={17} />
             </a>
@@ -203,7 +221,7 @@ const course = {
           <br />
           esce il corso.
         </h2>
-        <p>Dimmi quale ti interessa. L’iscrizione alla lista è gratuita e puoi cancellarti quando vuoi.</p>
+        <p>Scegli un corso o il pacchetto completo. L’iscrizione alla lista è gratuita e puoi cancellarti quando vuoi.</p>
       </div>
       <WaitingList />
     </div>
@@ -237,14 +255,14 @@ const course = {
       const { left, right, top, bottom } = dialog.getBoundingClientRect();
       if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) dialog.close();
     };
-    dialog.querySelector<HTMLAnchorElement>("[data-interest]")!.onclick = (e) => {
-      const title = (e.currentTarget as HTMLElement).dataset.interest!;
-      dialog.close();
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-interest]")) {
+    link.onclick = () => {
+      link.closest("dialog")?.close();
       const form = document.querySelector<HTMLFormElement>("[data-list-form]")!;
       if (form.hidden) document.querySelector<HTMLButtonElement>("[data-list-again]")?.click();
       const wish = form.querySelector("textarea")!;
-      if (!wish.value || wish.value === wish.dataset.auto)
-        wish.value = wish.dataset.auto = "Mi interessa il corso «" + title + "».";
+      if (!wish.value || wish.value === wish.dataset.auto) wish.value = wish.dataset.auto = link.dataset.interest!;
       form.querySelector<HTMLInputElement>("input")!.focus({ preventScroll: true });
     };
   }

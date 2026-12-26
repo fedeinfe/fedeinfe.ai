@@ -50,9 +50,16 @@ async function webhook(type, object, signature = true) {
   assert.equal(response.status, signature ? 204 : 400);
 }
 try {
-  const page = await request("/school/");
-  assert.equal(page.status, 200);
-  assert.doesNotMatch(await page.text(), /Prova l’acquisto|Guarda la prima lezione|Demo locale/);
+  for (const path of ["/school/", "/corsi/"]) {
+    const page = await request(path);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.doesNotMatch(html, /Prova l’acquisto|Guarda la prima lezione|Demo locale/);
+    assert.equal(html.match(/data-course="/g)?.length, 3);
+    assert.match(html, /href="#lista" data-interest="Mi interessa il pacchetto con tutti e tre i corsi\."/);
+    assert.match(html, /href="#lista" data-interest="Mi interessa il corso «Claude per intero»\."/);
+    assert.match(html, /245,25\s€/);
+  }
   assert.equal((await request("/school/studio")).status, 404);
   assert.equal((await request("/api/school/media/2/video.mp4", { method: "HEAD" })).status, 200);
   assert.equal((await request("/api/school/media/2/it.vtt")).status, 200);

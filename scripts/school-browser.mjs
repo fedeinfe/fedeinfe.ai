@@ -26,20 +26,28 @@ async function login(page, checkout = false) {
 try {
   const a = await tab(1400);
   const b = await tab(390);
-  await a.goto(base);
-  assert.equal(await a.locator(".cover").count(), 4);
-  for (const name of ["intermedio", "programmazione", "montaggio"]) {
+  await a.goto(base, { waitUntil: "networkidle" });
+  const titles = ["Claude per intero", "Programmare con Claude", "Montaggio video con l’AI"];
+  assert.deepEqual(await a.locator(".cover h3").allTextContents(), titles);
+  for (const [i, name] of ["programmazione", "montaggio"].entries()) {
     await a.locator('[data-course="' + name + '"]').click();
     await a.locator("dialog[open] [data-interest]").click();
-    assert.ok((await a.locator("textarea").inputValue()).includes("Mi interessa"));
+    assert.equal(await a.locator("textarea").inputValue(), "Mi interessa il corso «" + titles[i + 1] + "».");
   }
+  assert.equal((await a.locator("#bundle .bundle-price strong").innerText()).replace(/\s+/g, " "), "245,25 €");
+  await a.locator("#bundle [data-interest]").click();
+  assert.equal(await a.locator("textarea").inputValue(), "Mi interessa il pacchetto con tutti e tre i corsi.");
   await a.fill("[name=email]", email);
   await a.click("[data-list-form] button");
   await a.waitForSelector("[data-list-done]:visible");
   await a.locator("#people").fill("47");
   assert.match(await a.locator("#left").innerText(), /Mancano 31/);
-  console.log("Catalog, calculator, three interest forms and local signup OK");
-  await b.goto(base);
+  console.log("Three courses, bundle, calculator and local signup OK");
+  await b.goto(base, { waitUntil: "networkidle" });
+  assert.deepEqual(await b.locator(".cover h3").allTextContents(), titles);
+  await b.fill("textarea", "Mi interessa il montaggio.");
+  await b.locator("#bundle [data-interest]").click();
+  assert.equal(await b.locator("textarea").inputValue(), "Mi interessa il montaggio.");
   await b.locator(".hero .button").click();
   await b.waitForURL(base + "lezioni/02-chiedere-bene");
   await b.waitForFunction(() => document.querySelector("video")?.readyState >= 1);
