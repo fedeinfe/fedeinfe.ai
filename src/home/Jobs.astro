@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import Download from "@lucide/astro/icons/download";
 import Plus from "@lucide/astro/icons/plus";
+import { look } from "../school/home/faces";
 import { jobs } from "./content";
 ---
 
@@ -15,7 +16,7 @@ import { jobs } from "./content";
       {jobs.map((job, i) => (
         <details name="jobs" open={i === 0}>
           <summary>
-            {job.icon ? <Image src={job.icon} alt="" width={64} height={64} densities={[1, 2]} /> : <span class="tile">Io</span>}
+            {job.icon ? <Image src={job.icon} alt="" width={64} height={64} densities={[1, 2]} /> : <svg class="tile" viewBox="-3.5 -5 25 25" shape-rendering="crispEdges" aria-hidden="true"><path d={look()} /></svg>}
             <strong>{job.company}</strong>
             <span class="role">{job.role}</span>
             <small>{job.period}</small>
@@ -58,12 +59,10 @@ import { jobs } from "./content";
     height: 58px;
     border-radius: 24%;
   }
+  /* My own work has the face of the computer. */
   .tile {
-    display: grid;
-    place-items: center;
     background: var(--ink);
-    color: var(--gold);
-    font-weight: 840;
+    fill: var(--gold);
   }
   strong {
     font-size: clamp(1.45rem, 2.7vw, 2.3rem);
