@@ -28,18 +28,21 @@ const ask = [
 ];
 ---
 
-<section id="prova" class="wrap block proof">
+<section id="prova" class:list={["wrap block proof", { pair: !film }]}>
   <div class="intro">
     <h2>Stesso Claude, due risposte.</h2>
     <p>Marta deve organizzare una giornata per 40 colleghi. Cambia solo il modo in cui lo chiede, ed è la lezione 2.</p>
   </div>
   <div class="versus">
-    <div class="switch" role="group" aria-label="Confronta le due richieste">
-      <button type="button" aria-pressed="true" data-side="before">Prima della lezione</button>
-      <button type="button" aria-pressed="false" data-side="after">Dopo la lezione</button>
-    </div>
+    {film && (
+      <div class="switch" role="group" aria-label="Confronta le due richieste">
+        <button type="button" aria-pressed="true" data-side="before">Prima della lezione</button>
+        <button type="button" aria-pressed="false" data-side="after">Dopo la lezione</button>
+      </div>
+    )}
     <div class="stack">
       <div class="sheet card" data-card="before">
+        {!film && <span class="tag">Prima della lezione</span>}
         <p class="ask">«Organizzami una giornata aziendale»</p>
         <table>
           <tbody>
@@ -53,7 +56,8 @@ const ask = [
         </table>
         <p class="end">Mancano i costi. Le persone e il posto li ha ipotizzati Claude.</p>
       </div>
-      <div class="sheet card" data-card="after" inert>
+      <div class="sheet card" data-card="after" inert={film}>
+        {!film && <span class="tag">Dopo la lezione</span>}
         <dl class="ask">
           {ask.map(([part, text]) => (
             <div>
@@ -81,8 +85,8 @@ const ask = [
       </div>
     </div>
   </div>
-  <div class="film">
-    {film ? (
+  {film ? (
+    <div class="film">
       <video
         controls
         playsinline
@@ -93,19 +97,19 @@ const ask = [
       >
         <track kind="subtitles" srclang="it" label="Italiano" src={media + "it.vtt"} />
       </video>
-    ) : null}
-    <div class="under">
-      <div>
-        <h3>La lezione 2 è qui, intera</h3>
-        <p>
-          {film ? clock(lesson.seconds) + " minuti" : "Guida scritta ed esercizio"}. Non ti chiedo l’email.
-        </p>
+      <div class="under">
+        <div>
+          <h3>La lezione 2 è qui, intera</h3>
+          <p>{clock(lesson.seconds)} minuti. Non ti chiedo l’email.</p>
+        </div>
+        <a class="plain" href={url(lesson)}>
+          Fai anche l’esercizio <Arrow size={17} />
+        </a>
       </div>
-      <a class="plain" href={url(lesson)}>
-        Fai anche l’esercizio <Arrow size={17} />
-      </a>
     </div>
-  </div>
+  ) : (
+    <p class="soon">Il giorno dell’apertura trovi qui tutta la lezione 2, gratis e senza lasciare l’email.</p>
+  )}
 </section>
 <script>
   const sides = [...document.querySelectorAll<HTMLButtonElement>("[data-side]")];
@@ -226,6 +230,28 @@ const ask = [
     font: 780 1.35rem/1 Archivo, Arial, sans-serif;
     letter-spacing: -0.02em;
   }
+  /* Until the film is online the two answers stay side by side. */
+  .pair .versus,
+  .soon {
+    grid-column: 1/-1;
+  }
+  .pair .stack {
+    grid-template-columns: 1fr 1fr;
+    gap: 34px clamp(20px, 3vw, 40px);
+    margin-top: 14px;
+  }
+  .pair .card {
+    grid-area: auto;
+    padding-top: 40px;
+  }
+  .card .tag {
+    position: absolute;
+    top: -14px;
+    left: 22px;
+  }
+  .soon {
+    font-size: 1.12rem;
+  }
   video {
     width: 100%;
     aspect-ratio: 16/9;
@@ -251,6 +277,12 @@ const ask = [
     }
     .card {
       padding: 20px 17px;
+    }
+    .pair .stack {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pair .card {
+      min-height: 0;
     }
   }
 </style>

@@ -114,8 +114,7 @@ const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
           {Astro.url.searchParams.has("errore") && <p class="notice">L’email non corrisponde a quella del tuo account.</p>}
           <form class="fields" method="post" action="/api/school/action">
             <p>
-              Perderai l’accesso al corso, le risposte e gli appunti. L’operazione è definitiva. Per un rimborso scrivi prima a
-              info@fedeinfe.ai.
+              Perderai l’accesso al corso, le risposte e gli appunti. L’operazione è definitiva e non dà diritto a un rimborso.
             </p>
             <label>
               Riscrivi la tua email per confermare

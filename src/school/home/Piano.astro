@@ -1,7 +1,7 @@
 ---
 // The visitor recognises their own week and gets back the lessons for it.
 import Arrow from "@lucide/astro/icons/arrow-right";
-import { lessons, preview, url } from "../catalog";
+import { lessons, library, preview, url } from "../catalog";
 const pains: { text: string; lessons?: number[]; course?: string }[] = [
   { text: "Riscrivo la stessa mail dieci volte", lessons: [2, 16] },
   { text: "Confronto preventivi e PDF a mano", lessons: [7, 11] },
@@ -13,7 +13,8 @@ const pains: { text: string; lessons?: number[]; course?: string }[] = [
   { text: "Vorrei un’app fatta apposta per me", course: "programmazione" },
   { text: "Devo montare video e non ho tempo", course: "montaggio" },
 ];
-const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds, free: preview(l) ? url(l) : "" }));
+const lib = library();
+const data = lessons.map((l) => ({ id: l.id, title: l.title, seconds: l.seconds, free: preview(l) && lib.hasSheet(l) ? url(l) : "" }));
 ---
 
 <section id="piano" class="wrap block plan" data-plan={JSON.stringify(data)}>

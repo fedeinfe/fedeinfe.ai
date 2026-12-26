@@ -12,10 +12,10 @@ import Piano from "./home/Piano.astro";
 import Prova from "./home/Prova.astro";
 import Ore from "./home/Ore.astro";
 import Prezzi from "./home/Prezzi.astro";
-import Garanzia from "./home/Garanzia.astro";
+import Decidi from "./home/Decidi.astro";
 import Attestato from "./home/Attestato.astro";
 import Barra from "./home/Barra.astro";
-import { audience, bundleOf, course, jsonLd, launch, refundDays } from "../courses/content";
+import { audience, bundleOf, course, jsonLd, launch } from "../courses/content";
 import { lessons, minutes, url, resume, library, clock } from "./catalog";
 import { student, store, sales, demo, offers } from "./server";
 import "./home.css";
@@ -25,9 +25,9 @@ const open = sales();
 const items = offers();
 const lib = library();
 const free = lessons[1];
-const hasPreview = lib.hasSheet(free);
+const trial = lib.hasVideo(free);
 const first = user?.enrolled ? resume(rows, true) : free;
-const start = user?.enrolled || hasPreview ? url(first) : "#lista";
+const start = user?.enrolled || trial ? url(first) : "#lista";
 const downloads = lessons.reduce((sum, l) => sum + (lib.sheet(l)?.downloads.length ?? 0), 0);
 const files = [
   "3 preventivi in PDF",
@@ -65,14 +65,14 @@ const files = [
       </p>
       <div class="actions">
         <a class="button" href={start}>
-          <Play size={18} fill="currentColor" />
-          {user?.enrolled ? "Riprendi il corso" : hasPreview ? "Guarda una lezione gratis" : "Entra in lista"}
+          {(user?.enrolled || trial) && <Play size={18} fill="currentColor" />}
+          {user?.enrolled ? "Riprendi il corso" : trial ? "Guarda una lezione gratis" : "Blocca il prezzo"}
         </a>
         <a class="plain" href="#prezzi">
           Vedi i prezzi <Down size={17} />
         </a>
       </div>
-      {!user?.enrolled && hasPreview && <small>{clock(free.seconds)} minuti, senza lasciare l’email.</small>}
+      {!user?.enrolled && trial && <small>{clock(free.seconds)} minuti, senza lasciare l’email.</small>}
     </div>
     <Firma />
   </section>
@@ -105,11 +105,9 @@ const files = [
         Quaranta colleghi, tre preventivi e 6.000 € di budget. Segui Marta dalla prima domanda alla presentazione per il capo, in{" "}
         {lessons.length} lezioni e {minutes} minuti. Poi rifai tutto con un lavoro tuo.
       </p>
-      {downloads > 0 && (
-        <p>
-          <strong>Ti tieni {downloads} file</strong>, tra cui:
-        </p>
-      )}
+      <p>
+        <strong>Ti tieni {downloads || "tutti i"} file</strong>, tra cui:
+      </p>
       <ul class="files">
         {files.map((name) => (
           <li class="sheet">{name}</li>
@@ -119,8 +117,8 @@ const files = [
     <Outline user={user} rows={rows} buy="#prezzi" />
   </section>
   <Ore price={items[0].price} />
-  <Prezzi items={items} buyable={(open || demo) && !user?.enrolled} demo={demo} left={open ? Math.max(0, launch.seats - store().sold()) : launch.seats} />
-  <Garanzia />
+  <Prezzi items={items} buyable={(open || demo) && !user?.enrolled} demo={demo} trial={trial} left={open ? Math.max(0, launch.seats - store().sold()) : launch.seats} />
+  <Decidi trial={trial} />
   <section id="chi" class="wrap block me">
     <Image src={avatar} width={190} height={190} densities={[1, 2]} alt="Federico Infelici" loading="lazy" />
     <div>
@@ -153,13 +151,13 @@ const files = [
     </div>
   </section>
   <div id="faq" class="wrap block">
-    <Faq price={items[0].price} structured />
+    <Faq price={items[0].price} trial={trial} structured />
   </div>
   <section class="wrap block last">
     <div>
       <h2 data-ask>Qui sotto va la tua firma.</h2>
       <p>
-        Lascia l’email e blocca il prezzo di oggi. Ti scrivo il giorno dell’apertura e decidi allora, con {refundDays} giorni per ripensarci.
+        Lascia l’email e blocca il prezzo di oggi. Ti scrivo il giorno dell’apertura e decidi allora, dopo aver provato la lezione gratis.
       </p>
       <Attestato />
     </div>

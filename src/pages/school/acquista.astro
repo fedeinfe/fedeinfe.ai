@@ -2,8 +2,8 @@
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import { sales, demo, student, price as current, priceFor } from "../../school/server";
-import { minutes, lessons } from "../../school/catalog";
-import { launch, refundDays } from "../../courses/content";
+import { minutes, lessons, url } from "../../school/catalog";
+import { launch } from "../../courses/content";
 import "../../school/home.css";
 const user = student(Astro);
 if (user?.enrolled) return Astro.redirect("/school/area");
@@ -43,7 +43,7 @@ const params = Astro.url.searchParams;
       </div>
       {price === launch.price && <p>È il prezzo dei primi {launch.seats} iscritti. Poi il corso passa a {launch.then} €.</p>}
       <p>
-        <strong>{refundDays} giorni per ripensarci.</strong> Scrivi a info@fedeinfe.ai e ti restituisco tutto.
+        <strong>Non sono previsti rimborsi.</strong> Se non l’hai ancora fatto, prova prima <a href={url(lessons[1])}>la lezione gratis</a>.
       </p>
       <p>
         L’abbonamento a Claude è separato. Per iniziare basta il piano gratuito. Alcuni esercizi avanzati richiedono un piano a
@@ -54,10 +54,14 @@ const params = Astro.url.searchParams;
         <span>
           Ho letto le{" "}
           <a href="/school/privacy#condizioni" target="_blank">
-            condizioni di acquisto e rimborso
+            condizioni di acquisto
           </a>
           .
         </span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="waiver" required />
+        <span>Voglio entrare subito nel corso. So che così perdo il diritto di recesso di 14 giorni.</span>
       </label>
       {params.has("annullato") && <p class="notice">Pagamento annullato. Puoi riprovare quando vuoi.</p>}
       {params.has("errore") && <p class="notice">Il pagamento non è partito. Riprova fra poco.</p>}
@@ -102,6 +106,11 @@ const params = Astro.url.searchParams;
     border-top: 2px solid var(--ink);
     padding-top: 16px;
     font-weight: 750;
+  }
+  .order p a {
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: underline;
   }
   .order input[type="checkbox"] {
     color-scheme: light;

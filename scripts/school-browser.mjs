@@ -107,7 +107,7 @@ async function sales(width) {
   // The bar follows the choice and leaves where the price or the form is already on screen.
   const bar = page.locator("[data-bar]");
   assert.equal(await text(bar.locator("[data-bar-total]")), "245,25 €");
-  for (const [place, away] of Object.entries({ ".hero": true, "#prova": false, "[data-receipt]": true, "#garanzia": false, "#lista": true })) {
+  for (const [place, away] of Object.entries({ ".hero": true, "#prova": false, "[data-receipt]": true, "#decidi": false, "#lista": true })) {
     await page.locator(place).evaluate((el) => el.scrollIntoView({ block: "start" }));
     await page.waitForFunction((gone) => document.querySelector("[data-bar]").inert === gone, away);
   }
@@ -181,8 +181,14 @@ async function account() {
   const [a, b] = await Promise.all([tab(1400), tab(390)]);
   await login(a, true);
   assert.equal((await a.request.head(movie)).status(), 404);
-  assert.match(await text(a.locator(".order")), /79 €.*primi 100 iscritti.*119 €.*30 giorni per ripensarci/);
+  assert.match(await text(a.locator(".order")), /79 €.*primi 100 iscritti.*119 €.*Non sono previsti rimborsi/);
   await a.check("[name=terms]");
+  // Without the consent that closes the right of withdrawal the purchase does not start.
+  await a.locator("button[value=buy]").click();
+  assert.equal(await a.locator("[name=waiver]").evaluate((box) => box.validity.valueMissing), true);
+  const half = await a.request.post(host + "/api/school/action", { form: { action: "buy", terms: "on" }, headers: { Origin: host }, maxRedirects: 0 });
+  assert.match(half.headers().location, /acquista$/);
+  await a.check("[name=waiver]");
   await a.locator("button[value=buy]").click();
   await a.waitForURL(base + "area");
   const frag = await a.request.get(movie, { headers: { Range: "bytes=0-127" } });

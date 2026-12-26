@@ -2,7 +2,8 @@
 import User from "@lucide/astro/icons/circle-user-round";
 import Arrow from "@lucide/astro/icons/arrow-up-right";
 import Wordmark from "./SchoolWordmark.astro";
-import { student, demo } from "./server";
+import { student, demo, accounts } from "./server";
+import { lessons, library } from "./catalog";
 import "./school.css";
 import "./classroom.css";
 interface Props {
@@ -12,10 +13,11 @@ interface Props {
 }
 const {
   title,
-  description = "Impara a far leggere a Claude i preventivi, preparare gli Excel e scrivere le mail. Lezioni brevi in italiano con Federico Infelici, la prima è gratis.",
+  description = "Impara a far leggere a Claude i preventivi, preparare gli Excel e scrivere le mail. Lezioni brevi in italiano con Federico Infelici.",
   publicPage = false,
 } = Astro.props;
 const user = student(Astro);
+const trial = library().hasVideo(lessons[1]);
 Astro.response.headers.set("Cache-Control", "private, no-store");
 Astro.response.headers.set("Referrer-Policy", "same-origin");
 Astro.response.headers.set("X-Frame-Options", "DENY");
@@ -48,20 +50,19 @@ Astro.response.headers.set("X-Frame-Options", "DENY");
         <Wordmark />
       </a>
       <nav aria-label="School">
-        <a href="/school/#prova">Prova gratis</a>
+        <a href="/school/#prova">{trial ? "Prova gratis" : "Prima e dopo"}</a>
         <a href="/school/#programma">Lezioni</a>
         <a href="/school/#prezzi">Prezzi</a>
-        <a href="/school/#garanzia">Garanzia</a>
         <a href="/school/#faq">Domande</a>
       </nav>
-      <a class="login" href={user ? "/school/area" : "/school/accedi"}>
+      <a class="login" href={user ? "/school/area" : accounts ? "/school/accedi" : "/school/#lista"}>
         {user ? (
           <>
             <User size={18} /> La mia aula
           </>
         ) : (
           <>
-            Accedi <Arrow size={18} />
+            {accounts ? "Accedi" : "Blocca il prezzo"} <Arrow size={18} />
           </>
         )}
       </a>

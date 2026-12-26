@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openStore } from "../src/school/store.ts";
 import { range } from "../src/school/media.ts";
+import { receipt } from "../src/school/mail.ts";
 import { record } from "../src/school/payments.ts";
 import { renderMarkdown } from "../src/school/markdown.ts";
 import { quizzes } from "../src/school/quiz.ts";
 import program from "../src/school/program.json" with { type: "json" };
-import { basePrice, bundle, bundleOf, courses, euro, launch, quote } from "../src/courses/content.ts";
+import { basePrice, bundle, bundleOf, courses, euro, faqs, launch, quote } from "../src/courses/content.ts";
 
 test("the bundle costs 2.25 times the mean price of the three courses", () => {
   assert.deepEqual(
@@ -49,7 +50,7 @@ test("only the correct paid session grants access, replay and out of order refun
   const key = db.redeem(db.issue("one@example.test"));
   const id = db.student(key).id;
   function checkout(extra = {}) {
-    record(
+    return record(
       db,
       {
         type: "checkout.session.completed",
@@ -62,6 +63,7 @@ test("only the correct paid session grants access, replay and out of order refun
             amount_total: 7900,
             currency: "eur",
             payment_intent: "pi_1",
+            created: 1_800_000_000,
             ...extra,
           },
         },
@@ -79,11 +81,17 @@ test("only the correct paid session grants access, replay and out of order refun
     { metadata: { school: "bundle" }, amount_total: bundle.price * 100 },
     { payment_intent: null },
   ])
-    checkout(wrong);
+    assert.equal(checkout(wrong), undefined);
   assert.equal(db.student(key).enrolled, 0);
-  checkout();
-  checkout();
+  const paid = checkout({ metadata: { school: "claude-per-intero", consent: "2027-01-10T09:00:00.000Z" } });
+  assert.deepEqual(paid, { id, payment: "pi_1", cents: 7900, consent: "2027-01-10T09:00:00.000Z" });
+  assert.equal(checkout().consent, "2027-01-15T08:00:00.000Z");
   assert.equal(db.student(key).enrolled, 1);
+  assert.equal(db.email(id), "one@example.test");
+  assert.equal(db.confirmed("pi_1"), false);
+  db.confirm("pi_1");
+  db.confirm("pi_1");
+  assert.equal(db.confirmed("pi_1"), true);
   refund("pi_1");
   checkout();
   refund("pi_2");
@@ -156,4 +164,19 @@ test("23 lessons have checks, markdown escapes HTML and renders copyable example
   const html = renderMarkdown("<script>alert(1)</script>\n\n~~~\n<svg>\n~~~");
   assert.ok(html.includes('class="copy"'));
   assert.ok(!html.includes("<script>") && !html.includes("<svg>"));
+});
+test("the purchase email repeats the consent that closes the right of withdrawal", () => {
+  const text = receipt({ payment: "pi_1", cents: 11900, consent: "2027-01-10T23:30:00.000Z" }).replaceAll("\u00a0", " ");
+  assert.match(text, /119 €, una volta sola/);
+  assert.match(text, /Il giorno 11 gennaio 2027, prima di pagare/);
+  assert.match(text, /articolo 59, lettera o/);
+  assert.match(text, /garanzia legale di conformità/);
+});
+test("the questions follow the price and the free lesson", () => {
+  const say = (...now) => faqs(...now).map((item) => item.answer.replaceAll("\u00a0", " ")).join("\n");
+  assert.match(say(79, true), /79 € per i primi 100/);
+  assert.doesNotMatch(say(119, true), /79 €/);
+  assert.match(say(79, true), /La lezione 2 è gratis: provala/);
+  assert.doesNotMatch(say(79, false), /La lezione 2 è gratis|Intanto puoi/);
+  for (const trial of [true, false]) assert.match(say(79, trial), /non sono previsti rimborsi/);
 });

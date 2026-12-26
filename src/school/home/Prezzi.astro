@@ -3,7 +3,7 @@
 import Arrow from "@lucide/astro/icons/arrow-right";
 import Check from "@lucide/astro/icons/check";
 import Down from "@lucide/astro/icons/chevron-down";
-import { bundleOf, coming, euro, launch, refundDays } from "../../courses/content";
+import { bundleOf, coming, euro, launch } from "../../courses/content";
 import { lessons, minutes } from "../catalog";
 interface Props {
   items: { slug: string; title: string; price: number; text: string }[];
@@ -12,8 +12,10 @@ interface Props {
   demo: boolean;
   /** Places left at the launch price, once sales are open. */
   left: number;
+  /** The free lesson can be watched now. */
+  trial: boolean;
 }
-const { items, buyable, demo, left } = Astro.props;
+const { items, buyable, demo, left, trial } = Astro.props;
 const offer = bundleOf(items);
 const [base, ...pair] = items;
 const two = pair.reduce((sum, item) => sum + item.price, 0);
@@ -140,8 +142,8 @@ const early = base.price === launch.price;
         Parti dal base e completi il pacchetto quando escono gli altri.
       </li>
       <li>
-        <strong>{refundDays} giorni per ripensarci</strong>
-        Ti restituisco tutto, anche se hai già visto le lezioni.
+        <strong>Prima lo provi</strong>
+        {trial ? "La lezione 2 è gratis" : "All’apertura la lezione 2 è gratis"}, intera. Dopo l’acquisto non ci sono rimborsi.
       </li>
       <li>
         <strong>Resta tuo</strong>

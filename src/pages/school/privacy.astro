@@ -2,7 +2,7 @@
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import { limits } from "../../courses/config";
-import { euro, launch, refundDays } from "../../courses/content";
+import { euro, launch } from "../../courses/content";
 ---
 
 <Layout title="Privacy e condizioni">
@@ -31,7 +31,7 @@ import { euro, launch, refundDays } from "../../courses/content";
       iniziale: non mi arriva, e la cancelli dallo stesso foglio. Su un dispositivo condiviso puoi cancellarli
       dalla lezione. Le iscrizioni alla lista d’attesa si gestiscono separatamente.
     </p>
-    <h2 id="condizioni">Condizioni di acquisto e rimborso</h2>
+    <h2 id="condizioni">Condizioni di acquisto</h2>
     <p>
       Puoi scegliere un singolo corso o, quando sarà disponibile, il pacchetto con tutti e tre i corsi. Il prezzo include
       l’accesso personale senza scadenza ai corsi acquistati, ai file e agli aggiornamenti. Gli abbonamenti a strumenti esterni
@@ -43,13 +43,18 @@ import { euro, launch, refundDays } from "../../courses/content";
       singolo può completare il pacchetto pagando la differenza, quando sarà in vendita.
     </p>
     <p>
-      Stripe gestisce il pagamento. La School conserva il riferimento dell’operazione e il suo stato per riconoscere l’acquisto,
+      Stripe gestisce il pagamento. La School conserva il riferimento dell’operazione, il suo stato e la data del tuo consenso per riconoscere l’acquisto,
       senza ricevere i dati della carta. L’accesso si attiva alla conferma del pagamento. I documenti contabili restano separati
       dai dati didattici.
     </p>
     <p>
-      Puoi chiedere il rimborso integrale entro {refundDays} giorni dall’acquisto scrivendo a <a href="mailto:info@fedeinfe.ai">info@fedeinfe.ai</a>{" "}
-      dall’email che usi per il corso, anche se hai già visto le lezioni e senza spiegare il motivo. Con il rimborso si chiude l’accesso al corso.
+      Il corso è un contenuto digitale e si apre appena il pagamento è confermato. Quando compri, chiedi di iniziare subito e
+      accetti di perdere così il diritto di recesso di 14 giorni (articolo 59, lettera o, del Codice del consumo). Per questo non
+      sono previsti rimborsi se cambi idea. Ti confermo per email l’acquisto e questa scelta.
+    </p>
+    <p>
+      Resta la garanzia legale di conformità. Se il corso non funziona o non corrisponde a come è descritto, scrivi a{" "}
+      <a href="mailto:info@fedeinfe.ai">info@fedeinfe.ai</a>: lo sistemo o, nei casi previsti dalla legge, ti restituisco il dovuto.
     </p>
   </article>
 </Layout>

@@ -30,6 +30,7 @@ export function openStore(path: string) {
     CREATE TABLE IF NOT EXISTS links (hash TEXT PRIMARY KEY,email TEXT NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY,student TEXT REFERENCES students ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS orders (payment TEXT PRIMARY KEY,student TEXT REFERENCES students ON DELETE SET NULL,paid INTEGER, refunded INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS confirmations (payment TEXT PRIMARY KEY,sent INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS enrolled ON orders(student);
     CREATE TABLE IF NOT EXISTS progress (
       student TEXT REFERENCES students ON DELETE CASCADE, lesson INTEGER,
@@ -86,6 +87,16 @@ export function openStore(path: string) {
         Date.now(),
         id,
       );
+    },
+    email(id: string) {
+      return db.prepare("SELECT email FROM students WHERE id=?").get(id)?.email as string | undefined;
+    },
+    /** Whether the email that confirms this purchase has already left. */
+    confirmed(payment: string) {
+      return !!db.prepare("SELECT 1 FROM confirmations WHERE payment=?").get(payment);
+    },
+    confirm(payment: string) {
+      db.prepare("INSERT OR IGNORE INTO confirmations VALUES(?,?)").run(payment, Date.now());
     },
     /** Every order ever paid, refunded or not, so the launch price never comes back. Local trials do not count. */
     sold() {

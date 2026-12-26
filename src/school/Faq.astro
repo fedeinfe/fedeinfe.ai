@@ -5,12 +5,14 @@ import { faqs, jsonLd } from "../courses/content";
 interface Props {
   /** The base course today. */
   price: number;
+  /** The free lesson can be watched now. */
+  trial: boolean;
   /** Adds the FAQPage structured data. Only one page should carry it. */
   structured?: boolean;
 }
 
-const { price, structured = false } = Astro.props;
-const items = faqs(price);
+const { price, trial, structured = false } = Astro.props;
+const items = faqs(price, trial);
 const data = {
   "@context": "https://schema.org",
   "@type": "FAQPage",

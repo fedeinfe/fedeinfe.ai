@@ -2,7 +2,10 @@ import type Stripe from "stripe";
 import type { openStore } from "./store";
 export const product = "claude-per-intero";
 type DB = ReturnType<typeof openStore>;
-/** `euros` lists every price the course can have: one may change between the checkout and its confirmation. */
+/**
+ * Opens or closes the course. Gives back the purchase when the event is a good payment.
+ * `euros` lists every price the course can have: one may change between the checkout and its confirmation.
+ */
 export function record(db: DB, event: Stripe.Event, euros: number[]) {
   if (event.type === "charge.refunded") {
     const charge = event.data.object;
@@ -22,4 +25,10 @@ export function record(db: DB, event: Stripe.Event, euros: number[]) {
   )
     return;
   db.enroll(id, session.payment_intent);
+  return {
+    id,
+    payment: session.payment_intent,
+    cents: session.amount_total!,
+    consent: session.metadata.consent ?? new Date(session.created * 1000).toISOString(),
+  };
 }

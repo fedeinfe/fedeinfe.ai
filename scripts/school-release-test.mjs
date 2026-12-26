@@ -19,8 +19,12 @@ Object.assign(process.env, {
 });
 const realFetch = globalThis.fetch;
 let sent = "";
+let mails = 0;
+let inbox = true;
 globalThis.fetch = async (url, options) => {
   if (String(url) === "https://api.resend.com/emails") {
+    if (!inbox) return new Response(null, { status: 429 });
+    mails++;
     sent = JSON.parse(options.body).text;
     return Response.json({ id: "local-only" });
   }
@@ -39,7 +43,7 @@ const request = (path, init = {}) =>
 const submit = (body) =>
   request("/api/school/action", { method: "POST", body: new URLSearchParams(body), headers: { origin: served } });
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-async function webhook(type, object, signature = true) {
+async function webhook(type, object, signature = true, status = signature ? 204 : 400) {
   const payload = JSON.stringify({ id: "evt_fixture", object: "event", livemode: false, type, data: { object } });
   const signed = stripe.webhooks.generateTestHeaderString({ payload, secret: process.env.STRIPE_WEBHOOK_SECRET });
   const response = await request("/api/school/stripe", {
@@ -47,7 +51,7 @@ async function webhook(type, object, signature = true) {
     body: payload,
     headers: { "content-type": "application/json", "stripe-signature": signature ? signed : "invalid" },
   });
-  assert.equal(response.status, signature ? 204 : 400);
+  assert.equal(response.status, status);
 }
 try {
   for (const path of ["/school/", "/corsi/"]) {
@@ -86,7 +90,7 @@ try {
   db.close();
   const paid = {
     client_reference_id: id,
-    metadata: { school: "claude-per-intero" },
+    metadata: { school: "claude-per-intero", consent: "2027-01-10T09:00:00.000Z" },
     amount_total: 7900,
     currency: "eur",
     mode: "payment",
@@ -95,15 +99,24 @@ try {
   };
   await webhook("checkout.session.completed", paid, false);
   assert.equal((await request(video)).status, 404);
+  // The email that confirms the purchase fails once: the course opens anyway and Stripe is asked to come back.
+  mails = 0;
+  inbox = false;
+  await webhook("checkout.session.completed", paid, true, 502);
+  assert.equal((await request(video, { method: "HEAD" })).status, 200);
+  inbox = true;
   await webhook("checkout.session.completed", paid);
   await webhook("checkout.session.completed", paid);
+  assert.equal(mails, 1);
+  assert.match(sent, /79\s€[^]*Il giorno 10 gennaio 2027[^]*perdere così il diritto di recesso[^]*garanzia legale di conformità/);
   const stream = await request(video, { headers: { range: "bytes=0-63" } });
   assert.equal(stream.status, 206);
   assert.equal((await stream.arrayBuffer()).byteLength, 64);
   assert.equal((await request("/school/area")).status, 200);
   await webhook("charge.refunded", { refunded: true, payment_intent: paid.payment_intent });
   assert.equal((await request(video)).status, 404);
-  assert.match((await submit({ action: "buy", terms: "on" })).headers.get("location"), /#lista/);
+  assert.match((await submit({ action: "buy", terms: "on" })).headers.get("location"), /acquista$/);
+  assert.match((await submit({ action: "buy", terms: "on", waiver: "on" })).headers.get("location"), /#lista/);
   // The hundredth order moves the price, on the whole page. A checkout opened before it is still honoured.
   const more = new DatabaseSync(process.env.SCHOOL_DB);
   for (let i = 1; i < 100; i++) more.prepare("INSERT INTO orders(payment,student,paid) VALUES(?,?,1)").run("pi_" + i, null);

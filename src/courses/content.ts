@@ -4,9 +4,6 @@ export const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\
 export const launch = { seats: 100, price: 79, then: 119 };
 export const basePrice = (sold: number) => (sold < launch.seats ? launch.price : launch.then);
 
-/** What the sales page promises. Each one is binding once sales open: change the terms in privacy.astro together. */
-export const refundDays = 30;
-
 /** Read from socials.fedeinfe.ai on 26 December 2026 and rounded down. Update them together, with the date. */
 export const audience = { followers: "30.000", views: "2,2 milioni", saves: "73.000" };
 
@@ -86,8 +83,8 @@ export const euro = (value: number) =>
     minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
   });
 
-/** The questions, with the base course at the price it has today. */
-export const faqs = (price: number) => [
+/** The questions, with the base course at the price it has today. `trial`: the free lesson can be watched now. */
+export const faqs = (price: number, trial: boolean) => [
   {
     question: "Non sono pratico di computer. Ce la faccio?",
     answer:
@@ -109,8 +106,8 @@ export const faqs = (price: number) => [
       "Le lezioni durano fra tre e cinque minuti. Per provare quello che hai visto, tieni altri cinque minuti. Alla fine scegli un lavoro tuo e lo porti fino alla consegna.",
   },
   {
-    question: "E se non mi serve?",
-    answer: `Hai ${refundDays} giorni dall’acquisto. Scrivi a info@fedeinfe.ai dall’email che usi per il corso e ti restituisco tutto. Puoi chiederlo anche se hai già visto le lezioni.`,
+    question: "Posso avere un rimborso?",
+    answer: `No. Il corso si apre subito e per intero, quindi dopo l’acquisto non sono previsti rimborsi. ${trial ? "La lezione 2 è gratis" : "Il giorno dell’apertura trovi la lezione 2 gratis"}: provala e compra solo se ti convince. Se il corso non funziona o è diverso da come lo descrivo qui, scrivimi a info@fedeinfe.ai: in quel caso valgono le tutele di legge.`,
   },
   {
     question: "Il prezzo resta questo?",
@@ -126,8 +123,7 @@ export const faqs = (price: number) => [
   },
   {
     question: "Quando apre la School?",
-    answer:
-      "Il primo a uscire è Claude per intero. Sto finendo i video e la data te la scrivo quando sono tutti pronti. Intanto puoi seguire due lezioni gratis.",
+    answer: `Il primo a uscire è Claude per intero. Sto finendo i video e la data te la scrivo quando sono tutti pronti.${trial ? " Intanto puoi seguire la lezione 2, gratis." : ""}`,
   },
   {
     question: "Posso passare dal telefono al computer?",

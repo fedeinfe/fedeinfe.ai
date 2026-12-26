@@ -1,20 +1,30 @@
 ---
-// Federico in the room of the lessons, with the refund pinned to the wall.
-import { contactEmail } from "../../consulting/config";
-import { refundDays } from "../../courses/content";
+// Federico in the room of the lessons, with the free lesson pinned to the wall. There are no refunds, and it says so.
+import Arrow from "@lucide/astro/icons/arrow-right";
+import { lessons, url } from "../catalog";
+interface Props {
+  /** The free lesson can be watched now. */
+  trial: boolean;
+}
+const { trial } = Astro.props;
 ---
 
-<section id="garanzia" class="room block">
+<section id="decidi" class="room block">
   <img src="/scuola/federico.webp" alt="Federico nella stanza delle lezioni, in un fotogramma creato con l’AI" width="1920" height="1080" loading="lazy" />
   <div class="wrap">
     <div class="sheet pinned">
       <span class="tape" aria-hidden="true"></span>
-      <h2>{refundDays} giorni, poi decidi.</h2>
+      <h2>Prima lo provi, poi lo paghi.</h2>
       <p>
-        Compra il corso, guarda tutte le lezioni e scarica i file. Se entro {refundDays} giorni pensi che non ti serva, scrivi una riga a{" "}
-        <a href={"mailto:" + contactEmail}>{contactEmail}</a> e ti restituisco tutto quello che hai pagato.
+        {trial ? "La lezione 2 è gratis, intera, con il suo esercizio." : "Il giorno dell’apertura trovi qui la lezione 2, gratis e intera, con il suo esercizio."}
+        {" "}Falla con calma: le altre {lessons.length - 1} sono fatte allo stesso modo.
       </p>
-      <p>Il motivo puoi anche non dirmelo.</p>
+      <p>
+        <strong>Non faccio rimborsi</strong>, perché il corso si apre subito e tutto insieme. Se la lezione non ti convince, non comprarlo.
+      </p>
+      <a class="button" href={trial ? url(lessons[1]) : "#lista"}>
+        {trial ? "Prova la lezione 2" : "Avvisami quando apre"} <Arrow size={18} />
+      </a>
       <p class="sign">Federico Infelici</p>
     </div>
   </div>
@@ -65,11 +75,13 @@ import { refundDays } from "../../courses/content";
     margin-top: 18px;
     font-size: 1.1rem;
   }
-  .pinned a {
-    color: var(--ink);
-    font-weight: 700;
+  .pinned .button {
+    margin-top: 24px;
+    background: var(--ink);
+    color: #fff;
   }
   .pinned .sign {
+    margin-top: 26px;
     padding-top: 16px;
     border-top: 1px solid #1e130233;
     font: 780 1.1rem Archivo, Arial, sans-serif;
