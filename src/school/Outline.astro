@@ -3,7 +3,7 @@ import Lock from "@lucide/astro/icons/lock-keyhole";
 import Play from "@lucide/astro/icons/circle-play";
 import Check from "@lucide/astro/icons/circle-check";
 import Plus from "@lucide/astro/icons/plus";
-import { library, lessons, modules, tones, clock, url, preview, allowed, type Unit } from "./catalog";
+import { library, lessons, modules, moduleName, moduleTone, clock, url, preview, allowed, type Unit } from "./catalog";
 import type { Progress, Student } from "./store";
 interface Props {
   rows?: Progress[];
@@ -19,12 +19,13 @@ const lib = library();
 <div class:list={["outline", { compact }]}>
   {modules.map((m, i) => {
     const entries = lessons.filter((l) => l.module === m);
+    if (!entries.length) return;
     return (
-      <details class={tones[i]} open={current ? current.module === m : i === 0}>
+      <details class={moduleTone(m)} open={current ? current.module === m : i === 0}>
         <summary>
           <span class="mono">{i + 1}</span>
-          <strong>{m.slice(3)}</strong>
-          <small>{entries.length} lezioni</small>
+          <strong>{moduleName(m)}</strong>
+          <small>{entries.length} lezion{entries.length > 1 ? "i" : "e"}</small>
           <Plus size={19} />
         </summary>
         {entries.map((l) => {
@@ -42,6 +43,7 @@ const lib = library();
               <span>
                 {l.title}
                 {!user?.enrolled && open && preview(l) && <b>Gratis</b>}
+                {l.optional && <em>facoltativa</em>}
                 {!open && <span class="sr"> · Corso completo</span>}
               </span>
               {open && !lib.hasVideo(l) ? <time>Guida</time> : <time>{clock(l.seconds)}</time>}

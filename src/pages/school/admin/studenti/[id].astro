@@ -1,0 +1,300 @@
+---
+export const prerender = false;
+import Shell from "../../../../school/admin/Shell.astro";
+import Columns from "../../../../school/admin/Columns.astro";
+import Give from "../../../../school/admin/Give.astro";
+import Order from "../../../../school/admin/Order.astro";
+import { lastDays, people, person, ratio } from "../../../../school/admin/data";
+import { ago, date, initials, moment, percent, states, time } from "../../../../school/admin/say";
+import { everything, lessons, required, tone } from "../../../../school/catalog";
+import { isLive, keys } from "../../../../school/till";
+import { store } from "../../../../school/server";
+import { stretch } from "../../../../school/store";
+import Check from "@lucide/astro/icons/check";
+const p = person(Astro.params.id ?? "");
+if (!p) return Astro.redirect("/school/admin/studenti?errore=" + encodeURIComponent("Questa persona non c’è più."));
+const here = "/school/admin/studenti/" + p.id;
+const sum = people().find((x) => x.id === p.id);
+const open = p.admin || p.orders.some((o) => o.paid && !o.refunded);
+const rows = new Map(p.progress.map((r) => [r.lesson, r]));
+const done = required().filter((l) => rows.get(l.id)?.completed).length;
+const watched = p.progress.reduce((t, r) => t + r.watched, 0);
+const last = Math.max(p.seen, ...p.progress.map((r) => r.updated));
+const days = lastDays(30).map((day) => ({ day, seconds: p.activity.find((a) => a.day === day)?.seconds ?? 0 }));
+const key = keys(store())?.key;
+const live = !key || isLive(key);
+const kinds: Record<string, string> = { accesso: "Link per entrare", ricevuta: "Conferma d’acquisto", regalo: "Corso aperto", risposta: "Risposta", avviso: "Messaggio a tutti", prova: "Prova", vendita: "Avviso a te", domanda: "Avviso a te" };
+const share = (marks: string, seconds: number) => Math.min(1, (marks.split("1").length - 1) / Math.max(1, Math.ceil(seconds / stretch)));
+---
+
+<Shell title={p.name || p.email} tab="studenti" back={["Studenti", "/school/admin/studenti"]}>
+  <Fragment slot="tools">
+    <form method="post" action="/api/school/admin">
+      <input type="hidden" name="back" value={here} />
+      <input type="hidden" name="student" value={p.id} />
+      <button class="quiet" name="action" value="link">Manda il link per entrare</button>
+    </form>
+    <a class="quiet" href={"mailto:" + p.email}>Scrivi</a>
+  </Fragment>
+
+  <section class="card id">
+    <span class="face big">{initials(p.name, p.email)}</span>
+    <div>
+      <p class="mail">{p.email}</p>
+      <p>
+        {p.admin ? <span class="state finito">È il tuo account: hai sempre tutto il corso</span> : <span class={"state " + (sum?.state ?? "senza")}>{states[sum?.state ?? "senza"]}</span>}{p.muted > 0 && <small> · non vuole i messaggi a tutti</small>}
+      </p>
+    </div>
+    <dl>
+      <div><dt>Lezioni</dt><dd>{done} su {required().length}</dd></div>
+      <div><dt>Video visti</dt><dd>{time(watched)}</dd></div>
+      <div><dt>Ultima visita</dt><dd>{ago(last)}</dd></div>
+      <div><dt>Account dal</dt><dd>{p.created ? date(p.created) : "–"}</dd></div>
+    </dl>
+  </section>
+
+  <div class="grid wide">
+    <div>
+      <section class="card">
+        <div class="head">
+          <h2>Le lezioni</h2>
+          <span>{percent(ratio(done))} del corso{p.finished ? `, finito il ${date(p.finished)}` : ""}</span>
+        </div>
+        <ol class="path">
+          {lessons.map((l) => {
+            const r = rows.get(l.id);
+            return (
+              <li class:list={[tone(l), { done: r?.completed, begun: r && !r.completed }]} data-tip={`${l.id}. ${l.title}|${r?.completed ? "Fatta il " + date(r.completed) : r ? "Cominciata" : "Mai aperta"}${r?.watched ? `|Visto il ${percent(share(r.marks, l.seconds))} del video` : ""}${r?.exercise ? "|Esercizio fatto" : ""}`} tabindex="0">
+                {r?.completed ? <Check size={17} stroke-width={3.6} /> : l.id}
+              </li>
+            );
+          })}
+        </ol>
+        <details>
+          <summary>In dettaglio</summary>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lezione</th><th>Stato</th><th class="num">Video</th><th>Esercizio</th><th>Domanda</th><th>Ti è servita?</th></tr></thead>
+              <tbody>
+                {p.progress
+                  .slice()
+                  .sort((a, b) => a.lesson - b.lesson)
+                  .map((r) => {
+                    const l = everything.find((x) => x.id === r.lesson);
+                    return (
+                      <tr>
+                        <td>{r.lesson}. {l?.title}</td>
+                        <td>{r.completed ? `Fatta il ${date(r.completed)}` : "A metà"}</td>
+                        <td class="num">{l ? percent(share(r.marks, l.seconds)) : "–"}</td>
+                        <td>{r.exercise ? "Fatto" : "–"}</td>
+                        <td>{r.quiz === 1 ? "Giusta" : r.quiz === -1 ? "Sbagliata" : "–"}</td>
+                        <td>{["–", "Poco chiara", "Così così", "Sì"][r.vote]}</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+            {!p.progress.length && <p class="none">Non ha ancora aperto nessuna lezione.</p>}
+          </div>
+        </details>
+        <p class="fine">Le note e le risposte agli esercizi sono sue: qui non si vedono, se non scrive @fedeinfe.</p>
+      </section>
+
+      <section class="card">
+        <div class="head"><h2>Quando studia</h2><p>Minuti di video negli ultimi 30 giorni.</p></div>
+        <Columns points={days.map((d) => ({ day: d.day, value: Math.round(d.seconds / 60), text: time(d.seconds) }))} scale={(n) => n + " min"} least={20} label="Video" />
+      </section>
+
+      {p.questions.length > 0 && (
+        <section class="card">
+          <div class="head"><h2>Cosa ti ha scritto</h2></div>
+          {p.questions.map((q) => (
+            <div class="asked">
+              <p><b>Lezione {q.lesson}</b> · {moment(q.created)} {!q.replied && <a class="tag gold" href="/school/admin/domande">Rispondi</a>}</p>
+              <blockquote>{q.text}</blockquote>
+              {q.reply && <blockquote class="mine">{q.reply}</blockquote>}
+            </div>
+          ))}
+        </section>
+      )}
+      <section class="card">
+        <div class="head"><h2>Email mandate</h2></div>
+        <div class="scroll">
+          <table>
+            <tbody>
+              {p.letters.map((m) => (
+                <tr>
+                  <td>{kinds[m.kind] ?? m.kind}<small>{m.subject}</small></td>
+                  <td><span class={"state " + m.state}>{{ partita: "Partita", attesa: "In attesa", errore: "Non partita" }[m.state]}</span></td>
+                  <td class="num">{moment(m.state === "partita" ? m.sent : m.created)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!p.letters.length && <p class="none">Nessuna.</p>}
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="head"><h2>Il corso</h2></div>
+        {p.orders.map((o) => <Order order={o} back={here} live={live} />)}
+        {!open && (
+          <>
+            <p class="gap">{p.orders.length ? "Adesso il corso è chiuso." : "Ha un account ma non il corso."}</p>
+            <Give back={here} email={p.email} />
+          </>
+        )}
+        {p.admin && !p.orders.length && <p>Nessun ordine: entri perché sei l’admin.</p>}
+      </section>
+      <section class="card">
+        <div class="head"><h2>Appunto per te</h2></div>
+        <form class="form" method="post" action="/api/school/admin">
+          <input type="hidden" name="back" value={here} />
+          <input type="hidden" name="student" value={p.id} />
+          <textarea name="memo" rows="3" maxlength="2000" aria-label="Appunto" placeholder="Lo vedi solo tu">{p.memo}</textarea>
+          <div><button class="quiet" name="action" value="memo">Salva</button></div>
+        </form>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Nome ed email</h2><p>Se ha sbagliato a scriverla, correggila qui: poi entra con quella nuova.</p></div>
+        <form class="form" method="post" action="/api/school/admin">
+          <input type="hidden" name="back" value={here} />
+          <input type="hidden" name="student" value={p.id} />
+          <label>Nome <input name="name" value={p.name} maxlength="70" /></label>
+          <label>Email <input name="email" type="email" value={p.email} maxlength="120" required readonly={p.admin} /></label>
+          <div><button class="quiet" name="action" value="person">Salva</button></div>
+        </form>
+      </section>
+      {p.review && (
+        <section class="card">
+          <div class="head"><h2>La sua recensione</h2><b>{p.review.stars} su 5</b></div>
+          <p>{p.review.text || "Solo il voto."}</p>
+        </section>
+      )}
+      {p.log.length > 0 && (
+        <section class="card">
+          <div class="head"><h2>Cosa hai fatto tu</h2></div>
+          <ul class="log">{p.log.map((l) => <li>{l.what}<small>{moment(l.at)}</small></li>)}</ul>
+        </section>
+      )}
+      <section class="card">
+        <details>
+          <summary>Azzera o cancella</summary>
+          <form class="form" method="post" action="/api/school/admin" data-confirm="Azzero lezioni fatte, minuti, risposte e note di questa persona? Non si torna indietro.">
+            <input type="hidden" name="back" value={here} />
+            <input type="hidden" name="student" value={p.id} />
+            <p>Ricomincia il corso da zero. Resta iscritto.</p>
+            <div><button class="risky" name="action" value="reset">Azzera i progressi</button></div>
+          </form>
+          {!p.admin && (
+            <form class="form erase" method="post" action="/api/school/admin">
+              <input type="hidden" name="back" value={here} />
+              <input type="hidden" name="student" value={p.id} />
+              <label>
+                Per cancellare l’account riscrivi la sua email
+                <input name="confirm" type="email" autocomplete="off" required />
+                <small>Spariscono progressi, note e domande. Gli ordini restano, senza nome.</small>
+              </label>
+              <div><button class="risky" name="action" value="erase">Cancella l’account</button></div>
+            </form>
+          )}
+        </details>
+      </section>
+    </div>
+  </div>
+</Shell>
+<style>
+  .id {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 22px;
+  }
+  .id > div {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .mail {
+    color: #fff;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .id dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 34px;
+    margin: 0;
+  }
+  .id dt {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .id dd {
+    margin: 0;
+    font: 800 1.18rem/1.2 Archivo, Arial, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  .path {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .path li {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 11px;
+    background: #ffffff10;
+    color: var(--muted);
+    font: 800 0.98rem/1 Archivo, Arial, sans-serif;
+  }
+  .path .done {
+    background: var(--band);
+    color: var(--on);
+  }
+  .path .begun {
+    box-shadow: inset 0 0 0 2px var(--tint);
+    color: #fff;
+  }
+  details {
+    margin-top: 12px;
+  }
+  .gap {
+    margin-bottom: 14px;
+  }
+  .asked + .asked {
+    margin-top: 20px;
+  }
+  blockquote {
+    margin-top: 8px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: #ffffff10;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mine {
+    margin-left: 26px;
+    background: color-mix(in srgb, var(--gold) 16%, #1d1814);
+  }
+  .log {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .log small {
+    display: block;
+  }
+  .erase {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hair);
+  }
+</style>

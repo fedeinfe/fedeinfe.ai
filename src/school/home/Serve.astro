@@ -1,0 +1,69 @@
+---
+// What the exercises need, with its price: people must know before they buy the course.
+import Laptop from "@lucide/astro/icons/laptop";
+import Key from "@lucide/astro/icons/key-round";
+import Phone from "@lucide/astro/icons/smartphone";
+import { claudePro } from "../../courses/content";
+---
+
+<section id="serve" class="band white">
+  <div class="wrap">
+    <h2 data-reveal>Che cosa ti serve.</h2>
+    <div class="needs">
+      <article class="gold" data-reveal>
+        <Laptop size={46} stroke-width={2.2} aria-hidden="true" />
+        <h3>Un computer</h3>
+        <p>Mac o Windows, con l’app di Claude. La installiamo insieme nella prima lezione.</p>
+      </article>
+      <article class="blue" data-reveal style="--i:1">
+        <Key size={46} stroke-width={2.2} aria-hidden="true" />
+        <h3>Claude Pro</h3>
+        <p>
+          Costa <strong>{claudePro}</strong>. Lo paghi ad Anthropic, non a me. Col piano gratuito gli esercizi non li puoi fare.
+        </p>
+      </article>
+      <article class="pink" data-reveal style="--i:2">
+        <Phone size={46} stroke-width={2.2} aria-hidden="true" />
+        <h3>Il telefono, se vuoi</h3>
+        <p>I video li guardi anche da lì. Poi riparti dal computer, dal punto in cui eri.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<style>
+  .needs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 1.7vw, 24px);
+    margin-top: clamp(32px, 4vw, 54px);
+  }
+  article {
+    padding: clamp(22px, 2.3vw, 32px);
+    border-radius: 32px;
+    background: var(--band);
+    color: var(--on);
+  }
+  h3 {
+    margin-top: clamp(26px, 4vw, 54px);
+    font: 830 clamp(1.6rem, 2.3vw, 2.05rem)/1 Archivo, Arial, sans-serif;
+    letter-spacing: -0.045em;
+  }
+  .needs p {
+    margin-top: 10px;
+    color: inherit;
+    font-size: 1.07rem;
+    font-weight: 600;
+    line-height: 1.42;
+  }
+  strong {
+    font-weight: 800;
+  }
+  @media (max-width: 860px) {
+    .needs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    h3 {
+      margin-top: 20px;
+    }
+  }
+</style>

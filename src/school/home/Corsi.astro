@@ -3,8 +3,8 @@
 import Arrow from "@lucide/astro/icons/arrow-right";
 import Check from "@lucide/astro/icons/check";
 import Down from "@lucide/astro/icons/arrow-down";
-import { bundleOf, coming, course, euro, launch } from "../../courses/content";
-import { lessons, minutes, url } from "../catalog";
+import { bundleOf, claudePro, coming, course, euro, launch } from "../../courses/content";
+import { length, lessons, sample, url } from "../catalog";
 interface Props {
   items: { slug: string; title: string; price: number }[];
   /** Where the main button goes and what it says. */
@@ -21,9 +21,10 @@ const [base] = items;
 const offer = bundleOf(items);
 const early = base.price === launch.price;
 const inside = [
-  `${lessons.length} lezioni, ${minutes} minuti di video`,
-  `${files} file da usare anche al lavoro`,
-  "Un esercizio per lezione",
+  `${lessons.length} lezioni, ${length()} di video`,
+  `${files} file per rifare gli esercizi`,
+  "Le tue domande: ti rispondo io",
+  "Aggiornamenti e accesso senza scadenza",
   "Attestato col tuo nome",
 ];
 ---
@@ -55,12 +56,14 @@ const inside = [
           <p class="calm">
             {trial ? (
               <>
-                Non faccio rimborsi, quindi prima <a href={url(lessons[1])}>prova la lezione gratis</a>.
+                Non faccio rimborsi, quindi prima <a href={url(sample()!)}>prova la lezione gratis</a>.
               </>
             ) : (
               "Non faccio rimborsi. Prima di comprare potrai provare una lezione gratis."
-            )}{" "}
-            Per alcuni esercizi <a href="#faq">serve Claude a pagamento</a>.
+            )}
+          </p>
+          <p class="need">
+            Ti servono anche un computer e <a href="#serve">il piano Pro di Claude</a>: {claudePro}, da pagare ad Anthropic.
           </p>
         </div>
       </article>
@@ -253,8 +256,16 @@ const inside = [
     text-align: center;
     text-wrap: balance;
   }
-  .calm a {
+  :is(.calm, .need) a {
     color: inherit;
+  }
+  .need {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 2px solid #1e130233;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.42;
   }
   .all {
     display: flex;

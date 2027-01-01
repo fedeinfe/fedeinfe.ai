@@ -4,14 +4,16 @@ import { createHash } from "node:crypto";
 import Layout from "../../school/Layout.astro";
 import Back from "@lucide/astro/icons/arrow-left";
 import Wordmark from "../../school/SchoolWordmark.astro";
-import { lessons } from "../../school/catalog";
+import { complete, required } from "../../school/catalog";
 import { pad } from "../../school/home/signature";
 import { student, store, demo } from "../../school/server";
+import type { Review } from "../../school/store";
 const user = student(Astro);
 if (!user?.enrolled) return Astro.redirect("/school/area");
 const rows = store().progress(user.id);
-if (!lessons.every((l) => rows.some((r) => r.lesson === l.id && r.completed))) return Astro.redirect("/school/area");
-const date = new Date(Math.max(...rows.map((r) => r.completed))).toLocaleDateString("it-IT", {
+if (!user.finished && !complete(rows)) return Astro.redirect("/school/area");
+const review = store().one<Review>("SELECT * FROM reviews WHERE student=?", user.id);
+const date = new Date(user.finished || Math.max(...rows.map((r) => r.completed))).toLocaleDateString("it-IT", {
   dateStyle: "long",
   timeZone: "Europe/Rome",
 });
@@ -46,7 +48,7 @@ const code = createHash("sha256")
         <Wordmark />
         <p>{demo ? "Facsimile · " : ""}Attestato di completamento</p>
         <h2>{user.name || "Nome e cognome"}</h2>
-        <p>ha completato le {lessons.length} lezioni del corso</p>
+        <p>ha completato le {required().length} lezioni del corso</p>
         <h3>Claude per intero</h3>
         <div class="foot">
           <svg viewBox={`0 0 ${pad.width} ${pad.height}`} role="img" aria-label="La tua firma" data-mine style="display:none">
@@ -65,8 +67,80 @@ const code = createHash("sha256")
       </article>
     </div>
   </section>
+  <section class="band review" id="recensione">
+    <div class="wrap">
+      <div>
+        <h2>{review ? "Grazie." : "Com’è andata?"}</h2>
+        <p class="lead">{review ? "Ho letto quello che hai scritto. Puoi cambiarlo quando vuoi." : "Dimmi cosa ti è servito e cosa manca. Lo leggo io."}</p>
+      </div>
+      <form class="fields" method="post" action="/api/school/action">
+        <fieldset>
+          <legend>Il tuo voto</legend>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label>
+              <input type="radio" name="stars" value={n} required checked={review?.stars === n} />
+              <span>{n}</span>
+            </label>
+          ))}
+        </fieldset>
+        <label>
+          Cosa fai adesso che prima non facevi?
+          <textarea name="text" maxlength="800" rows="4">{review?.text ?? ""}</textarea>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="public" checked={!!review?.public} />
+          <span>Puoi pubblicarlo sulla pagina del corso col mio nome e l’iniziale del cognome.</span>
+        </label>
+        <button class="button" name="action" value="review">{review ? "Aggiorna" : "Manda a Federico"}</button>
+      </form>
+    </div>
+  </section>
 </Layout>
 <style>
+  .review > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 40px clamp(32px, 6vw, 90px);
+  }
+  fieldset {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 10px;
+    font-weight: 650;
+  }
+  fieldset span {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    background: #ffffff1c;
+    font: 820 1.3rem/1 Archivo, Arial, sans-serif;
+    cursor: pointer;
+  }
+  fieldset input:not([type="checkbox"]) {
+    position: absolute;
+    width: 1px;
+    opacity: 0;
+  }
+  fieldset input:checked + span {
+    background: var(--gold);
+    color: var(--ink);
+  }
+  fieldset input:focus-visible + span {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+  @media (max-width: 860px) {
+    .review > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .band.gold {
     padding-block: 10px clamp(70px, 8vw, 120px);
   }
@@ -146,6 +220,9 @@ const code = createHash("sha256")
     }
   }
   @media print {
+    .review {
+      display: none;
+    }
     .band.gold {
       padding: 0;
       background: none;

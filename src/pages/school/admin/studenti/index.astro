@@ -1,0 +1,162 @@
+---
+export const prerender = false;
+import Shell from "../../../../school/admin/Shell.astro";
+import Give from "../../../../school/admin/Give.astro";
+import { people, ratio, type Person } from "../../../../school/admin/data";
+import { ago, date, euros, initials, kinds, states, time } from "../../../../school/admin/say";
+import { required } from "../../../../school/catalog";
+const params = Astro.url.searchParams;
+const everyone = people();
+const filters = [
+  ["", "Col corso"],
+  ["attivo", "Stanno studiando"],
+  ["fermo", "Fermi"],
+  ["mai", "Mai entrati"],
+  ["finito", "Hanno finito"],
+  ["regalo", "In regalo"],
+  ["senza", "Senza corso"],
+] as const;
+const inside = (p: Person, key: string) => (key === "" ? !!p.since : key === "regalo" ? p.kind === "regalo" && !!p.since : p.state === key);
+const wanted = params.get("stato") ?? "";
+const words = (params.get("cerca") ?? "").trim().toLowerCase();
+const orders = {
+  recenti: ["Ultimi arrivati", (a: Person, b: Person) => b.since - a.since || b.created - a.created],
+  visti: ["Visti da poco", (a: Person, b: Person) => b.last - a.last],
+  avanti: ["Più avanti", (a: Person, b: Person) => b.done - a.done || b.watched - a.watched],
+  indietro: ["Più indietro", (a: Person, b: Person) => a.done - b.done || a.last - b.last],
+  nome: ["Nome", (a: Person, b: Person) => (a.name || a.email).localeCompare(b.name || b.email)],
+} as const;
+const sort = (params.get("ordine") ?? "") in orders ? (params.get("ordine") as keyof typeof orders) : "recenti";
+const found = everyone.filter((p) => (words ? (p.email + " " + p.name + " " + p.memo).toLowerCase().includes(words) : inside(p, wanted))).sort(orders[sort][1]);
+const size = 50;
+const pages = Math.max(1, Math.ceil(found.length / size));
+const page = Math.min(pages, Math.max(1, Math.floor(Number(params.get("pagina"))) || 1));
+const shown = found.slice((page - 1) * size, page * size);
+const link = (change: Record<string, string>) => {
+  const next = new URLSearchParams(params);
+  for (const [k, v] of Object.entries({ pagina: "", ...change })) v ? next.set(k, v) : next.delete(k);
+  return "?" + next;
+};
+const needed = required().length;
+---
+
+<Shell title="Studenti" tab="studenti" intro={`${everyone.filter((p) => p.since).length} persone hanno il corso.`}>
+  <Fragment slot="tools">
+    <a class="quiet" href="/api/school/admin/esporta?cosa=studenti" download>Scarica per Excel</a>
+    <button class="go" data-open="give">Apri il corso a qualcuno</button>
+  </Fragment>
+  <section class="card">
+    <div class="head">
+      <div class="chips">
+        {filters.map(([key, label]) => (
+          <a href={link({ stato: key, cerca: "" })} aria-current={!words && wanted === key ? "true" : undefined}>
+            {label} <small>{everyone.filter((p) => inside(p, key)).length}</small>
+          </a>
+        ))}
+      </div>
+      <form class="line search" method="get">
+        {wanted && <input type="hidden" name="stato" value={wanted} />}
+        <input type="search" name="cerca" value={params.get("cerca") ?? ""} placeholder="Cerca nome, email o appunto" aria-label="Cerca" />
+        <select name="ordine" aria-label="Ordine" data-send>
+          {Object.entries(orders).map(([key, [label]]) => (
+            <option value={key} selected={key === sort}>{label}</option>
+          ))}
+        </select>
+      </form>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Persona</th>
+            <th>Come va</th>
+            <th>Lezioni</th>
+            <th class="num">Video visti</th>
+            <th>Ultima visita</th>
+            <th>Nel corso dal</th>
+            <th class="num">Pagato</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((p) => (
+            <tr data-href={"/school/admin/studenti/" + p.id}>
+              <td>
+                <a class="who" href={"/school/admin/studenti/" + p.id}>
+                  <span class="face">{initials(p.name, p.email)}</span>
+                  <span>
+                    <b>{p.name || p.email}</b>
+                    {p.name && <small>{p.email}</small>}
+                  </span>
+                </a>
+              </td>
+              <td>
+                <span class={"state " + p.state}>{states[p.state]}</span>
+              </td>
+              <td>
+                {p.since > 0 && (
+                  <span class="steps">
+                    <span class="bar" style={`--share:${ratio(p.done)}`}>
+                      <i></i>
+                    </span>
+                    {p.done} su {needed}
+                  </span>
+                )}
+              </td>
+              <td class="num">{p.watched ? time(p.watched) : "–"}</td>
+              <td>{ago(p.last)}</td>
+              <td>{p.since ? date(p.since) : "–"}</td>
+              <td class="num">{p.kind === "regalo" ? kinds.regalo : p.spent ? euros(p.spent) : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!shown.length && <p class="none">{words ? "Nessuno con queste parole." : "Qui non c’è ancora nessuno."}</p>}
+    </div>
+    {pages > 1 && (
+      <nav class="chips pages" aria-label="Pagine">
+        {Array.from({ length: pages }, (_, i) => (
+          <a href={link({ pagina: String(i + 1) })} aria-current={page === i + 1 ? "page" : undefined}>
+            {i + 1}
+          </a>
+        ))}
+      </nav>
+    )}
+  </section>
+  <dialog id="give">
+    <h2>Apri il corso a qualcuno</h2>
+    <p>Entra subito, senza passare dalla cassa.</p>
+    <Give back="/school/admin/studenti" />
+  </dialog>
+</Shell>
+<script>
+  // The whole row opens the person, links and selections included.
+  document.addEventListener("click", (event) => {
+    const row = (event.target as Element).closest<HTMLElement>("tr[data-href]");
+    if (row && !(event.target as Element).closest("a,button") && !String(getSelection())) location.href = row.dataset.href!;
+  });
+  for (const list of document.querySelectorAll<HTMLSelectElement>("[data-send]")) list.onchange = () => list.form!.requestSubmit();
+</script>
+<style>
+  .search {
+    flex: 1 1 380px;
+    margin-top: 6px;
+  }
+  .search select {
+    flex: none;
+    width: auto;
+  }
+  .steps {
+    display: grid;
+    gap: 5px;
+    min-width: 110px;
+    color: var(--sub);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .pages {
+    margin-top: 20px;
+    display: flex !important;
+    position: static !important;
+    padding: 0 !important;
+  }
+</style>

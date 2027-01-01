@@ -1,0 +1,65 @@
+---
+// One column a day. The numbers are also in the table below, for whoever does not use the pointer.
+import { long, short } from "./say";
+interface Props {
+  points: { day: string; value: number; text: string }[];
+  /** How the numbers on the left are written. */
+  scale: (value: number) => string;
+  /** The smallest top of the scale, so one sale does not look like a hundred. */
+  least?: number;
+  /** What the columns count, for the table. */
+  label: string;
+}
+const { points, scale, least = 4, label } = Astro.props;
+const max = Math.max(least, ...points.map((p) => p.value));
+// Round steps: 1, 2, 2.5 or 5 times a power of ten.
+const rough = max / 4;
+const power = 10 ** Math.floor(Math.log10(rough));
+const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough && (power >= 1 || n >= 1) && Number.isInteger(n)) ?? Math.ceil(rough);
+const steps = Math.ceil(max / step);
+const top = step * steps;
+const marks = [points[0], points[Math.floor((points.length - 1) / 2)], points.at(-1)!];
+---
+
+<div class="columns" style={`--steps:${steps}`}>
+  <div class="scale" aria-hidden="true">
+    {Array.from({ length: steps + 1 }, (_, i) => <span>{scale(i * step)}</span>)}
+  </div>
+  <div class="plot" aria-hidden="true">
+    {points.map((p) => (
+      <span data-tip={`${p.text}|${long(p.day)}`}>
+        <i style={`--share:${p.value / top}`}></i>
+      </span>
+    ))}
+  </div>
+  <div class="names" aria-hidden="true">
+    {marks.map((p) => (
+      <span>{short(p.day)}</span>
+    ))}
+  </div>
+</div>
+<details>
+  <summary>I numeri giorno per giorno</summary>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Giorno</th>
+          <th class="num">{label}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {points
+          .filter((p) => p.value)
+          .reverse()
+          .map((p) => (
+            <tr>
+              <td>{long(p.day)}</td>
+              <td class="num">{p.text}</td>
+            </tr>
+          ))}
+      </tbody>
+    </table>
+    {!points.some((p) => p.value) && <p class="none">Ancora niente in questi giorni.</p>}
+  </div>
+</details>

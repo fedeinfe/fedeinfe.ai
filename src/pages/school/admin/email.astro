@@ -1,0 +1,181 @@
+---
+export const prerender = false;
+import Shell from "../../../school/admin/Shell.astro";
+import { groups, letters, members, type Group } from "../../../school/admin/data";
+import { waiting } from "../../../school/admin/waiting";
+import { moment } from "../../../school/admin/say";
+import { dailyLimit } from "../../../school/outbox";
+import { launch } from "../../../courses/content";
+import { length, lessons, sample } from "../../../school/catalog";
+import { desk, price, sales, store } from "../../../school/server";
+const db = store();
+const list = await waiting().catch(() => null);
+const confirmed = list?.filter((p) => p.confirmed && !p.gone).length ?? 0;
+const all = Astro.url.searchParams.has("tutte");
+const sent = letters(all ? 300 : 21);
+const queued = db.one<{ n: number }>("SELECT count(*) n FROM mails WHERE state='attesa' AND kind='avviso'")!.n;
+const draft = JSON.parse(db.setting("mail.draft") || "{}") as Partial<Record<"subject" | "heading" | "text" | "label" | "href" | "group", string>>;
+const kinds: Record<string, string> = { accesso: "Link per entrare", ricevuta: "Conferma d’acquisto", regalo: "Corso aperto", risposta: "Risposta", avviso: "Messaggio a tanti", prova: "Prova", vendita: "Avviso a te", domanda: "Avviso a te" };
+const cost = price() < launch.then && launch.seats ? `Costa ${price()} € per i primi ${launch.seats}, poi ${launch.then} €.` : `Costa ${price()} €.`;
+const free = sample();
+// Ready words for the letters an owner writes most. Nothing leaves without a press of the button.
+const ready = {
+  apertura: { group: "lista", subject: "Il corso su Claude è aperto", heading: "Il corso è aperto", label: "Guarda il corso", href: "https://fedeinfe.ai/school/?da=lista", text: `Ciao, mi avevi chiesto di avvisarti: «Claude per intero» è aperto.\n\nSono ${lessons.length} lezioni in italiano, ${length()}. Impari a far lavorare Claude sui file del tuo computer: riordina una cartella, legge i contratti, trova gli abbonamenti che non usi più.\n\n${free ? `La lezione ${free.id} è gratis e intera. Provala prima di decidere.\n\n` : ""}${cost} Si paga una volta sola.\n\nA presto,` },
+  fermi: { group: "fermi", subject: "Dove eravamo rimasti?", heading: "Dove eravamo rimasti?", label: "Torna in aula", href: "https://fedeinfe.ai/school/area", text: "Ciao, è un po’ che non ti vedo nel corso.\n\nLe lezioni durano cinque minuti e riparti da dove eri. Se ti sei bloccato su qualcosa, scrivi @fedeinfe nelle note di quella lezione: ti rispondo io.\n\nA presto," },
+  novita: { group: "tutti", subject: "C’è una lezione nuova", heading: "C’è una lezione nuova", label: "Guardala", href: "https://fedeinfe.ai/school/area", text: "Ciao, ho aggiunto una lezione al corso. È già nella tua aula, compresa in quello che hai pagato.\n\nA presto," },
+};
+---
+
+<Shell title="Email" tab="email">
+  <div class="grid wide">
+    <section class="card">
+      <div class="head">
+        <h2>Scrivi a tanti</h2>
+        <div class="chips ready">
+          {Object.entries({ apertura: "Il corso è aperto", fermi: "Dove eravamo rimasti?", novita: "Lezione nuova" }).map(([key, label]) => (
+            <a href="#scrivi" data-ready={JSON.stringify(ready[key as keyof typeof ready])}>{label}</a>
+          ))}
+        </div>
+        <p>Messaggi sul corso a chi ce l’ha. Ogni email parte da sola, nessuno vede gli altri.</p>
+      </div>
+      <form class="form" id="scrivi" method="post" action="/api/school/admin" data-confirm="La mando adesso a tutto il gruppo?">
+        <input type="hidden" name="back" value="/school/admin/email" />
+        <label>
+          A chi
+          <select name="group">
+            {(Object.entries(groups) as [Group, string][]).map(([key, label]) => (
+              <option value={key} selected={draft.group === key}>{label} ({members(key).length})</option>
+            ))}
+            <option value="lista" selected={draft.group === "lista"}>Lista d’attesa ({confirmed})</option>
+          </select>
+        </label>
+        <label>Oggetto <input name="subject" required maxlength="120" value={draft.subject ?? ""} /></label>
+        <label>Titolo grande <input name="heading" maxlength="80" value={draft.heading ?? ""} placeholder="Come l’oggetto" /></label>
+        <label>
+          Messaggio
+          <textarea name="text" rows="11" required maxlength="10000">{draft.text ?? ""}</textarea>
+          <small>Una riga vuota comincia un paragrafo nuovo. In fondo la firma c’è già.</small>
+        </label>
+        <div class="row">
+          <label>Bottone <input name="label" maxlength="40" value={draft.label ?? ""} placeholder="Vai al corso" /></label>
+          <label>Dove porta <input name="href" type="url" maxlength="300" value={draft.href ?? ""} placeholder="https://fedeinfe.ai/…" /></label>
+        </div>
+        <div class="line">
+          <button class="quiet" name="action" value="letter" id="test">Mandala prima a me</button>
+          <button class="go" name="action" value="letter">Manda a tutti</button>
+        </div>
+        <small>La prova arriva a {desk()}.</small>
+      </form>
+    </section>
+    <div>
+      <section class="card">
+        <div class="head"><h2>Lista d’attesa</h2><b>{list ? `${confirmed} confermati` : "Resend non risponde"}</b></div>
+        {list && (
+          <>
+            <p>{sales() ? "Le vendite sono aperte: scrivi loro che il corso c’è." : "Chi ha chiesto di sapere quando apre."}</p>
+            <ul class="people">
+              {list.slice(0, 40).map((p) => (
+                <li>
+                  <b>{p.name || p.email}</b>
+                  <small>{p.name && p.email + " · "}{p.confirmed ? (p.gone ? "cancellato" : "confermato") : "da confermare"}{p.source && ` · da ${p.source}`}</small>
+                  {p.wish && <span>«{p.wish}»</span>}
+                </li>
+              ))}
+            </ul>
+            {!list.length && <p class="none">Ancora nessuno.</p>}
+          </>
+        )}
+      </section>
+      <section class="card">
+        <div class="head"><h2>Quante al giorno</h2></div>
+        <form class="form" method="post" action="/api/school/admin">
+          <input type="hidden" name="back" value="/school/admin/email" />
+          <label>
+            Messaggi a tanti, al massimo
+            <span class="line"><input name="daily" type="number" min="1" value={dailyLimit()} /><button class="quiet" name="action" value="mail">Salva</button></span>
+            <small>Il piano gratis di Resend manda 100 email al giorno in tutto, comprese quelle per entrare e le conferme d’acquisto.</small>
+          </label>
+        </form>
+        {queued > 0 && (
+          <form class="queue" method="post" action="/api/school/admin" data-confirm="Fermo le email che non sono ancora partite?">
+            <input type="hidden" name="back" value="/school/admin/email" />
+            <p><b>{queued}</b> in attesa di partire.</p>
+            <button class="risky small" name="action" value="unsend">Ferma</button>
+          </form>
+        )}
+      </section>
+    </div>
+  </div>
+  <section class="card" id="uscite">
+    <div class="head"><h2>Le ultime email</h2><p>Quelle che non partono si riprovano da sole per due giorni. Poi le trovi in cima a questo elenco.</p></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>A</th><th>Che cos’è</th><th>Stato</th><th class="num">Quando</th><th></th></tr></thead>
+        <tbody>
+          {sent.slice(0, all ? 300 : 20).map((m) => (
+            <tr>
+              <td>{m.email || "Account cancellato"}</td>
+              <td>{kinds[m.kind] ?? m.kind}<small>{m.subject}</small></td>
+              <td><span class={"state " + m.state}>{{ partita: "Partita", attesa: "In attesa", errore: "Non partita" }[m.state]}</span>{m.error && <small>{m.error.slice(0, 90)}</small>}</td>
+              <td class="num">{moment(m.state === "partita" ? m.sent : m.created)}</td>
+              <td class="num">
+                {m.state === "errore" && m.kind !== "accesso" && m.email && (
+                  <form method="post" action="/api/school/admin">
+                    <input type="hidden" name="back" value="/school/admin/email#uscite" />
+                    <input type="hidden" name="letter" value={m.id} />
+                    <button class="quiet small" name="action" value="retry">Riprova</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!sent.length && <p class="none">Ancora nessuna email dal corso.</p>}
+      {!all && sent.length > 20 && <p class="all"><a class="quiet small" href="?tutte#uscite">Mostra le altre</a></p>}
+    </div>
+  </section>
+</Shell>
+<script>
+  const form = document.querySelector<HTMLFormElement>("#scrivi")!;
+  for (const chip of document.querySelectorAll<HTMLElement>("[data-ready]"))
+    chip.onclick = (event) => {
+      event.preventDefault();
+      for (const [name, value] of Object.entries(JSON.parse(chip.dataset.ready!) as Record<string, string>)) (form.elements.namedItem(name) as HTMLInputElement).value = value;
+    };
+  // The test leaves without asking and says so to the server.
+  document.querySelector<HTMLButtonElement>("#test")!.addEventListener("click", () => {
+    form.dataset.sure = "1";
+    form.append(Object.assign(document.createElement("input"), { type: "hidden", name: "test", value: "1" }));
+  });
+</script>
+<style>
+  .people {
+    display: grid;
+    gap: 12px;
+    max-height: 420px;
+    margin: 16px 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .people small,
+  .people span {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .people span {
+    color: var(--sub);
+  }
+  .all {
+    margin-top: 16px;
+  }
+  .queue {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hair);
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+// Opens the course without a payment on the site.
+interface Props {
+  back: string;
+  email?: string;
+}
+const { back, email = "" } = Astro.props;
+---
+
+<form class="form give" method="post" action="/api/school/admin">
+  <input type="hidden" name="back" value={back} />
+  {email ? (
+    <input type="hidden" name="emails" value={email} />
+  ) : (
+    <label>
+      Email
+      <textarea name="emails" rows="2" required placeholder="nome@esempio.it" maxlength="20000"></textarea>
+      <small>Più persone insieme? Una email per riga.</small>
+    </label>
+  )}
+  <div class="row">
+    <label>
+      Perché
+      <select name="kind">
+        <option value="regalo">È un regalo</option>
+        <option value="bonifico">Ha pagato fuori dal sito</option>
+      </select>
+    </label>
+    <label data-paid hidden>
+      Quanto ha pagato
+      <input name="euro" inputmode="decimal" placeholder="79" />
+    </label>
+  </div>
+  <label>
+    Nota per te
+    <input name="memo" maxlength="300" placeholder="Per ricordarti il motivo" />
+  </label>
+  <label class="check">
+    <input type="checkbox" name="tell" checked />
+    <span>Manda l’email col link per entrare</span>
+  </label>
+  <button class="go" name="action" value="give">Apri il corso</button>
+</form>
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>(".give")) {
+    const kind = form.querySelector("select")!;
+    const paid = form.querySelector<HTMLElement>("[data-paid]")!;
+    kind.onchange = () => {
+      paid.hidden = kind.value !== "bonifico";
+      paid.querySelector("input")!.required = !paid.hidden;
+    };
+  }
+</script>
+<style>
+  .form textarea {
+    min-height: 0;
+  }
+  .go {
+    justify-self: start;
+  }
+</style>

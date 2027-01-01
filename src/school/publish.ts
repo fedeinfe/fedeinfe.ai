@@ -19,12 +19,14 @@ export function mayUpload(header: string | null, secret: string | undefined) {
 }
 
 const build = /^build-[a-zA-Z0-9]{6,40}$/;
+/** The names a file of a lesson can have. */
+export const fileName = /^[\p{L}\p{N}_-][\p{L}\p{M}\p{N}_. ()-]*$/u;
 /** Where a file of the snapshot goes. Null for anything that is not a known lesson's file. */
 export function place(root: string, version: string, file: string) {
   if (!build.test(version)) return null;
   if (file === "index.json") return join(root, version, file);
   const [slug, name, ...rest] = file.split("/");
-  if (rest.length || !lessons.some((l) => l.slug === slug) || !/^[\p{L}\p{N}_-][\p{L}\p{M}\p{N}_. ()-]*$/u.test(name ?? "") || name.endsWith(".part")) return null;
+  if (rest.length || !lessons.some((l) => l.slug === slug) || !fileName.test(name ?? "") || name.endsWith(".part")) return null;
   return join(root, version, slug, name);
 }
 

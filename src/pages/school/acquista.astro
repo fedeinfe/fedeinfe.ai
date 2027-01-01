@@ -3,27 +3,42 @@ export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import Door from "../../school/Door.astro";
 import Check from "@lucide/astro/icons/check";
-import { sales, demo, student, price as current, seller } from "../../school/server";
-import { minutes, lessons, url } from "../../school/catalog";
-import { launch } from "../../courses/content";
+import { admin, demo, offers, quote, sales, seller, student } from "../../school/server";
+import { length, lessons, library, sample, url } from "../../school/catalog";
+import { claudePro, euro, launch } from "../../courses/content";
 import { contactEmail, callerPhone } from "../../consulting/config";
-const user = student(Astro);
-if (user?.enrolled) return Astro.redirect("/school/area");
-if (!demo && !sales()) return Astro.redirect("/school/#lista");
-if (!user) return Astro.redirect("/school/accedi?next=checkout");
-const price = current();
+import { keys } from "../../school/till";
+import { store, accounts } from "../../school/server";
 const params = Astro.url.searchParams;
+const user = student(Astro);
+// The admin can pay one real euro before the opening, to see the whole round.
+const trial = params.has("prova") && !!admin(Astro) && accounts && !!keys(store());
+if (user?.enrolled && !trial) return Astro.redirect("/school/area");
+if (!sales() && !trial) return Astro.redirect("/school/#lista");
+const typed = params.get("codice") ?? "";
+const price = trial ? { full: 100, cents: 100 } : quote(typed);
+const off = price.cents < price.full;
+const early = offers()[0].price === launch.price;
+const taste = sample();
+const source = (params.get("da") ?? "").toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 40);
+const codes: Record<string, string> = { sconosciuto: "Questo codice non c’è. Controlla come l’hai scritto.", scaduto: "Questo codice è scaduto.", finito: "Questo codice è finito." };
+const errors: Record<string, string> = {
+  email: "Controlla l’email: manca qualcosa.",
+  consensi: "Per pagare servono le due conferme.",
+  fattura: "Per la fattura servono nome, codice fiscale o partita IVA e indirizzo.",
+  limite: "Hai riprovato molte volte. Aspetta un quarto d’ora.",
+  1: "Il pagamento non è partito e non ti ho addebitato niente. Riprova fra poco.",
+};
+const error = errors[params.get("errore") ?? ""];
 ---
 
-<Layout title="Acquista il corso base">
+<Layout title="Acquista il corso">
   <Door>
     {demo && <p class="fine">Acquisto di prova. Nessun addebito.</p>}
-    <h1>Claude per intero</h1>
-    <p class="lead">
-      Appena arriva il pagamento, entri in aula con <strong>{user.email}</strong>.
-    </p>
+    <h1>{trial ? "Acquisto di prova" : "Claude per intero"}</h1>
+    <p class="lead">{trial ? "Paghi davvero un euro, vedi tutto il giro e poi te lo ridai dalla dashboard." : "Paghi e sei in aula: niente password da inventare, entri con la tua email."}</p>
     <ul>
-      {[`${lessons.length} lezioni, ${minutes} minuti di video`, "File, esercizi e aggiornamenti", "Attestato col tuo nome", "Accesso senza scadenza"].map((line) => (
+      {[`${lessons.length} lezioni, ${length()} di video`, "I file per rifare ogni lezione", "Le note, con le mie risposte", "Attestato col tuo nome", "Accesso senza scadenza, aggiornamenti compresi"].map((line) => (
         <li>
           <Check size={22} stroke-width={3.2} /> {line}
         </li>
@@ -35,45 +50,121 @@ const params = Astro.url.searchParams;
     <a class="plain" href="/school/#programma">
       Rivedi il programma
     </a>
-    <form slot="side" class="panel order fields" method="post" action="/api/school/action">
+    <div slot="side" class="panel order">
       <img src="/scuola/base.webp" alt="" width="570" height="570" />
       <p class="total">
-        <strong>{price} €</strong>
-        <span>una volta sola{price === launch.price && `, per i primi ${launch.seats} iscritti. Poi il prezzo sale a ${launch.then}\u00a0€`}</span>
-      </p>
-      <p>
-        <b>Non sono previsti rimborsi.</b> Se non l’hai ancora fatto, prova prima <a href={url(lessons[1])}>la lezione gratis</a>.
-      </p>
-      <p>L’abbonamento a Claude non è incluso. Per iniziare basta il piano gratuito, per alcuni esercizi serve quello a pagamento.</p>
-      <label class="check">
-        <input type="checkbox" name="terms" required />
+        <strong>{euro(price.cents / 100)}</strong>
         <span>
-          Ho letto le{" "}
-          <a href="/school/privacy#condizioni" target="_blank">
-            condizioni di acquisto
-          </a>
-          .
+          {off ? (
+            <>
+              invece di <s>{euro(price.full / 100)}</s>, col codice {price.code}
+            </>
+          ) : (
+            <>una volta sola{early && !trial && `, per i primi ${launch.seats} iscritti. Poi ${euro(launch.then)}`}</>
+          )}
         </span>
-      </label>
-      <label class="check">
-        <input type="checkbox" name="waiver" required />
-        <span>Voglio entrare subito nel corso. So che così perdo il diritto di recesso di 14 giorni.</span>
-      </label>
-      {params.has("annullato") && <p class="notice">Pagamento annullato. Puoi riprovare quando vuoi.</p>}
-      {params.has("errore") && <p class="notice">Il pagamento non è partito. Riprova fra poco.</p>}
-      <button class="button" name="action" value="buy">
-        {demo ? "Simula acquisto" : "Paga con Stripe"} · {price} €
-      </button>
-      {demo && <small>Questa prova sblocca l’aula locale. Alcuni video sono ancora in lavorazione.</small>}
-    </form>
+      </p>
+      <form class="fields" method="post" action="/api/school/action" id="ordine">
+        <input type="hidden" name="code" value={price.code ?? ""} />
+        <input type="hidden" name="source" value={source} />
+        {trial && <input type="hidden" name="trial" value="1" />}
+        {user ? (
+          <p class="who">
+            Il corso si apre per <b>{user.email}</b>.
+          </p>
+        ) : (
+          <label>
+            La tua email
+            <input type="email" name="email" maxlength="120" autocomplete="email" required placeholder="nome@esempio.it" />
+            <small>Con questa entri nel corso. <a href="/school/accedi">Hai già un account?</a></small>
+          </label>
+        )}
+        <details class="bill">
+          <summary>Mi serve la fattura</summary>
+          <div class="fields">
+            <input type="checkbox" name="invoice" id="invoice" hidden />
+            <label>
+              Nome e cognome o ragione sociale
+              <input name="invoice-name" maxlength="120" autocomplete="organization" />
+            </label>
+            <label>
+              Codice fiscale o partita IVA
+              <input name="invoice-tax" maxlength="30" autocapitalize="characters" />
+            </label>
+            <label>
+              Indirizzo, CAP e città
+              <input name="invoice-address" maxlength="200" autocomplete="street-address" />
+            </label>
+            <label>
+              Codice SDI o PEC, se li hai
+              <input name="invoice-sdi" maxlength="80" />
+            </label>
+          </div>
+        </details>
+        <p>L’abbonamento a Claude non è compreso. Per fare gli esercizi serve il piano Pro: {claudePro}, che paghi ad Anthropic.</p>
+        <label class="check">
+          <input type="checkbox" name="terms" required />
+          <span>
+            Ho letto le{" "}
+            <a href="/school/privacy#condizioni" target="_blank">
+              condizioni di acquisto
+            </a>
+            .
+          </span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="waiver" required />
+          <span>Voglio entrare subito nel corso. So che così perdo il diritto di recesso di 14 giorni e che <b>non sono previsti rimborsi</b>.</span>
+        </label>
+        {params.has("annullato") && <p class="notice">Pagamento annullato. Non hai pagato niente e puoi riprovare quando vuoi.</p>}
+        {error && (
+          <p class="notice" role="alert">
+            {error}
+          </p>
+        )}
+        <button class="button" name="action" value="buy">
+          {demo ? "Simula il pagamento" : price.cents ? "Vai al pagamento" : "Apri il corso"} · {euro(price.cents / 100)}
+        </button>
+        <small>
+          Paghi sulla pagina di Stripe con carta, Apple Pay o Google Pay.
+          {taste && library().hasVideo(taste) && (
+            <>
+              {" "}
+              Se non l’hai ancora fatto, prova prima <a href={url(taste)}>la lezione gratis</a>.
+            </>
+          )}
+        </small>
+      </form>
+      {!trial && (
+        <form class="code" method="get" action="/school/acquista">
+          {source && <input type="hidden" name="da" value={source} />}
+          <label>
+            <span class="sr">Codice sconto</span>
+            <input name="codice" maxlength="40" placeholder="Hai un codice?" value={price.code ?? typed} autocomplete="off" autocapitalize="characters" />
+          </label>
+          <button>Applica</button>
+          {price.problem && <p class="notice">{codes[price.problem]}</p>}
+        </form>
+      )}
+    </div>
   </Door>
 </Layout>
+<script>
+  const bill = document.querySelector<HTMLDetailsElement>(".bill")!;
+  const flag = document.querySelector<HTMLInputElement>("#invoice")!;
+  // An open form asks for the details, a closed one forgets them.
+  bill.addEventListener("toggle", () => {
+    flag.checked = bill.open;
+    for (const field of bill.querySelectorAll<HTMLInputElement>("label input")) field.required = bill.open && field.name !== "invoice-sdi";
+  });
+  // Coming back from Stripe with the browser's arrow finds the button ready again.
+  const form = document.querySelector<HTMLFormElement>("#ordine")!;
+  form.addEventListener("submit", () => form.setAttribute("aria-busy", "true"));
+  addEventListener("pageshow", () => form.removeAttribute("aria-busy"));
+</script>
 <style>
   h1 {
     margin-top: 6px;
-  }
-  .lead {
-    overflow-wrap: anywhere;
   }
   ul {
     display: grid;
@@ -100,39 +191,95 @@ const params = Astro.url.searchParams;
     position: relative;
     margin-top: 60px;
   }
-  .order img {
+  .order > img {
     position: absolute;
     right: 10px;
     top: -84px;
-    width: clamp(130px, 14vw, 190px);
+    width: clamp(120px, 13vw, 176px);
     transform: rotate(6deg);
     filter: drop-shadow(0 18px 16px #0006);
   }
   .total {
     display: grid;
     gap: 10px;
-    min-height: 118px;
+    min-height: 104px;
+    margin-bottom: 20px;
     align-content: start;
   }
   .total strong {
-    font: 860 clamp(4rem, 7vw, 5.6rem)/0.85 Archivo, Arial, sans-serif;
+    font: 860 clamp(3.4rem, 6vw, 4.8rem)/0.85 Archivo, Arial, sans-serif;
     letter-spacing: -0.065em;
     color: var(--gold);
   }
   .total span {
+    max-width: 17em;
     font-weight: 700;
     color: #fff;
   }
   .order b {
     color: #fff;
   }
+  .who {
+    overflow-wrap: anywhere;
+  }
   .order .notice {
     color: var(--gold);
     font-weight: 750;
   }
   .order .button {
-    margin-top: 8px;
+    width: 100%;
+    margin-top: 4px;
     min-height: 66px;
     font-size: 1.22rem;
+  }
+  small a {
+    text-decoration: underline;
+  }
+  .bill {
+    border: 0;
+    border-radius: 16px;
+    background: #ffffff12;
+  }
+  .bill summary {
+    padding: 14px 18px;
+    font: 700 1rem/1.4 Manrope, Arial, sans-serif;
+    letter-spacing: 0;
+  }
+  .bill summary::after {
+    content: "+";
+    margin-left: auto;
+    color: var(--gold);
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+  .bill[open] summary::after {
+    content: "−";
+  }
+  .bill .fields {
+    padding: 4px 18px 20px;
+  }
+  .code {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .code input {
+    padding: 11px 16px;
+    text-transform: uppercase;
+  }
+  .code input::placeholder {
+    text-transform: none;
+  }
+  .code button {
+    padding: 0 20px;
+    border-radius: 16px;
+    background: #ffffff1f;
+    font-weight: 750;
+  }
+  .code p {
+    grid-column: 1/-1;
   }
 </style>

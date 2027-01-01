@@ -1,0 +1,207 @@
+---
+export const prerender = false;
+import Shell from "../../../school/admin/Shell.astro";
+import { codes, sales as orders } from "../../../school/admin/data";
+import { date, euros, kinds, moment, number } from "../../../school/admin/say";
+import { price, store } from "../../../school/server";
+import { launch } from "../../../courses/content";
+const params = Astro.url.searchParams;
+const all = orders();
+const list = codes();
+const counted = all.filter((o) => o.kind === "stripe" || o.kind === "bonifico");
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const gross = sum(counted.map((o) => o.cents));
+const back = sum(counted.map((o) => o.returned));
+const filters = {
+  "": ["Tutti", () => true],
+  pagati: ["Pagati", (o) => o.kind !== "regalo" && o.kind !== "prova" && !o.refunded],
+  regali: ["Regali", (o) => o.kind === "regalo"],
+  rimborsati: ["Rimborsati", (o) => o.refunded > 0 || o.returned > 0],
+  fatture: ["Fatture", (o) => !!o.invoice],
+  contestati: ["Contestati", (o) => o.disputed > 0],
+} as Record<string, [string, (o: (typeof all)[number]) => boolean]>;
+const wanted = params.get("mostra") ?? "";
+const pick = filters[wanted] ? wanted : "";
+const shown = all.filter(filters[pick][1]);
+const sold = store().sold();
+// What Stripe keeps is on its own pages: cards of the same area cost 1.5% and 25 cents.
+const today = new Date().toISOString().slice(0, 10);
+const state = (o: (typeof all)[number]) => (o.disputed && !o.refunded ? ["contestato", "Contestato"] : o.refunded ? ["rimborsato", o.kind === "regalo" ? "Tolto" : "Rimborsato"] : o.returned ? ["fermo", `Resi ${euros(o.returned)}`] : ["ok", "Aperto"]);
+---
+
+<Shell title="Vendite" tab="vendite">
+  <Fragment slot="tools">
+    <a class="quiet" href="/api/school/admin/esporta?cosa=vendite" download>Scarica per il commercialista</a>
+    <a class="quiet" href="https://dashboard.stripe.com/payments" target="_blank" rel="noopener">Apri Stripe</a>
+  </Fragment>
+  <section class="grid tiles four">
+    <div class="tile main">
+      <span class="label">Incasso di sempre</span>
+      <strong>{euros(gross - back)}</strong>
+      <small>prima delle commissioni di Stripe{back ? `, tolti ${euros(back)} di rimborsi` : ""}</small>
+    </div>
+    <div class="tile">
+      <span class="label">Vendite</span>
+      <strong>{number(sold)}</strong>
+      <small>{all.filter((o) => o.kind === "regalo").length} regali a parte</small>
+    </div>
+    <div class="tile">
+      <span class="label">In media</span>
+      <strong>{counted.length ? euros(Math.round(gross / counted.length)) : "–"}</strong>
+      <small>a persona</small>
+    </div>
+    <a class="tile" href="/school/admin/impostazioni#prezzi">
+      <span class="label">Prezzo di oggi</span>
+      <strong>{price()} €</strong>
+      <small>{sold < launch.seats ? `per altri ${launch.seats - sold}, poi ${launch.then} €` : "prezzo pieno"}</small>
+    </a>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <h2>Gli ordini</h2>
+      <div class="chips">
+        {Object.entries(filters).map(([key, [label, test]]) => (
+          <a href={key ? "?mostra=" + key : "?"} aria-current={key === pick ? "true" : undefined}>
+            {label} <small>{all.filter(test).length}</small>
+          </a>
+        ))}
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Chi</th><th>Quando</th><th>Come</th><th>Da dove</th><th>Stato</th><th class="num">Importo</th></tr>
+        </thead>
+        <tbody>
+          {shown.slice(0, 300).map((o) => (
+            <tr>
+              <td>
+                {o.student ? (
+                  <a href={"/school/admin/studenti/" + o.student}>
+                    <b>{o.name || o.email}</b>
+                    {o.name && <small>{o.email}</small>}
+                  </a>
+                ) : (
+                  "Account cancellato"
+                )}
+              </td>
+              <td>{moment(o.paid)}</td>
+              <td>
+                {kinds[o.kind]}
+                {o.code && <span class="tag">{o.code}</span>}
+                {o.invoice && <span class:list={["tag", { gold: !o.invoiced }]}>{o.invoiced ? "Fattura " + o.invoiced : "Fattura da fare"}</span>}
+              </td>
+              <td>{o.source || "–"}</td>
+              <td><span class={"state " + state(o)[0]}>{state(o)[1]}</span></td>
+              <td class="num">{o.kind === "regalo" ? "–" : euros(o.cents)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!shown.length && <p class="none">{all.length ? "Nessun ordine di questo tipo." : "Il primo ordine arriva qui, e ti mando un’email."}</p>}
+    </div>
+    <p class="fine">Per rimborsare apri la scheda della persona. «Scarica per il commercialista» dà un file con importi, rimborsi e dati per le fatture.</p>
+  </section>
+
+  <section class="card" id="codici">
+    <div class="head">
+      <h2>Codici sconto</h2>
+      <button class="go" data-open="code">Nuovo codice</button>
+      <p>Chi lo ha lo scrive alla cassa, oppure apre il link e trova lo sconto già messo. Sulla pagina del corso non compare.</p>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Codice</th><th>Cosa fa</th><th>Scade</th><th class="num">Usato</th><th class="num">Incasso</th><th></th></tr>
+        </thead>
+        <tbody>
+          {list.map((c) => (
+            <tr class:list={{ off: c.off }}>
+              <td>
+                <b>{c.code}</b>
+                {c.memo && <small>{c.memo}</small>}
+              </td>
+              <td>{c.cents !== null ? (c.cents ? `Prezzo ${euros(c.cents)}` : "Gratis") : c.percent === 100 ? "Gratis" : `−${c.percent}%`}</td>
+              <td>{c.expires ? date(c.expires) : "mai"}</td>
+              <td class="num">{c.used}{c.places ? ` su ${c.places}` : ""}</td>
+              <td class="num">{euros(c.income)}</td>
+              <td class="num">
+                <span class="ends">
+                  <button class="quiet small" data-copy={`https://fedeinfe.ai/school/acquista?codice=${encodeURIComponent(c.code)}`}>Copia link</button>
+                  <form method="post" action="/api/school/admin">
+                    <input type="hidden" name="back" value="/school/admin/vendite#codici" />
+                    <input type="hidden" name="code" value={c.code} />
+                    <button class="quiet small" name="action" value="codeSwitch">{c.off ? "Accendi" : "Spegni"}</button>
+                  </form>
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!list.length && <p class="none">Ancora nessun codice. Con uno al 100% fai entrare qualcuno senza pagare.</p>}
+    </div>
+  </section>
+
+  <dialog id="code">
+    <h2>Nuovo codice</h2>
+    <form class="form" method="post" action="/api/school/admin">
+      <input type="hidden" name="back" value="/school/admin/vendite#codici" />
+      <label>
+        Codice
+        <input name="code" required maxlength="40" placeholder="AMICI20" autocapitalize="characters" autocomplete="off" />
+        <small>Se c’è già, lo aggiorno.</small>
+      </label>
+      <div class="row">
+        <label>
+          Tipo
+          <select name="type">
+            <option value="sconto">Sconto in %</option>
+            <option value="prezzo">Prezzo fisso in €</option>
+          </select>
+        </label>
+        <label>
+          Quanto
+          <input name="value" required inputmode="decimal" placeholder="20" />
+        </label>
+      </div>
+      <div class="row">
+        <label>
+          Quante volte
+          <input name="places" type="number" min="0" placeholder="Senza limite" />
+        </label>
+        <label>
+          Ultimo giorno
+          <input name="expires" type="date" min={today} />
+        </label>
+      </div>
+      <label>
+        Nota per te
+        <input name="memo" maxlength="120" placeholder="A chi l’hai dato" />
+      </label>
+      <div class="end">
+        <button type="button" class="quiet" data-close>Chiudi</button>
+        <button class="go" name="action" value="code">Salva il codice</button>
+      </div>
+    </form>
+  </dialog>
+</Shell>
+<style>
+  td .tag {
+    margin-left: 8px;
+  }
+  .ends {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .off td {
+    opacity: 0.5;
+  }
+  .off td:last-child {
+    opacity: 1;
+  }
+  .fine {
+    margin-top: 16px;
+  }
+</style>

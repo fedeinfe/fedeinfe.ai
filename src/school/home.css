@@ -26,6 +26,10 @@
   position: sticky;
   top: 40px;
 }
+.program h3 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1;
+}
 .program summary {
   padding: 26px 0;
   font-size: clamp(1.25rem, 2vw, 1.65rem);

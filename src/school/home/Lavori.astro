@@ -1,36 +1,74 @@
 ---
 // Six jobs of the course, done on the screen of the computer. Every request and result comes from the lesson it links to.
+// The folder of lesson 2 is not here: it has the next section to itself.
 const jobs = [
-  { key: "sedi", name: "Confronta i preventivi", ask: "Confronta le tre sedi per 40 persone.", lesson: 7 },
-  { key: "mail", name: "Scrivi la mail", ask: "Conferma il pullman a Viaggi Aurora.", lesson: 16 },
-  { key: "excel", name: "Prepara il budget", ask: "Prepara il budget, coi totali che si aggiornano.", lesson: 9 },
-  { key: "cartella", name: "Riordina la cartella", ask: "Metti in ordine questi 50 file.", lesson: 19 },
-  { key: "posta", name: "Trova chi non ha risposto", ask: "Chi non ha ancora risposto alle mie mail?", lesson: 17 },
-  { key: "errori", name: "Controlla i conti", ask: "Cerca gli errori in questo budget.", lesson: 11 },
+  { key: "preventivi", name: "Confronta i preventivi", ask: "Fammi una tabella e dimmi quanto mi costa davvero ognuno.", lesson: 15 },
+  { key: "contratto", name: "Leggi il contratto", ask: "Sto per firmarlo: dimmi quali clausole mi costano soldi, partendo dalla peggiore.", lesson: 22 },
+  { key: "mail", name: "Scrivi al falegname", ask: "Voglio una mail di dieci righe al massimo, che chieda una data di consegna precisa.", lesson: 4 },
+  { key: "spese", name: "Controlla le spese", ask: "Dimmi se vedi qualcosa di strano e quali abbonamenti sto pagando.", lesson: 20 },
+  { key: "settimana", name: "Prepara la settimana", ask: "Guarda la data di oggi e prepara il piano di questa settimana.", lesson: 16 },
+  { key: "budget", name: "Fai il budget di casa", ask: "Un tetto di spesa per ogni categoria e una barra che si riempie.", lesson: 21 },
 ];
-const venues = [
-  ["Cascina del Lago", "2.700 €"],
-  ["Spazio Officina", "2.920 €"],
-  ["Villa dei Tigli", "3.000 €"],
+type Row = [what: string, detail: string, result: string];
+// The row in saffron is the one to notice.
+const tables: Record<string, { rows: Row[]; best: number; note: string }> = {
+  preventivi: {
+    rows: [
+      ["Spostatutto", "rimontaggio escluso", "1.180 € + ?"],
+      ["Quattro Scatole", "220 € in più per il quarto piano", "1.610 €"],
+      ["Su e Giù", "tutto compreso", "1.540 €"],
+    ],
+    best: 2,
+    note: "Le due sorprese erano scritte a pagina due.",
+  },
+  contratto: {
+    rows: [
+      ["Disdetta", "da mandare almeno", "60 giorni prima"],
+      ["Aumento", "possono dirtelo", "30 giorni prima"],
+      ["Servizio festivi", "nell’allegato", "gratis solo 3 mesi"],
+    ],
+    best: 1,
+    note: "Quando scopri l’aumento può essere tardi per disdire. Claude ti prepara cinque domande per chi te lo fa firmare.",
+  },
+  spese: {
+    rows: [
+      ["Ferramenta Il Bullone", "stesso giorno, due volte", "47,90 €"],
+      ["Palestra Voltalarga", "abbonamento", "34,90 € al mese"],
+      ["App Lumifoto", "abbonamento", "7,49 € al mese"],
+    ],
+    best: 0,
+    note: "Claude scrive anche il messaggio per farti ridare i soldi del doppione.",
+  },
+  settimana: {
+    rows: [
+      ["Riunione con Davide", "si sovrappone alla telefonata", "mer 9:30"],
+      ["Compleanno di nonna", "prima senti tuo fratello per il regalo", "sab 16:30"],
+      ["Torte del mercatino", "a fetta o intere?", "decidi tu"],
+    ],
+    best: 0,
+    note: "Parte da solo ogni lunedì alle 8. Basta che il computer sia acceso, con Claude aperto.",
+  },
+};
+const letter = [
+  "Buongiorno signor Piallati,",
+  "le ante dell’ordine 214, per cui ho versato un acconto di 800 euro, erano promesse per il 10 dicembre.",
+  "Le chiedo di comunicarmi una data di consegna precisa.",
+  "Cordiali saluti, Elena Diprova",
 ];
-// The big number is what is left: a total in the thousands looks like the price of the course.
-const budget = [
-  ["Sede", "2.700", "2.790"],
-  ["Pullman", "780", ""],
-  ["Attività", "1.200", "1.260"],
-  ["Materiali", "320", "336"],
-  ["Fotografo", "450", ""],
+// November in the lesson: what was spent out of each ceiling, in hundredths.
+const bars: [string, string, number][] = [
+  ["Casa", "oltre di 170,75 €", 114],
+  ["Spesa", "restano 41,05 €", 91],
+  ["Trasporti", "restano 15,80 €", 92],
+  ["Salute", "oltre di 46,05 €", 131],
 ];
-const folders = ["foto", "preventivi", "ricevute"];
-// Where each file comes from before it lands in its folder.
-const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130, y: -30 - ((i * 71) % 120), r: ((i * 53) % 140) - 70 }));
 ---
 
 <section id="lavori" class="band blue">
   <div class="wrap jobs" data-jobs-demo>
     <div class="left">
       <h2 data-reveal>Dai un lavoro a Claude.</h2>
-      <p class="lead" data-reveal>Scegli un esempio e guarda il risultato. Nel corso li provi tutti e sei, con i file che ti do io.</p>
+      <p class="lead" data-reveal>Scegli un esempio e guarda il risultato. Nel corso li rifai tutti e sei, con i file che ti do io. Poi con i tuoi.</p>
       <div class="list">
         {jobs.map((job, i) => (
           <button type="button" aria-pressed={i === 0 ? "true" : "false"} data-job={job.key}>
@@ -42,143 +80,60 @@ const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130
     </div>
     <div class="monitor" data-reveal>
       <div class="screen" aria-live="off">
-        {jobs.map((job, i) => (
-          <div class="job" data-panel={job.key} hidden={i > 0}>
-            <p class="ask">{job.ask}</p>
-            {job.key === "sedi" && (
-              <div class="reply">
-                <table>
-                  <tbody>
-                    {venues.map(([name, total], n) => (
-                      <tr class:list={{ best: n === 0 }} style={`--n:${n}`}>
-                        <td>{name}</td>
-                        <td>{total}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p class="note" style="--n:4">
-                  Nel preventivo della Villa manca un allegato. Chiedilo prima di decidere.
-                </p>
-              </div>
-            )}
-            {job.key === "mail" && (
-              <div class="reply letter">
-                {[
-                  "Buongiorno,",
-                  "confermo il pullman per venerdì 18 giugno.",
-                  "Siamo in 40 e partiamo alle 8:30.",
-                  "Mi manda due righe di conferma?",
-                  "Grazie e buon lavoro",
-                ].map((line, n) => (
-                  <p style={`--n:${n}`}>
-                    <span>{line}</span>
+        {jobs.map((job, i) => {
+          const table = tables[job.key];
+          return (
+            <div class="job" data-panel={job.key} hidden={i > 0}>
+              <p class="ask">{job.ask}</p>
+              {table && (
+                <div class="outcome">
+                  <table>
+                    <tbody>
+                      {table.rows.map(([what, detail, result], n) => (
+                        <tr class:list={{ best: n === table.best }} style={`--n:${n * 1.6}`}>
+                          <td>
+                            {what}
+                            <small>{detail}</small>
+                          </td>
+                          <td>{result}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p class="note" style="--n:7">
+                    {table.note}
                   </p>
-                ))}
-                <p class="note" style="--n:6">
-                  La invii tu, dopo averla letta.
-                </p>
-              </div>
-            )}
-            {job.key === "excel" && (
-              <div class="reply">
-                <table class="grid">
-                  <tbody>
-                    <tr class="people" style="--n:0">
-                      <td>Persone</td>
-                      <td>
-                        <span class="swap">
-                          <i>40</i>
-                          <i>42</i>
-                        </span>
-                      </td>
-                    </tr>
-                    {budget.map(([name, from, to], n) => (
-                      <tr style={`--n:${n + 1}`}>
-                        <td>{name}</td>
-                        <td>
-                          {to ? (
-                            <span class="swap">
-                              <i>{from}</i>
-                              <i>{to}</i>
-                            </span>
-                          ) : (
-                            from
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                    <tr class="sum" style="--n:6">
-                      <td>Avanzano</td>
-                      <td>
-                        <span class="swap">
-                          <i>550 €</i>
-                          <i>384 €</i>
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {job.key === "cartella" && (
-              <div class="reply">
-                <div class="folders">
-                  {folders.map((name, f) => (
-                    <div>
-                      <div class="pile">
-                        {files.slice(f * 17, f * 17 + 17).map((file, n) => (
-                          <i style={`--dx:${file.x}px;--dy:${file.y}px;--dr:${file.r}deg;--n:${n * 0.6 + f * 2}`} />
-                        ))}
-                      </div>
-                      <strong>{name}</strong>
-                    </div>
-                  ))}
                 </div>
-                <p class="note" style="--n:12">
-                  Prima ti mostra come li divide e aspetta il tuo sì.
-                </p>
-              </div>
-            )}
-            {job.key === "posta" && (
-              <div class="reply">
-                <table>
-                  <tbody>
-                    <tr style="--n:0">
-                      <td>Cascina del Lago</td>
-                      <td>ha risposto</td>
-                    </tr>
-                    <tr style="--n:1">
-                      <td>Viaggi Aurora</td>
-                      <td>ha risposto</td>
-                    </tr>
-                    <tr class="best" style="--n:3">
-                      <td>Squadra Aperta</td>
-                      <td>non ha risposto</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <p class="note" style="--n:5">
-                  Ti scrive anche il sollecito.
-                </p>
-              </div>
-            )}
-            {job.key === "errori" && (
-              <div class="reply check">
-                <p style="--n:0">Villa dei Tigli</p>
-                <p class="wrong" style="--n:1">
-                  <span>75 € × 40 persone</span>
-                </p>
-                <p class="right" style="--n:4">
-                  75 € × 50 persone
-                </p>
-                <p class="note" style="--n:6">
-                  La Villa fa pagare almeno 50 persone, anche se siete in 40.
-                </p>
-              </div>
-            )}
-          </div>
-        ))}
+              )}
+              {job.key === "mail" && (
+                <div class="outcome letter">
+                  {letter.map((line, n) => (
+                    <p style={`--n:${n}`}>
+                      <span>{line}</span>
+                    </p>
+                  ))}
+                  <p class="note" style="--n:12">
+                    L’ordine, la data e l’acconto li ha presi dalla tua richiesta.
+                  </p>
+                </div>
+              )}
+              {job.key === "budget" && (
+                <div class="outcome bars">
+                  {bars.map(([name, state, full], n) => (
+                    <p class:list={{ over: full > 100 }} style={`--n:${n * 1.6};--full:${Math.min(full, 100)}%`}>
+                      <span>{name}</span>
+                      <span>{state}</span>
+                      <i />
+                    </p>
+                  ))}
+                  <p class="note" style="--n:8">
+                    Cambi un numero dal telefono e lo ritrovi sul computer.
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div class="chin" aria-hidden="true">
         <span></span>
@@ -346,19 +301,19 @@ const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130
     line-height: 1.35;
     animation: pop 0.4s var(--spring) both;
   }
-  .reply {
+  .outcome {
     flex: 1;
     display: flex;
     flex-direction: column;
     font-size: clamp(1.05rem, 1.35vw, 1.2rem);
   }
-  .reply :is(tr, p, .pile i) {
+  .outcome :is(tr, p) {
     --at: calc(0.55s + var(--n, 0) * 0.17s);
   }
-  .reply :is(tr, > p) {
+  .outcome :is(tr, > p) {
     animation: up 0.42s var(--at) var(--ease) both;
   }
-  .reply .note {
+  .outcome .note {
     margin-top: auto;
     padding-top: 14px;
     color: var(--gold);
@@ -390,33 +345,6 @@ const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130
   .best td:last-child {
     border-radius: 0 12px 12px 0;
   }
-  .grid td {
-    padding: 8px 14px;
-  }
-  .people td:last-child {
-    box-shadow: inset 0 0 0 3px var(--gold);
-    border-radius: 6px;
-  }
-  .sum td {
-    border: 0;
-    padding-top: 12px;
-    font: 840 clamp(1.3rem, 2vw, 1.7rem)/1 Archivo, Arial, sans-serif;
-    letter-spacing: -0.04em;
-    color: var(--gold);
-  }
-  .swap {
-    display: inline-grid;
-    justify-items: end;
-    overflow: hidden;
-  }
-  .swap i {
-    grid-area: 1/1;
-    font-style: normal;
-    animation: leave 0.4s 2.7s var(--ease) both;
-  }
-  .swap i + i {
-    animation-name: enter;
-  }
   .letter {
     gap: 9px;
     line-height: 1.45;
@@ -428,62 +356,42 @@ const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130
     display: inline-block;
     animation: type 0.55s calc(0.5s + var(--n) * 0.42s) steps(26) both;
   }
-  .folders {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    text-align: center;
-  }
-  .pile {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    align-content: end;
-    gap: 5px;
-    height: 132px;
-    padding: 12px;
-    border-radius: 5px 18px 18px 18px;
-    background: #ffffff17;
-  }
-  .pile i {
-    aspect-ratio: 0.78;
-    border-radius: 4px;
-    background: var(--gold);
-    animation: file 0.75s var(--at) var(--ease) both;
-  }
-  .folders > :nth-child(2) i {
-    background: var(--pink);
-  }
-  .folders > :nth-child(3) i {
-    background: #7f9bff;
-  }
-  .folders strong {
+  td small {
     display: block;
-    margin-top: 10px;
-    font-size: 1.02rem;
-  }
-  .check {
-    gap: 12px;
-  }
-  .check > p:not(.note) {
-    font: 780 clamp(1.4rem, 2.5vw, 2.1rem)/1.15 Archivo, Arial, sans-serif;
-    letter-spacing: -0.04em;
-  }
-  .check > p:first-child {
+    margin-top: 2px;
     color: #c9c1b4;
-    font-size: 1.1rem;
-    letter-spacing: -0.02em;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
-  .wrong span {
-    background: linear-gradient(var(--red), var(--red)) no-repeat 0 56%/0 5px;
-    animation: strike 0.5s 1.35s var(--ease) both;
+  td:last-child {
+    white-space: nowrap;
   }
-  .right {
-    width: fit-content;
-    padding: 6px 14px;
-    margin-left: -14px;
-    border-radius: 12px;
-    background: var(--gold);
-    color: var(--ink) !important;
+  .best small {
+    color: inherit;
+  }
+  .bars {
+    gap: 15px;
+  }
+  .bars p:not(.note) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 12px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .bars i {
+    grid-column: 1/-1;
+    height: 16px;
+    border-radius: 5px;
+    background: linear-gradient(var(--gold), var(--gold)) no-repeat 0 0 / var(--full) 100% #ffffff24;
+    animation: grow 0.8s var(--at) var(--ease) both;
+  }
+  .bars .over i {
+    background-image: linear-gradient(var(--red), var(--red));
+  }
+  .bars .over span + span {
+    color: #ff8a72;
   }
 
   @keyframes fill {
@@ -511,35 +419,9 @@ const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130
       clip-path: inset(0);
     }
   }
-  @keyframes leave {
-    to {
-      transform: translateY(-110%);
-      opacity: 0;
-    }
-  }
-  @keyframes enter {
+  @keyframes grow {
     from {
-      transform: translateY(110%);
-      opacity: 0;
-    }
-  }
-  @keyframes strike {
-    to {
-      background-size: 100% 5px;
-    }
-  }
-  @keyframes file {
-    from {
-      opacity: 0;
-      transform: translate(var(--dx), var(--dy)) rotate(var(--dr)) scale(1.5);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .swap i:first-child {
-      opacity: 0;
-    }
-    .wrong span {
-      background-size: 100% 5px;
+      background-size: 0 100%;
     }
   }
   @media (max-width: 860px) {
@@ -570,15 +452,24 @@ const files = Array.from({ length: 50 }, (_, i) => ({ x: ((i * 137) % 260) - 130
       display: none;
     }
     .screen {
-      height: 420px;
+      height: 480px;
     }
     td {
-      padding-inline: 10px;
+      padding: 11px 10px;
+    }
+    .outcome {
+      font-size: 1rem;
+    }
+    td small {
+      font-size: 0.86rem;
     }
   }
   @media (max-width: 370px) {
     .screen {
-      height: 470px;
+      height: 580px;
+    }
+    td:last-child {
+      white-space: normal;
     }
   }
 </style>

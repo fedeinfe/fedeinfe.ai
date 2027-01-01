@@ -1,0 +1,86 @@
+---
+// What people say after the last lesson. Only reviews somebody wrote and agreed to show, chosen in the dashboard: with none, the section is not there.
+import { accounts, store } from "../server";
+const said = accounts
+  ? store().all<{ stars: number; text: string; name: string }>(
+      "SELECT r.stars,r.text,s.name FROM reviews r JOIN students s ON s.id=r.student WHERE r.shown=1 AND r.public=1 AND r.text!='' ORDER BY r.created DESC LIMIT 9",
+    )
+  : [];
+/** "Anna B.": enough to be a person, not enough to be found. */
+const short = (name: string) => {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  return first ? first + (rest.length ? ` ${rest.at(-1)![0]}.` : "") : "Chi ha finito il corso";
+};
+---
+
+{said.length > 0 && (
+  <section id="parole" class="band blue">
+    <div class="wrap">
+      <h2 data-reveal>Chi l’ha finito.</h2>
+      <p class="lead" data-reveal>Può scrivere qui solo chi ha completato tutte le lezioni. Queste le ho scelte io.</p>
+      <div class:list={["said", { few: said.length === 2, one: said.length === 1 }]}>
+        {said.map((r, i) => (
+          <figure data-reveal style={`--i:${i % 3}`}>
+            <p class="stars" role="img" aria-label={`${r.stars} su 5`}>{[1, 2, 3, 4, 5].map((n) => <i class:list={{ on: n <= r.stars }}></i>)}</p>
+            <blockquote>{r.text}</blockquote>
+            <figcaption>{short(r.name)}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+<style>
+  .said {
+    columns: 3;
+    column-gap: clamp(14px, 1.7vw, 24px);
+    margin-top: clamp(32px, 4vw, 54px);
+  }
+  .said.few {
+    columns: 2;
+  }
+  .said.one {
+    columns: 1;
+    max-width: 820px;
+  }
+  figure {
+    display: grid;
+    gap: 16px;
+    margin: 0 0 clamp(14px, 1.7vw, 24px);
+    padding: clamp(22px, 2.3vw, 32px);
+    border-radius: 32px;
+    background: #fff;
+    color: #14110f;
+    break-inside: avoid;
+  }
+  blockquote {
+    margin: 0;
+    font-size: 1.16rem;
+    font-weight: 650;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  figcaption {
+    font-weight: 800;
+  }
+  .stars {
+    display: flex;
+    gap: 5px;
+    margin: 0;
+  }
+  .stars i {
+    width: 18px;
+    height: 18px;
+    background: #14110f1f;
+  }
+  .stars .on {
+    background: #ffc53d;
+  }
+  @media (max-width: 900px) {
+    .said,
+    .said.few {
+      columns: 1;
+    }
+  }
+</style>

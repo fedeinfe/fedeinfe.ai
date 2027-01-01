@@ -1,0 +1,252 @@
+---
+export const prerender = false;
+import Shell from "../../../school/admin/Shell.astro";
+import Columns from "../../../school/admin/Columns.astro";
+import Opening from "../../../school/admin/Opening.astro";
+import Give from "../../../school/admin/Give.astro";
+import { events, overview, todo } from "../../../school/admin/data";
+import { ago, euros, number, percent } from "../../../school/admin/say";
+import { lesson, required } from "../../../school/catalog";
+import { price, sales, store } from "../../../school/server";
+import { launch } from "../../../courses/content";
+const spans = [7, 30, 90];
+const asked = Number(Astro.url.searchParams.get("giorni"));
+const span = spans.includes(asked) ? asked : 30;
+const d = overview(span);
+const open = sales();
+const jobs = todo();
+const last = events();
+const left = Math.max(0, launch.seats - store().sold());
+const change = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : null);
+const delta = change(d.income.now, d.income.before);
+const top = Math.max(1, d.funnel[0].n);
+const verbs: Record<string, string> = { vendita: "ha comprato il corso", regalo: "ha ricevuto il corso in regalo", attestato: "ha finito il corso" };
+const say = (e: (typeof last)[number]) => (e.type === "lezione" ? `ha finito la lezione ${e.text}` : e.type === "domanda" ? `ti ha scritto dalla lezione ${e.text}` : verbs[e.type]);
+---
+
+<Shell title="Panoramica" tab="">
+  <div slot="tools" class="chips">
+    {spans.map((n) => (
+      <a href={"?giorni=" + n} aria-current={n === span ? "true" : undefined}>
+        {n} giorni
+      </a>
+    ))}
+  </div>
+
+  {!open && (
+    <section class="card opening">
+      <div class="head">
+        <h2>Per aprire le vendite</h2>
+        <p>Cinque passi. Quelli col segno verde sono già a posto.</p>
+      </div>
+      <Opening back="/school/admin" />
+    </section>
+  )}
+
+  {jobs.length > 0 && (
+    <nav class="jobs" aria-label="Da fare">
+      {jobs.map((job) => (
+        <a class:list={{ urgent: job.urgent }} href={job.href}>
+          {job.text}
+        </a>
+      ))}
+    </nav>
+  )}
+
+  <section class="grid tiles" aria-label="I numeri">
+    <a class="tile main" href="/school/admin/vendite">
+      <span class="label">Incasso, ultimi {span} giorni</span>
+      <strong>{euros(d.income.now)}</strong>
+      <small>
+        {delta === null ? `${euros(d.income.total)} da sempre` : `${delta >= 0 ? "+" : ""}${delta}% sui ${span} giorni prima`}
+      </small>
+    </a>
+    <a class="tile" href="/school/admin/vendite">
+      <span class="label">Vendite</span>
+      <strong>{number(d.sold.now)}</strong>
+      <small>{price() === launch.price ? `Ne restano ${left} a ${launch.price} €` : `Prezzo pieno, ${price()} €`}</small>
+    </a>
+    <a class="tile" href="/school/admin/studenti">
+      <span class="label">Iscritti</span>
+      <strong>{number(d.students)}</strong>
+      <small>{d.fresh ? `+${d.fresh} in ${span} giorni` : "nessuno di nuovo"}</small>
+    </a>
+    <a class="tile" href="/school/admin/statistiche">
+      <span class="label">Hanno studiato</span>
+      <strong>{number(d.active)}</strong>
+      <small>negli ultimi 7 giorni</small>
+    </a>
+    <a class="tile" href="/school/admin/statistiche">
+      <span class="label">Corso fatto, in media</span>
+      <strong>{percent(d.done)}</strong>
+      <small>{d.finished === 1 ? "1 persona l’ha finito" : d.finished ? `${d.finished} l’hanno finito` : "nessuno l’ha ancora finito"}</small>
+    </a>
+  </section>
+
+  <section class="card">
+    <div class="head">
+      <h2>Incasso al giorno</h2>
+      <p>Al netto dei rimborsi. Regali e prove non contano.</p>
+    </div>
+    <Columns points={d.daily.map((p) => ({ day: p.day, value: p.cents / 100, text: `${euros(p.cents)}${p.sales ? ` · ${p.sales} vendit${p.sales > 1 ? "e" : "a"}` : ""}` }))} scale={(n) => n + " €"} least={200} label="Incasso" />
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <div class="head">
+        <h2>Dalla pagina al corso</h2>
+        <p>Persone in {span} giorni, contate una volta al giorno e senza cookie.</p>
+      </div>
+      <div class="ranks">
+        {d.funnel.map((step) => (
+          <div>
+            <span>{step.name}</span>
+            <b>
+              {number(step.n)}
+              <small>{d.funnel[0].n ? percent(step.n / top) : ""}</small>
+            </b>
+            <span class="bar" style={`--share:${Math.min(1, step.n / top)}`}>
+              <i></i>
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+    <section class="card">
+      <div class="head">
+        <h2>Da dove arrivano</h2>
+        <p>Per dare un nome a un link, aggiungi in fondo <code>?da=nome</code>.</p>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Provenienza</th>
+              <th class="num">Visite</th>
+              <th class="num">Vendite</th>
+              <th class="num">Incasso</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.sources.slice(0, 7).map((s) => (
+              <tr>
+                <td>{s.name}</td>
+                <td class="num">{number(s.visits)}</td>
+                <td class="num">{s.sales}</td>
+                <td class="num">{euros(s.cents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!d.sources.length && <p class="none">Ancora nessuna visita.</p>}
+      </div>
+    </section>
+  </div>
+
+  <div class="grid wide">
+    <section class="card">
+      <div class="head">
+        <h2>Le ultime cose</h2>
+      </div>
+      <ul class="feed">
+        {last.map((e) => (
+          <li>
+            <span class={"dot " + e.type}></span>
+            <span>
+              {e.id ? <a href={"/school/admin/studenti/" + e.id}><b>{e.who}</b></a> : <b>{e.who}</b>} {say(e)}
+              {e.type === "lezione" && <small>{lesson(Number(e.text))?.title}</small>}
+            </span>
+            <time>{ago(e.at)}</time>
+          </li>
+        ))}
+      </ul>
+      {!last.length && <p class="none">Qui vedi chi compra, chi finisce una lezione e chi ti scrive.</p>}
+    </section>
+    <section class="card">
+      <div class="head">
+        <h2>Apri il corso a qualcuno</h2>
+        <p>Un regalo, un collaboratore, chi ti ha pagato con bonifico.</p>
+      </div>
+      <Give back="/school/admin" />
+    </section>
+  </div>
+  <p class="fine">{required().length} lezioni servono per l’attestato. I numeri non contano il tuo account.</p>
+</Shell>
+<style>
+  .opening {
+    margin-bottom: 16px;
+  }
+  .jobs {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    position: static !important;
+    padding: 0 !important;
+  }
+  .jobs a {
+    min-height: 40px;
+    border-radius: 12px;
+    background: #ffffff14;
+    color: #fff;
+  }
+  .jobs .urgent {
+    background: var(--red);
+    color: var(--ink);
+  }
+  .jobs .urgent:hover {
+    background: #ff6a4d;
+    color: var(--ink);
+  }
+  code {
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: #ffffff1c;
+    color: #fff;
+    font: 500 0.88rem Plex, monospace;
+  }
+  .feed {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .feed li {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 14px;
+    padding: 11px 0;
+  }
+  .feed li + li {
+    border-top: 1px solid var(--hair);
+  }
+  .feed a:hover {
+    color: var(--gold);
+  }
+  .feed small {
+    display: block;
+  }
+  .feed time {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    margin-top: 6px;
+    background: var(--muted);
+  }
+  .dot.vendita {
+    background: var(--gold);
+  }
+  .dot.attestato {
+    background: var(--pink);
+  }
+  .dot.domanda {
+    background: var(--red);
+  }
+  .fine {
+    margin-top: 18px;
+  }
+</style>

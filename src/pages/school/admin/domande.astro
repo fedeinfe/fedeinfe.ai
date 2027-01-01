@@ -1,0 +1,128 @@
+---
+export const prerender = false;
+import Shell from "../../../school/admin/Shell.astro";
+import { questions, reviews } from "../../../school/admin/data";
+import { ago, initials, moment } from "../../../school/admin/say";
+import { everything } from "../../../school/catalog";
+const all = questions();
+const open = all.filter((q) => !q.replied);
+const closed = all.filter((q) => q.replied);
+const opinions = reviews();
+const lessonOf = (id: number) => everything.find((l) => l.id === id);
+const average = opinions.length ? opinions.reduce((t, r) => t + r.stars, 0) / opinions.length : 0;
+---
+
+<Shell title="Domande" tab="domande" intro="Le note degli studenti con @fedeinfe. La tua risposta arriva nella lezione e per email.">
+  {open.map((q) => (
+    <section class="card q" id={"q-" + q.id}>
+      <p class="who">
+        <span class="face">{initials(q.name, q.email)}</span>
+        <span>
+          <a href={"/school/admin/studenti/" + q.student}><b>{q.name || q.email}</b></a>
+          <small><a href={"/school/admin/corso/" + q.lesson}>Lezione {q.lesson}, {lessonOf(q.lesson)?.title}</a> · {ago(q.updated)}</small>
+        </span>
+      </p>
+      <blockquote>{q.text}</blockquote>
+      <form class="form" method="post" action="/api/school/admin">
+        <input type="hidden" name="back" value="/school/admin/domande" />
+        <input type="hidden" name="question" value={q.id} />
+        <textarea name="reply" rows="4" maxlength="5000" required placeholder="La tua risposta" aria-label="Risposta"></textarea>
+        <div class="line">
+          <button class="go" name="action" value="reply">Rispondi</button>
+          <button class="quiet" name="action" value="dismiss" formnovalidate>Non serve risposta</button>
+        </div>
+      </form>
+    </section>
+  ))}
+  {!open.length && <section class="card"><p class="none">Nessuna domanda aperta. Quando qualcuno scrive @fedeinfe in una nota ti arriva un’email e la trovi qui.</p></section>}
+
+  {closed.length > 0 && (
+    <section class="card">
+      <details>
+        <summary>Già viste ({closed.length})</summary>
+        {closed.slice(0, 100).map((q) => (
+          <div class="old">
+            <p><a href={"/school/admin/studenti/" + q.student}><b>{q.name || q.email}</b></a> · lezione {q.lesson} · {moment(q.replied)}</p>
+            <blockquote>{q.text}</blockquote>
+            {q.reply && <blockquote class="mine">{q.reply}</blockquote>}
+          </div>
+        ))}
+      </details>
+    </section>
+  )}
+
+  <section class="card" id="recensioni">
+    <div class="head">
+      <h2>Recensioni</h2>
+      {opinions.length > 0 && <b>{average.toLocaleString("it-IT", { maximumFractionDigits: 1 })} su 5, {opinions.length} vot{opinions.length > 1 ? "i" : "o"}</b>}
+      <p>Le scrive chi ha finito il corso. Sulla pagina di vendita vanno solo quelle che pubblichi tu, e solo se la persona ha detto di sì.</p>
+    </div>
+    <div class="grid two">
+      {opinions.map((r) => (
+        <article>
+          <p class="stars" aria-label={`${r.stars} su 5`}>{[1, 2, 3, 4, 5].map((n) => <i class:list={{ on: n <= r.stars }}></i>)}</p>
+          <p class="text">{r.text || "Ha lasciato solo il voto."}</p>
+          <p><a href={"/school/admin/studenti/" + r.student}><b>{r.name || r.email}</b></a></p>
+          {r.public && r.text ? (
+            <form method="post" action="/api/school/admin">
+              <input type="hidden" name="back" value="/school/admin/domande#recensioni" />
+              <input type="hidden" name="student" value={r.student} />
+              <button class={r.shown ? "quiet small" : "go small"} name="action" value="review">{r.shown ? "Togli dal sito" : "Pubblica sul sito"}</button>
+            </form>
+          ) : (
+            <small>{r.text ? "Non vuole che sia pubblica." : ""}</small>
+          )}
+        </article>
+      ))}
+    </div>
+    {!opinions.length && <p class="none">La prima arriva quando qualcuno finisce il corso.</p>}
+  </section>
+</Shell>
+<style>
+  .q .who {
+    color: #fff;
+  }
+  .q small a:hover {
+    color: var(--gold);
+  }
+  blockquote {
+    margin: 14px 0;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: #ffffff10;
+    font-size: 1.05rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mine {
+    margin-left: 26px;
+    background: color-mix(in srgb, var(--gold) 16%, #1d1814);
+  }
+  .old {
+    padding-top: 16px;
+  }
+  article {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: #ffffff0d;
+  }
+  .text {
+    color: #fff;
+    font-weight: 600;
+  }
+  .stars {
+    display: flex;
+    gap: 4px;
+  }
+  .stars i {
+    width: 16px;
+    height: 16px;
+    background: #ffffff24;
+  }
+  .stars .on {
+    background: var(--gold);
+  }
+</style>

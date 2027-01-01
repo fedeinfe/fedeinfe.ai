@@ -3,8 +3,9 @@ export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import { limits } from "../../courses/config";
 import { euro, launch } from "../../courses/content";
-import { demo, seller } from "../../school/server";
-const address = !demo && seller() ? ", " + seller() : "";
+import { demo, sales, seller } from "../../school/server";
+// The address is public from the day people can buy.
+const address = !demo && sales() ? ", " + seller() : "";
 ---
 
 <Layout title="Privacy e condizioni">
@@ -31,13 +32,21 @@ const address = !demo && seller() ? ", " + seller() : "";
     <h2>La tua aula</h2>
     <p>
       Il link di accesso arriva tramite Resend e scade dopo 15 minuti. Un cookie di sessione ti tiene connesso per 30 giorni.
-      Salvo email, nome facoltativo, accessi ai corsi acquistati, progressi, appunti e risposte per offrirti il servizio. Puoi
-      cancellare il tuo account dall’aula. Evita di scrivere dati sensibili o dei clienti negli esercizi.
+      Salvo email, nome facoltativo, corsi acquistati, lezioni seguite, minuti di video visti, risposte e note, per offrirti il servizio e
+      capire quali lezioni migliorare. Puoi cancellare il tuo account dall’aula: i dati spariscono subito, e
+      dalle copie di sicurezza entro 14 giorni. Agli iscritti scrivo ogni tanto per il corso: i messaggi a tutti li spegni dalla tua aula.
+    </p>
+    <p>
+      Le note sono tue e non le apro. Quando in una nota scrivi @fedeinfe, quella nota mi arriva: la leggo e ti rispondo nella lezione e per
+      email. Evita di scriverci dati sensibili o di altre persone.
     </p>
     <p>
       Se provi una lezione senza accedere, i tuoi progressi restano nel browser. Resta lì anche la firma che disegni sull’attestato nella pagina
       iniziale: non mi arriva, e la cancelli dallo stesso riquadro. Su un dispositivo condiviso puoi cancellarli
       dalla lezione. Le iscrizioni alla lista d’attesa si gestiscono separatamente.
+    </p>
+    <p>
+      Conto le visite alla pagina del corso senza cookie e senza salvare chi sei: resta solo il numero del giorno e il sito da cui arrivi.
     </p>
     <h2 id="condizioni">Condizioni di acquisto</h2>
     <p>
@@ -51,8 +60,8 @@ const address = !demo && seller() ? ", " + seller() : "";
     </p>
     <p>
       Stripe gestisce il pagamento. La School conserva il riferimento dell’operazione, il suo stato e la data del tuo consenso per riconoscere l’acquisto,
-      senza ricevere i dati della carta. L’accesso si attiva alla conferma del pagamento. I documenti contabili restano separati
-      dai dati didattici.
+      senza ricevere i dati della carta. L’accesso si attiva alla conferma del pagamento. Se chiedi la fattura, conservo i dati che mi lasci
+      per il tempo previsto dalla legge. I documenti contabili restano separati dai dati didattici.
     </p>
     <p>
       Il corso è un contenuto digitale e si apre appena il pagamento è confermato. Quando compri, chiedi di iniziare subito e

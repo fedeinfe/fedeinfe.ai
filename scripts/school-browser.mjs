@@ -1,5 +1,6 @@
 // Run against the loopback dev server and imported course content only.
-// Three parts that share nothing run at the same time: the sales page, a guest's lessons and a student's account.
+// Parts that share nothing run at the same time: the sales page, a guest's lessons, a student's account and the dashboard.
+// It wants the invented people of scripts/school-demo.mjs.
 import { chromium } from "playwright";
 import { strict as assert } from "node:assert";
 import units from "../src/school/program.json" with { type: "json" };
@@ -112,16 +113,16 @@ async function sales(width) {
     }
   await page.setViewportSize({ width, height: 900 });
   await page.locator(".hero [data-free]").click();
-  await page.waitForURL(base + "lezioni/02-chiedere-bene");
+  await page.waitForURL(base + "lezioni/02-primo-lavoro-sui-file");
   await page.goto(base);
   await page.locator("[data-main]").click();
-  await page.waitForURL(base + "accedi?next=checkout");
+  await page.waitForURL(base + "acquista");
   console.log(`Sales page at ${width} px: courses, jobs, signature, hours, bar and local signup OK`);
 }
 
 async function guest() {
   const page = await tab(390);
-  await page.goto(base + "lezioni/02-chiedere-bene");
+  await page.goto(base + "lezioni/02-primo-lavoro-sui-file");
   await page.waitForFunction(() => document.querySelector("video")?.readyState >= 1);
   await page.locator("video").evaluate((v) => {
     v.currentTime = 47;
@@ -130,10 +131,9 @@ async function guest() {
   await page.reload();
   await page.waitForFunction(() => document.querySelector("video")?.currentTime === 47);
   console.log("Public video and local resume OK");
-  await page.goto(base + "lezioni/07-documenti-e-foto");
   await page.locator(".tabs [href='#file']").click();
-  const pdf = await page.request.get(host + (await page.locator(".download").first().getAttribute("href")));
-  assert.equal((await pdf.body()).subarray(0, 4).toString(), "%PDF");
+  const zip = await page.request.get(host + (await page.locator(".download").first().getAttribute("href")));
+  assert.equal((await zip.body()).subarray(0, 2).toString(), "PK");
   await page.locator(".tabs [href='#esercizio']").click();
   await page.locator("[data-choice=no]").first().click();
   assert.match(await page.locator("#feedback").innerText(), /Riprova/);
@@ -146,39 +146,46 @@ async function guest() {
   assert.equal(await page.inputValue("#answer"), "Sola prova sul telefono");
   assert.equal((await page.request.head(movie)).status(), 404);
   assert.equal((await post(page, "progress", { lesson: 1, seconds: 100 })).status(), 401);
-  console.log("Free PDF, quiz, guest saves and access gates OK");
+  console.log("Free lesson files, quiz, guest saves and access gates OK");
 }
 
 async function account() {
   const email = "test+" + Date.now() + "@example.test";
-  async function login(page, checkout = false) {
-    await page.goto(base + "accedi" + (checkout ? "?next=checkout" : ""));
+  async function login(page) {
+    await page.goto(base + "accedi");
     await page.fill("input[name=email]", email);
     await page.check("[name=privacy]");
     await page.locator("form.fields .button").click();
     await page.locator("#open").click();
-    await page.waitForURL(base + (checkout ? "acquista" : "area"));
+    await page.waitForURL(base + "area");
   }
   const saved = (page) => page.waitForFunction(() => document.querySelector("[data-state]").textContent === "Salvato nell’aula");
   const [a, b] = await Promise.all([tab(1400), tab(390)]);
-  await login(a, true);
-  assert.equal((await a.request.head(movie)).status(), 404);
+  // No account first: email, two consents and payment on one page, then straight into the classroom.
+  await a.goto(base + "acquista?codice=amici20");
   assert.match(await text(a.locator(".seller")), /Vende Federico Infelici, .+P\. IVA/);
-  assert.match(await text(a.locator(".order")), /79 €.*primi 100 iscritti.*119 €.*Non sono previsti rimborsi/);
+  assert.match(await text(a.locator(".order")), /63,20 €.*79 €.*AMICI20.*non sono previsti rimborsi/);
+  await a.goto(base + "acquista");
+  assert.match(await text(a.locator(".order")), /79 €.*primi 100 iscritti.*119 €/);
+  await a.fill("#ordine [name=email]", email);
   await a.check("[name=terms]");
   // Without the consent that closes the right of withdrawal the purchase does not start.
   await a.locator("button[value=buy]").click();
   assert.equal(await a.locator("[name=waiver]").evaluate((box) => box.validity.valueMissing), true);
-  const half = await a.request.post(host + "/api/school/action", { form: { action: "buy", terms: "on" }, headers: { Origin: host }, maxRedirects: 0 });
-  assert.match(half.headers().location, /acquista$/);
+  // An open invoice asks for its details, a closed one does not.
   await a.check("[name=waiver]");
+  await a.locator(".bill summary").click();
   await a.locator("button[value=buy]").click();
-  await a.waitForURL(base + "area");
+  assert.equal(await a.locator("[name=invoice-name]").evaluate((box) => box.validity.valueMissing), true);
+  await a.locator(".bill summary").click();
+  await a.locator("button[value=buy]").click();
+  await a.waitForURL(base + "grazie?demo=1");
+  assert.match(await text(a.locator("h1")), /Il corso è tuo/);
   const frag = await a.request.get(movie, { headers: { Range: "bytes=0-127" } });
   assert.equal(frag.status(), 206);
   assert.equal((await frag.body()).length, 128);
   assert.equal((await a.request.get(movie.replace("video.mp4", "lesson.json"))).status(), 404);
-  await a.locator(".panel .button").click();
+  await a.locator("main .button.dark").first().click();
   await a.waitForURL(first);
   await a.waitForFunction(() => document.querySelector("video")?.readyState >= 1);
   await a.locator("#speed").selectOption("1.5");
@@ -198,7 +205,7 @@ async function account() {
   await a.evaluate(() => document.querySelector("video").pause());
   await a.waitForFunction(() => !document.body.classList.contains("dim"));
   assert.equal(await a.locator("video").evaluate((v) => v.playbackRate), 1.5);
-  await a.locator(".tabs [href='#appunti']").click();
+  await a.locator(".tabs [href='#note']").click();
   await a.fill("#notes", "Promemoria privato");
   await a.locator(".tabs [href='#esercizio']").click();
   await a.fill("#answer", "Primo lavoro");
@@ -217,11 +224,11 @@ async function account() {
   assert.ok(await b.isChecked("#exercise"));
   assert.equal(await text(b.locator("[data-finish]")), "Lezione finita?");
   await b.locator("#mark").click();
-  assert.equal(await text(b.locator("[data-finish]")), "Fatta! Ne mancano 22.");
+  assert.equal(await text(b.locator("[data-finish]")), "Fatta! Ne mancano 23.");
   await saved(b);
   await b.goto(base + "area");
-  assert.deepEqual([await b.locator(".path a").count(), await b.locator(".path .done").count()], [23, 1]);
-  assert.match(await text(b.locator(".resume h3")), /^2 Chiedere bene/);
+  assert.deepEqual([await b.locator(".path a").count(), await b.locator(".path .done").count()], [25, 1]);
+  assert.match(await text(b.locator(".resume h3")), /^2 Il primo lavoro sui file/);
   console.log("Cross-device resume, exercise, notes and completion OK");
   const lanes = 4;
   await Promise.all(
@@ -254,11 +261,85 @@ async function account() {
   await b.locator("[value=erase]").click();
   await b.waitForURL(base);
   assert.equal((await a.request.head(movie)).status(), 404);
-  console.log("23 lessons and all attachments, signed certificate, account erasure and session revocation OK");
+  console.log("25 lessons and all attachments, signed certificate, account erasure and session revocation OK");
+}
+
+async function dashboard() {
+  const email = "nota+" + Date.now() + "@example.test";
+  const page = await tab(1400);
+  const said = (words) => page.locator("[data-flash]", { hasText: words }).waitFor();
+  const room = (path = "") => page.goto(base + "admin" + path);
+  await page.goto(base + "accedi?next=admin");
+  await page.click("button[value=admin]");
+  await page.waitForURL(base + "admin");
+  // Every room, on a computer and on a phone, without a sideways scroll.
+  const person = await page.evaluate(() => fetch("/school/admin/studenti?cerca=fabio").then((r) => r.text()).then((t) => t.match(/studenti\/([0-9a-f-]{36})/)[1]));
+  for (const width of [1400, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["", "/studenti", "/studenti/" + person, "/vendite", "/corso", "/corso/8", "/statistiche", "/domande", "/email", "/impostazioni"]) {
+      await room(path);
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width, path + " " + width);
+      assert.ok(await page.locator("nav [aria-current]").evaluate((tab) => tab.getBoundingClientRect().right <= innerWidth), path);
+    }
+  }
+  await page.setViewportSize({ width: 1400, height: 900 });
+  // The bars say their day and their money.
+  await room();
+  await page.locator("[data-tip]").nth(3).hover();
+  assert.match(await text(page.locator("#tip")), /\d/);
+
+  // A gift, its note, then the course taken back after the question.
+  await room("/studenti");
+  await page.click("[data-open=give]");
+  await page.fill("#give [name=emails]", email);
+  await page.click("#give button[value=give]");
+  await said(/Corso aperto/);
+  await page.fill("[name=memo]", "Mi ha aiutato");
+  await page.locator("button[value=memo]").click();
+  await said(/Appunto salvato/);
+  await page.locator("button[value=take]").click();
+  await page.locator("#sure button[value=no]").click();
+  assert.equal(await page.locator("button[value=take]").count(), 1);
+  await page.locator("button[value=take]").click();
+  await page.locator("#sure button[value=yes]").click();
+  await said(/Corso tolto/);
+
+  // A lesson changed, seen by a student, and put back.
+  await room("/corso/3");
+  const title = await page.inputValue("[name=title]");
+  await page.fill("[name=title]", "Titolo di prova");
+  await page.fill("[name=alert]", "Oggi il menu è cambiato");
+  await page.click("button[value=lesson]");
+  await said(/Lezione salvata/);
+  await page.goto(base + "lezioni/" + units[2].slug);
+  assert.match(await text(page.locator("main")), /Titolo di prova.*Oggi il menu è cambiato/);
+  await room("/corso/3");
+  await page.locator("button[value=lessonRestore]").click();
+  await page.locator("#sure button[value=yes]").click();
+  await said(/tornata com/);
+  assert.equal(await page.inputValue("[name=title]"), title);
+
+  // An answer leaves the open questions.
+  await room("/domande");
+  const open = await page.locator("button[value=reply]").count();
+  await page.locator("[name=reply]").last().fill("Ciao, guarda in Download.");
+  await page.locator("button[value=reply]").last().click();
+  await said(/Risposta mandata/);
+  assert.equal(await page.locator("button[value=reply]").count(), open - 1);
+
+  // The site as somebody else, and back.
+  await page.click("aside button[value=visitatore]");
+  await page.waitForURL(base);
+  assert.equal(await text(page.locator("[data-main]")), "Compra il corso · 79 €");
+  await page.locator(".lens button").click();
+  await page.waitForURL(base + "admin");
+  await page.goto(base);
+  assert.match(await text(page.locator("[data-main]")), /Riprendi il corso/);
+  console.log("Dashboard: ten rooms on two screens, gift, course taken back, lesson edited, answer and disguises OK");
 }
 
 try {
-  const parts = await Promise.allSettled([sales(1400), sales(390), guest(), account()]);
+  const parts = await Promise.allSettled([sales(1400), sales(390), guest(), account(), dashboard()]);
   const failed = parts.filter((part) => part.status === "rejected").map((part) => part.reason);
   if (failed.length) throw failed.length > 1 ? new AggregateError(failed) : failed[0];
   assert.deepEqual(errors, []);

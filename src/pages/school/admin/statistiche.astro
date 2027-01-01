@@ -1,0 +1,189 @@
+---
+export const prerender = false;
+import Shell from "../../../school/admin/Shell.astro";
+import Columns from "../../../school/admin/Columns.astro";
+import { figures, ladder, people, usage } from "../../../school/admin/data";
+import { number, percent, time } from "../../../school/admin/say";
+import { lessons, tone } from "../../../school/catalog";
+const spans = [14, 30, 90];
+const asked = Number(Astro.url.searchParams.get("giorni"));
+const span = spans.includes(asked) ? asked : 30;
+const days = usage(span);
+const stairs = ladder();
+const stats = figures();
+const enrolled = people().filter((p) => p.since);
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+const seconds = sum(days.map((d) => d.seconds));
+const finished = enrolled.filter((p) => p.finished);
+const begun = enrolled.filter((p) => p.done || p.watched);
+const pace = finished.length ? Math.round(sum(finished.map((p) => (p.finished - p.since) / 86_400_000)) / finished.length) : 0;
+const states = [["attivo", "Stanno studiando", "Visti negli ultimi 10 giorni"], ["fermo", "Fermi", "Non si vedono da 10 giorni"], ["mai", "Mai entrati", "Hanno il corso e non l’hanno aperto"], ["finito", "Hanno finito", "Con l’attestato"]] as const;
+// The lesson where most people stop: the widest fall from the one before.
+const falls = stairs.steps.slice(1).map((s, i) => ({ ...s, lost: stairs.steps[i].n - s.n })).sort((a, b) => b.lost - a.lost);
+const rows = lessons.map((l) => ({ l, f: stats.get(l.id)! }));
+const unclear = rows.filter(({ f }) => f.votes[2] >= 2 || (f.answers >= 5 && f.right / f.answers < 0.5));
+---
+
+<Shell title="Statistiche" tab="statistiche" intro="Chi studia, quanto, e dove si ferma. Il tuo account non conta.">
+  <div slot="tools" class="chips">
+    {spans.map((n) => <a href={"?giorni=" + n} aria-current={n === span ? "true" : undefined}>{n} giorni</a>)}
+  </div>
+  <section class="grid tiles">
+    <div class="tile main"><span class="label">Video visti in {span} giorni</span><strong>{seconds >= 36_000 ? `${number(Math.round(seconds / 3600))} ore` : time(seconds)}</strong><small>{begun.length ? `${time(sum(enrolled.map((p) => p.watched)) / begun.length)} a persona, da sempre` : "ancora nessuno"}</small></div>
+    {states.map(([key, label, note]) => (
+      <a class="tile" href={"/school/admin/studenti?stato=" + key}>
+        <span class="label">{label}</span>
+        <strong>{enrolled.filter((p) => p.state === key).length}</strong>
+        <small>{key === "finito" && pace ? `in ${pace} giorni, di media` : note}</small>
+      </a>
+    ))}
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <div class="head"><h2>Persone che studiano, al giorno</h2></div>
+      <Columns points={days.map((d) => ({ day: d.day, value: d.people, text: d.people === 1 ? "1 persona" : `${d.people} persone` }))} scale={number} label="Persone" />
+    </section>
+    <section class="card">
+      <div class="head"><h2>Minuti di video, al giorno</h2></div>
+      <Columns points={days.map((d) => ({ day: d.day, value: Math.round(d.seconds / 60), text: time(d.seconds) }))} scale={number} least={40} label="Video" />
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="head">
+      <h2>Fin dove arrivano</h2>
+      <p>
+        Quanti hanno finito ogni lezione, su {stairs.total} iscritti.
+        {falls[0]?.lost > 1 && <> Il punto dove si perde più gente è <a href={"/school/admin/corso/" + falls[0].lesson.id}>la lezione {falls[0].lesson.id}</a>.</>}
+      </p>
+    </div>
+    <div class="stairs">
+      {stairs.steps.map((s) => (
+        <a href={"/school/admin/corso/" + s.lesson.id} data-tip={`${s.n} su ${stairs.total}|${s.lesson.id}. ${s.lesson.title}`}>
+          <b>{s.n}</b>
+          <i style={`--share:${stairs.total ? s.n / stairs.total : 0}`}></i>
+          <span>{s.lesson.id}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  {unclear.length > 0 && (
+    <section class="card">
+      <div class="head"><h2>Lezioni da rivedere</h2><p>In tanti le trovano poco chiare o sbagliano la domanda al primo colpo.</p></div>
+      <ul class="unclear">
+        {unclear.map(({ l, f }) => (
+          <li>
+            <a href={"/school/admin/corso/" + l.id}><b>{l.id}. {l.title}</b></a>
+            <span>{f.votes[2] > 0 && `${f.votes[2]} «poco chiara»`}{f.votes[2] > 0 && f.answers > 0 && " · "}{f.answers > 0 && `${percent(f.right / f.answers)} risponde giusto`}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="card">
+    <div class="head"><h2>Lezione per lezione</h2></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Lezione</th><th class="num">Iniziata</th><th class="num">Finita</th><th>Video visto, in media</th><th class="num">Domanda giusta</th><th class="num">Utile</th><th class="num">Domande</th></tr></thead>
+        <tbody>
+          {rows.map(({ l, f }) => {
+            const votes = f.votes[0] + f.votes[1] + f.votes[2];
+            return (
+              <tr>
+                <td><a class={"name " + tone(l)} href={"/school/admin/corso/" + l.id}><i>{l.id}</i><b>{l.title}</b></a></td>
+                <td class="num">{f.started}</td>
+                <td class="num">{f.done}</td>
+                <td><span class="seen"><span class="bar" style={`--share:${f.seen}`}><i></i></span>{f.seen ? percent(f.seen) : "–"}</span></td>
+                <td class="num">{f.answers ? percent(f.right / f.answers) : "–"}</td>
+                <td class="num">{votes ? percent(f.votes[0] / votes) : "–"}</td>
+                <td class="num">{f.questions || "–"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Shell>
+<style>
+  .head a {
+    color: var(--gold);
+    text-decoration: underline;
+  }
+  .stairs {
+    display: flex;
+    gap: 4px;
+    height: 220px;
+    overflow-x: auto;
+  }
+  .stairs a {
+    display: grid;
+    flex: 1 0 24px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: 5px;
+    border-radius: 10px;
+  }
+  .stairs a:hover {
+    background: #ffffff10;
+  }
+  .stairs b {
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .stairs i {
+    align-self: end;
+    width: 72%;
+    max-width: 24px;
+    height: calc(var(--share) * 100%);
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--gold);
+  }
+  .stairs span {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .unclear {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .unclear span {
+    display: block;
+    color: var(--sub);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 260px;
+  }
+  .name i {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--band);
+    color: var(--on);
+    font: normal 800 0.88rem/1 Archivo, Arial, sans-serif;
+  }
+  .name b {
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .seen {
+    display: grid;
+    grid-template-columns: minmax(80px, 1fr) 44px;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

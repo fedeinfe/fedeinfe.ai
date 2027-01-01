@@ -2,14 +2,13 @@
 // The certificate, to be signed here. The signature stays in the browser and comes back on the real one.
 import Wordmark from "../SchoolWordmark.astro";
 import { course } from "../../courses/content";
-import { lessons } from "../catalog";
 import { pad } from "./signature";
 ---
 
 <div class="paper" data-sign>
   <Wordmark />
   <h3>Il tuo attestato</h3>
-  <p>Lo ricevi alla fine delle {lessons.length} lezioni di {course.title}, col tuo nome e la tua firma.</p>
+  <p>Lo ricevi quando finisci {course.title}, col tuo nome e la tua firma.</p>
   <div class="pad">
     <svg viewBox={`0 0 ${pad.width} ${pad.height}`} preserveAspectRatio="none" role="img" aria-label="Spazio per la tua firma">
       <path data-ink></path>

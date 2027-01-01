@@ -1,136 +1,106 @@
-// Exercise the real compiled handler on loopback. Resend is replaced in memory and Stripe events are test fixtures.
+// The built site with the real lessons, before the opening: what is open, what is closed and who may look at the dashboard.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import Stripe from "stripe";
+import lessons from "../src/school/program.json" with { type: "json" };
+import { boss, stage } from "./school-stage.mjs";
 
-const directory = mkdtempSync(join(tmpdir(), "school-release-"));
-Object.assign(process.env, {
-  ASTRO_NODE_AUTOSTART: "disabled",
-  SCHOOL_DB: join(directory, "school.sqlite"),
-  SCHOOL_CONTENT: resolve(".school-local/content"),
-  SCHOOL_SALES: "closed",
-  RESEND_API_KEY: "local-only",
-  STRIPE_SECRET_KEY: "sk_test_fixture",
-  STRIPE_WEBHOOK_SECRET: "whsec_fixture",
-});
-const realFetch = globalThis.fetch;
-let sent = "";
-let mails = 0;
-let inbox = true;
-globalThis.fetch = async (url, options) => {
-  if (String(url) === "https://api.resend.com/emails") {
-    if (!inbox) return new Response(null, { status: 429 });
-    mails++;
-    sent = JSON.parse(options.body).text;
-    return Response.json({ id: "local-only" });
-  }
-  if (String(url).startsWith("http://127.0.0.1:")) return realFetch(url, options);
-  throw Error("No outbound network in the release test");
-};
-const { handler } = await import("../dist/server/entry.mjs");
-const server = createServer(handler);
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const origin = "http://127.0.0.1:" + server.address().port;
-const served = "https://fedeinfe.ai";
-const proxy = { "x-forwarded-host": "fedeinfe.ai", "x-forwarded-proto": "https" };
-let cookie = "";
-const request = (path, init = {}) =>
-  fetch(origin + path, { redirect: "manual", ...init, headers: { ...proxy, cookie, ...init.headers } });
-const submit = (body) =>
-  request("/api/school/action", { method: "POST", body: new URLSearchParams(body), headers: { origin: served } });
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-async function webhook(type, object, signature = true, status = signature ? 204 : 400) {
-  const payload = JSON.stringify({ id: "evt_fixture", object: "event", livemode: false, type, data: { object } });
-  const signed = stripe.webhooks.generateTestHeaderString({ payload, secret: process.env.STRIPE_WEBHOOK_SECRET });
-  const response = await request("/api/school/stripe", {
-    method: "POST",
-    body: payload,
-    headers: { "content-type": "application/json", "stripe-signature": signature ? signed : "invalid" },
-  });
-  assert.equal(response.status, status);
-}
+const { browser, close, mails } = await stage({ SCHOOL_CONTENT: resolve(".school-local/content") });
+const db = new DatabaseSync(process.env.SCHOOL_DB);
+const movie = (id) => `/api/school/media/${id}/video.mp4`;
+const head = { method: "HEAD" };
 try {
+  const guest = browser();
   for (const path of ["/school/", "/corsi/"]) {
-    const page = await request(path);
-    assert.equal(page.status, 200);
-    const html = await page.text();
-    assert.doesNotMatch(html, /Prova l’acquisto|Guarda la prima lezione|Demo locale/);
-    // Sales are closed: the price is there, the way to pay is not.
-    assert.match(html, /data-total[^>]*>79\s€/);
+    const html = await guest.page(path);
+    assert.match(html, /data-total[^>]*>79 €/);
     assert.match(html, /href="#lista" data-buy[^>]*>\s*Avvisami quando apre/);
-    assert.match(html, /245,25\s€ invece di 327\s€/);
-    assert.doesNotMatch(html, /school\/acquista|[Nn]e restano|Blocca|5\.450/);
+    assert.match(html, /245,25 € invece di 327 €/);
+    assert.match(html, /25 lezioni, 2 ore e 23 minuti/);
+    assert.doesNotMatch(html, /Demo locale|school\/acquista|[Nn]e restano|Blocca|id="parole"/);
   }
-  assert.equal((await request("/school/studio")).status, 404);
-  assert.equal((await request("/api/school/media/2/video.mp4", { method: "HEAD" })).status, 200);
-  assert.equal((await request("/api/school/media/2/it.vtt")).status, 200);
-  const video = "/api/school/media/1/video.mp4";
-  assert.equal((await request(video)).status, 404);
-  assert.equal((await request("/.school-local/content/current")).status, 404);
-  const trial = await submit({ action: "demo" });
-  assert.ok(!trial.headers.has("set-cookie"));
-  const email = "example@example.test";
-  const issue = await submit({ action: "request", email, privacy: "on" });
-  assert.equal(issue.status, 303);
-  assert.match(sent, /https:\/\/fedeinfe.ai\/school\/entra/);
-  const token = sent.split("#")[1].split("\n")[0];
-  const session = await submit({ action: "redeem", token });
-  const value = session.headers.get("set-cookie");
-  assert.match(value, /HttpOnly/i);
-  assert.match(value, /Secure/i);
-  cookie = value.split(";")[0];
-  assert.ok(!(await submit({ action: "redeem", token })).headers.has("set-cookie"));
-  assert.equal((await request(video)).status, 404);
-  const db = new DatabaseSync(process.env.SCHOOL_DB, { readOnly: true });
-  const { id } = db.prepare("SELECT id FROM students").get();
-  db.close();
-  const paid = {
-    client_reference_id: id,
-    metadata: { school: "claude-per-intero", consent: "2027-01-10T09:00:00.000Z" },
-    amount_total: 7900,
-    currency: "eur",
-    mode: "payment",
-    payment_status: "paid",
-    payment_intent: "pi_fixture",
-  };
-  await webhook("checkout.session.completed", paid, false);
-  assert.equal((await request(video)).status, 404);
-  // The email that confirms the purchase fails once: the course opens anyway and Stripe is asked to come back.
-  mails = 0;
-  inbox = false;
-  await webhook("checkout.session.completed", paid, true, 502);
-  assert.equal((await request(video, { method: "HEAD" })).status, 200);
-  inbox = true;
-  await webhook("checkout.session.completed", paid);
-  await webhook("checkout.session.completed", paid);
-  assert.equal(mails, 1);
-  assert.match(sent, /79\s€[^]*Il giorno 10 gennaio 2027[^]*perdere così il diritto di recesso[^]*garanzia legale di conformità/);
-  const stream = await request(video, { headers: { range: "bytes=0-63" } });
-  assert.equal(stream.status, 206);
-  assert.equal((await stream.arrayBuffer()).byteLength, 64);
-  assert.equal((await request("/school/area")).status, 200);
-  await webhook("charge.refunded", { refunded: true, payment_intent: paid.payment_intent });
-  assert.equal((await request(video)).status, 404);
-  assert.match((await submit({ action: "buy", terms: "on" })).headers.get("location"), /acquista$/);
-  assert.match((await submit({ action: "buy", terms: "on", waiver: "on" })).headers.get("location"), /#lista/);
-  // The hundredth order moves the price, on the whole page. A checkout opened before it is still honoured.
-  const more = new DatabaseSync(process.env.SCHOOL_DB);
-  for (let i = 1; i < 100; i++) more.prepare("INSERT INTO orders(payment,student,paid) VALUES(?,?,1)").run("pi_" + i, null);
-  more.close();
-  const later = (await (await request("/school/")).text()).replaceAll("\u00a0", " ");
-  for (const now of [/data-total[^>]*>119 €/, /data-bar-total[^>]*>119 €/, /275,25 € invece di 367 €/, /li aggiungi con 156,25 €/])
-    assert.ok(now.test(later), String(now));
-  for (const old of [/245,25/, /79 €/, /primi 100/]) assert.ok(!old.test(later), String(old));
-  await webhook("checkout.session.completed", { ...paid, amount_total: 11900, payment_intent: "pi_later" });
-  assert.equal((await request(video)).status, 200);
-  console.log(
-    "Built site: no demo, private content, passwordless email, session, Stripe signature, purchase, refund and launch price OK. No real transactions.",
-  );
+  // The free lesson is whole, the others are closed.
+  for (const file of ["video.mp4", "it.vtt", "poster.jpg"]) assert.equal(await guest.status(`/api/school/media/2/${file}`, head), 200, file);
+  assert.equal(await guest.status("/school/lezioni/" + lessons[1].slug), 200);
+  for (const path of [movie(1), "/api/school/media/2/lesson.json", "/api/school/media/2/..%2Findex.json", "/.school-local/content/current"]) assert.equal(await guest.status(path, head), 404, path);
+
+  // Sign-in by email: the link works once, the cookie is not readable by the page.
+  assert.ok(!(await guest.submit({ action: "demo" })).headers.has("set-cookie"));
+  assert.equal((await guest.submit({ action: "request", email: "a@example.test", privacy: "on" }, "https://example.test")).status, 403);
+  const student = browser();
+  const inside = await student.enter("anna@example.test");
+  assert.match(inside.headers.get("set-cookie"), /^__Host-school=.*HttpOnly.*Secure/i);
+  assert.match(mails.at(-1).text, /https:\/\/fedeinfe.ai\/school\/entra/);
+  const used = mails.at(-1).text.match(/#([\w-]+)/)[1];
+  assert.match((await guest.submit({ action: "redeem", token: used })).headers.get("location"), /errore=link/);
+  assert.equal(await student.status(movie(1), head), 404);
+  assert.match((await student.submit({ action: "buy", terms: "on", waiver: "on" })).headers.get("location"), /#lista/);
+  assert.match((await student.submit({ action: "buy", terms: "on" })).headers.get("location"), /errore=consensi/);
+
+  // The dashboard is for one person, whatever way the address is written.
+  const rooms = ["", "/studenti", "/vendite", "/corso", "/corso/1", "/statistiche", "/domande", "/email", "/impostazioni"].map((x) => "/school/admin" + x);
+  for (const who of [guest, student]) {
+    for (const path of [...rooms, "/school/Admin", "//school//admin", "/school/%61dmin", "/school/admin/"]) {
+      const answer = await who.request(path);
+      const body = await answer.text();
+      assert.ok([301, 302, 308, 404].includes(answer.status), path + " " + answer.status);
+      assert.doesNotMatch(body, /example\.test|Panoramica/, path);
+    }
+    for (const path of ["/api/school/admin/esporta?cosa=studenti", "/api/school/admin/esporta?cosa=copia", "/api//school/admin/esporta?cosa=copia"]) assert.equal(await who.status(path), 404, path);
+    for (const path of ["/api/school/admin", "/api/school/admin/"])
+      assert.ok([301, 308, 404].includes((await who.request(path, { method: "POST", body: new URLSearchParams({ action: "sales", open: "1" }), headers: { origin: "https://fedeinfe.ai" } })).status));
+    assert.ok([403, 404].includes((await who.request("/api/school/admin/file?lesson=1&name=video.mp4", { method: "PUT", body: "x", headers: { origin: "https://fedeinfe.ai" } })).status));
+  }
+
+  for (const path of ["/school/%E0%A4%A", "/%"]) assert.ok((await guest.status(path)) < 500, path);
+
+  // Federico enters with his address and has the whole course without paying.
+  const admin = browser();
+  assert.match((await admin.enter(boss, "admin")).headers.get("location"), /\/school\/admin$/);
+  for (const path of rooms) {
+    const answer = await admin.request(path);
+    assert.equal(answer.status, 200, path);
+    assert.equal(answer.headers.get("cache-control"), "private, no-store");
+  }
+  assert.match(await admin.page("/school/admin/studenti?stato=senza"), /anna@example\.test/);
+  for (const l of lessons) {
+    assert.equal(await admin.status(movie(l.id), head), 200, l.slug);
+    assert.equal(await admin.status("/school/lezioni/" + l.slug), 200, l.slug);
+  }
+  const stream = await admin.request(movie(1), { headers: { range: "bytes=0-63" } });
+  assert.deepEqual([stream.status, (await stream.arrayBuffer()).byteLength], [206, 64]);
+  // He can look at the site as somebody else and come back.
+  for (const [as, home] of [["visitatore", 302], ["iscritto", 200]]) {
+    await admin.submit({ action: "look", as });
+    assert.equal(await admin.status("/school/area"), home, as);
+    assert.equal(await admin.status("/school/lezioni/" + lessons[0].slug), 302, as);
+    assert.match(await admin.page("/school/"), /Torna admin|torna admin/i);
+  }
+  await admin.submit({ action: "look", as: "" });
+  assert.equal(await admin.status(movie(1), head), 200);
+  const list = await (await admin.request("/api/school/admin/esporta?cosa=studenti")).text();
+  assert.match(list, /anna@example\.test;;Senza corso/);
+  const copy = await admin.request("/api/school/admin/esporta?cosa=copia");
+  assert.equal(Buffer.from(await copy.arrayBuffer()).subarray(0, 15).toString(), "SQLite format 3");
+  // A button pressed from another site does nothing.
+  assert.equal((await admin.request("/api/school/admin", { method: "POST", body: new URLSearchParams({ action: "seller", seller: "x" }), headers: { origin: "https://example.test" } })).status, 403);
+  // After two weeks the dashboard asks again who he is, the lessons stay open.
+  db.exec("UPDATE sessions SET expires=expires-15*86400000 WHERE student=(SELECT id FROM students WHERE email='" + boss + "')");
+  assert.equal(await admin.status("/school/admin"), 302);
+  assert.equal(await admin.status(movie(1), head), 200);
+
+  // Visits: one person a day, no robots, no admin.
+  const visits = () => db.prepare("SELECT coalesce(sum(n),0) n FROM counters WHERE name='visita'").get().n;
+  const before = visits();
+  const curious = browser("Mozilla/5.0 (iPhone) Curioso");
+  await curious.page("/school/?da=bot");
+  await curious.page("/school/?da=bot");
+  await browser("Googlebot/2.1").page("/school/");
+  await admin.page("/school/");
+  assert.equal(visits(), before + 1);
+  assert.equal(db.prepare("SELECT n FROM counters WHERE name='visita' AND key='bot'").get().n, 1);
+  console.log("Built site before the opening: free lesson, private content, sign-in, dashboard only for the admin, visits OK.");
 } finally {
-  server.closeAllConnections();
-  server.close();
+  db.close();
+  close();
 }

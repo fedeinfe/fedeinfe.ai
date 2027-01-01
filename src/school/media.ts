@@ -11,7 +11,7 @@ export function range(header: string | null, size: number) {
   return start >= size || end < start ? null : { start, end };
 }
 
-export function stream(request: Request, path: string, file: string, example: boolean) {
+export function stream(request: Request, path: string, file: string) {
   const size = statSync(path).size;
   const partial = request.headers.get("range");
   const part = range(partial, size);
@@ -33,13 +33,7 @@ export function stream(request: Request, path: string, file: string, example: bo
     "poster.jpg": "image/jpeg",
     "it.vtt": "text/vtt; charset=utf-8",
   };
-  if (example) {
-    headers.set("Content-Type", "text/html; charset=utf-8");
-    headers.set(
-      "Content-Security-Policy",
-      "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'",
-    );
-  } else if (inline[file]) headers.set("Content-Type", inline[file]);
+  if (inline[file]) headers.set("Content-Type", inline[file]);
   else {
     headers.set("Content-Type", extname(file) === ".pdf" ? "application/pdf" : "application/octet-stream");
     headers.set("Content-Disposition", "attachment; filename*=UTF-8''" + encodeURIComponent(file));

@@ -1,0 +1,110 @@
+---
+export const prerender = false;
+import Shell from "../../../school/admin/Shell.astro";
+import Opening from "../../../school/admin/Opening.astro";
+import { moment } from "../../../school/admin/say";
+import { keys } from "../../../school/till";
+import { price, store } from "../../../school/server";
+import { launch } from "../../../courses/content";
+import { backups } from "../../../school/jobs";
+import { existsSync, readdirSync } from "node:fs";
+const db = store();
+const found = keys(db);
+const log = db.all<{ at: number; admin: string; what: string; student: string | null }>("SELECT * FROM log ORDER BY id DESC LIMIT 40");
+const copies = existsSync(backups()) ? readdirSync(backups()).filter((n) => /^school-\d{4}-\d\d-\d\d\.sqlite$/.test(n)).sort() : [];
+const sold = db.sold();
+---
+
+<Shell title="Impostazioni" tab="impostazioni">
+  <div class="grid wide">
+    <div>
+      <section class="card" id="vendite">
+        <div class="head"><h2>Le vendite</h2></div>
+        <Opening back="/school/admin/impostazioni" />
+      </section>
+      <section class="card" id="prezzi">
+        <div class="head"><h2>I prezzi</h2><p>Il sito cambia da solo: pagina del corso, cassa, domande e condizioni. Chi ha già comprato non paga niente in più.</p></div>
+        <form class="form" method="post" action="/api/school/admin" data-confirm="Cambio i prezzi sul sito? Valgono da subito.">
+          <input type="hidden" name="back" value="/school/admin/impostazioni#prezzi" />
+          <div class="row">
+            <label>Prezzo di lancio <input name="price" type="number" min="1" value={launch.price} required /></label>
+            <label>Per i primi <input name="seats" type="number" min="0" value={launch.seats} required /></label>
+            <label>Poi <input name="then" type="number" min="1" value={launch.then} required /></label>
+          </div>
+          <small>Oggi costa {price()} €. Vendute finora: {sold}. I rimborsi non riportano indietro il prezzo.</small>
+          <div><button class="quiet" name="action" value="launch">Salva i prezzi</button></div>
+        </form>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Cosa è stato fatto</h2><p>Ogni modifica fatta da qui lascia una riga.</p></div>
+        <ul class="log">
+          {log.map((l) => <li><span>{l.student ? <a href={"/school/admin/studenti/" + l.student}>{l.what}</a> : l.what}</span><small>{moment(l.at)}</small></li>)}
+        </ul>
+        {!log.length && <p class="none">Ancora niente.</p>}
+      </section>
+    </div>
+    <div>
+      <section class="card">
+        <div class="head"><h2>Guarda il sito come</h2><p>In fondo alla pagina c’è il bottone per tornare admin.</p></div>
+        <form class="form" method="post" action="/api/school/action">
+          <input type="hidden" name="action" value="look" />
+          <div class="line">
+            <button class="quiet" name="as" value="visitatore">Visitatore</button>
+            <button class="quiet" name="as" value="iscritto">Chi non ha comprato</button>
+            <a class="quiet" href="/school/area">Studente</a>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Stripe</h2></div>
+        {found ? (
+          <>
+            <p>{found.own ? "Collegato da qui. La chiave è cifrata e non si può rileggere." : "Le chiavi sono nelle variabili del server."}</p>
+            {found.own && (
+              <form class="gap" method="post" action="/api/school/admin" data-confirm="Scollego Stripe? Le vendite si chiudono subito.">
+                <input type="hidden" name="back" value="/school/admin/impostazioni" />
+                <button class="risky small" name="action" value="stripeOff">Scollega</button>
+              </form>
+            )}
+          </>
+        ) : (
+          <p>Non ancora collegato: è il passo 2 qui accanto.</p>
+        )}
+      </section>
+      <section class="card">
+        <div class="head"><h2>Copia di sicurezza</h2></div>
+        <p>Ogni notte il server mette da parte una copia di iscritti, ordini e progressi e tiene le ultime 14.{copies.length ? ` L’ultima è del ${copies.at(-1)!.slice(7, 17).split("-").reverse().join("/")}.` : ""} Ogni tanto scaricane una sul Mac.</p>
+        <p class="gap"><a class="quiet small" href="/api/school/admin/esporta?cosa=copia" download>Scarica una copia</a></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Accesso</h2></div>
+        <p>Entri come <b>{Astro.locals.admin!.email}</b>, col link che arriva per email. Ogni 14 giorni te lo richiedo.</p>
+        <form class="gap" method="post" action="/api/school/action"><button class="quiet small" name="action" value="logout">Esci</button></form>
+      </section>
+    </div>
+  </div>
+</Shell>
+<style>
+  .gap {
+    margin-top: 14px;
+  }
+  .log {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .log li {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 9px 0;
+    border-top: 1px solid var(--hair);
+  }
+  .log a:hover {
+    color: var(--gold);
+  }
+  .log small {
+    white-space: nowrap;
+  }
+</style>

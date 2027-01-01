@@ -1,0 +1,106 @@
+---
+// Where Stripe brings people back. The browser that paid goes straight into the classroom, without waiting for an email.
+export const prerender = false;
+import Layout from "../../school/Layout.astro";
+import Door from "../../school/Door.astro";
+import Mascotte from "../../school/home/Mascotte.astro";
+import Arrow from "@lucide/astro/icons/arrow-right";
+import { accounts, demo, identify, isAdmin, store, student } from "../../school/server";
+import { settle, verify } from "../../school/checkout";
+import { hash } from "../../school/store";
+import { lessons, url } from "../../school/catalog";
+if (!accounts) return Astro.redirect("/school/");
+const params = Astro.url.searchParams;
+const order = params.get("ordine") ?? "";
+const db = store();
+const row = /^cs_[A-Za-z0-9_]+$/.test(order) ? db.checkout(order) : undefined;
+if (!row && !params.has("posta") && !(demo && params.has("demo"))) return Astro.redirect("/school/area");
+// Stripe's message usually arrives first. When it is late the page asks.
+let paid = row?.payment ? { payment: row.payment } : undefined;
+if (row && !paid) paid = await verify(order).catch((): ReturnType<typeof settle> => undefined);
+let user = student(Astro);
+const secret = Astro.cookies.get("__Host-school-ordine")?.value;
+const mine = !!row && !!secret && hash(secret) === row.secret;
+if (row && paid && mine && !user) {
+  const buyer = db.one<{ id: string; email: string }>("SELECT id,email FROM students WHERE email=?", row.email);
+  // Only for an address born with this purchase and never used: an older account opens with its own link.
+  // Never for the admin: an address written at the checkout proves nothing.
+  if (buyer && row.fresh && !isAdmin(row.email) && !db.everSignedIn(buyer.id) && row.created > Date.now() - 86_400_000) {
+    const value = db.signIn(buyer.id);
+    identify(Astro, value);
+    db.seen(buyer.id);
+    user = db.student(value);
+  }
+}
+if (paid) Astro.cookies.delete("__Host-school-ordine", { path: "/", secure: true });
+const waiting = !!row && !paid;
+const email = mine ? row?.email : user?.email;
+---
+
+<Layout title={waiting ? "Un momento" : "Il corso è tuo"}>
+  <Door disc={waiting ? "pink" : "blue"}>
+    {waiting ? (
+      <div data-waiting>
+        <h1>Aspetto Stripe.</h1>
+        <p class="lead">Il pagamento sta arrivando. Questa pagina si aggiorna da sola, di solito in pochi secondi.</p>
+        <p class="fine">Se resta così per più di dieci minuti scrivi a info@fedeinfe.ai: non pagare due volte.</p>
+      </div>
+    ) : user?.enrolled ? (
+      <>
+        <h1>Il corso è tuo.</h1>
+        <p class="lead">Ti ho mandato la conferma a <strong>{user.email}</strong>. Da domani entri con quella, senza password.</p>
+        <a class="button dark" href={url(lessons[0])}>
+          Comincia dalla prima <Arrow size={20} />
+        </a>
+        <a class="plain" href="/school/area">
+          Vai alla mia aula
+        </a>
+      </>
+    ) : (
+      <>
+        <h1>Controlla la posta.</h1>
+        <p class="lead">
+          Il corso è aperto{email && <> per <strong>{email}</strong></>}. Nell’email che ti ho mandato c’è il bottone per entrare. Se non la vedi, guarda nello spam.
+        </p>
+        <a class="button dark" href="/school/accedi">
+          Mandami un altro link
+        </a>
+      </>
+    )}
+    <div slot="side" class="party">
+      <Mascotte first />
+    </div>
+  </Door>
+</Layout>
+<script>
+  import { react } from "../../school/home/mascotte";
+  import { burst } from "../../school/pixels";
+  const face = document.querySelector<HTMLElement>(".party [data-mascotte]")!;
+  if (document.querySelector("[data-waiting]")) {
+    let tries = 0;
+    const again = setInterval(async () => {
+      if (++tries > 100) return clearInterval(again);
+      const page = await fetch(location.href).catch(() => null);
+      if (page?.ok && !(await page.text()).includes("data-waiting")) location.reload();
+    }, 3000);
+  } else {
+    setTimeout(() => {
+      react(face, "love", 3000);
+      burst(face, 70);
+    }, 400);
+  }
+</script>
+<style>
+  .lead {
+    overflow-wrap: anywhere;
+  }
+  .party {
+    width: min(100%, 460px);
+    margin-inline: auto;
+  }
+  @media (max-width: 860px) {
+    .party {
+      width: min(70%, 280px);
+    }
+  }
+</style>

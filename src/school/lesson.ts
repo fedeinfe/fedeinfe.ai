@@ -9,15 +9,20 @@ const notes = el<HTMLTextAreaElement>("#notes");
 const exercise = el<HTMLInputElement>("#exercise");
 const status = el("[data-state]");
 const video = el<HTMLVideoElement>("video");
+/** Seconds of film played and not yet saved. Jumps do not count. */
+let played = 0;
 const mark = el<HTMLButtonElement>("#mark");
 const finish = el("[data-finish]");
 const cheer = el(".finish [data-mascotte]");
 const total = Number(root.dataset.total);
+/** Lessons a visitor can open. */
+const free = root.dataset.free!.split(",").filter(Boolean).map(Number);
+const counts = root.dataset.counts === "yes";
 const prefix = "school:base:";
 const key = prefix + lesson;
 let done = root.dataset.done === "yes";
 let seconds = Number(root.dataset.time);
-type Update = { seconds?: number; notes?: string; answer?: string; completed?: boolean; exercise?: boolean };
+type Update = { seconds?: number; notes?: string; answer?: string; completed?: boolean; exercise?: boolean; quiz?: number; vote?: number; played?: number; at?: number };
 const read = (k: string): Update => {
   try {
     return JSON.parse(localStorage.getItem(k) || "{}") || {};
@@ -47,6 +52,12 @@ async function save(leaving = false) {
   if ((active && !leaving) || !Object.keys(pending).length) return;
   const patch = pending;
   pending = {};
+  // The seconds played go with whatever is being saved.
+  if (signedIn && played >= 1) {
+    patch.played = Math.floor(played);
+    patch.at = Math.floor(video!.currentTime);
+    played -= patch.played;
+  }
   active = true;
   try {
     if (signedIn) {
@@ -62,6 +73,9 @@ async function save(leaving = false) {
     active = false;
     if (Object.keys(pending).length) void save();
   } catch {
+    played += patch.played ?? 0;
+    delete patch.played;
+    delete patch.at;
     pending = { ...patch, ...pending };
     active = false;
     status.textContent = "Modifiche non salvate. ";
@@ -73,7 +87,7 @@ async function save(leaving = false) {
 }
 function updateMeter() {
   const count = el("#count");
-  if (!signedIn) count.textContent = String([2, 7].filter((n) => (n === lesson ? done : read(prefix + n).completed)).length);
+  if (!signedIn) count.textContent = String(free.filter((n) => (n === lesson ? done : read(prefix + n).completed)).length);
   const bar = el(".school-meter");
   bar.setAttribute("aria-valuenow", count.textContent!);
   el(".school-meter i").style.setProperty(
@@ -90,7 +104,9 @@ function updateMeter() {
 updateMeter();
 mark.onclick = () => {
   done = !done;
-  if (signedIn) el("#count").textContent = String(Number(el("#count").textContent) + (done ? 1 : -1));
+  if (signedIn && counts) el("#count").textContent = String(Number(el("#count").textContent) + (done ? 1 : -1));
+  const vote = document.getElementById("vote");
+  if (vote) vote.hidden = !done;
   updateMeter();
   if (done) {
     react(cheer, "love", 2600);
@@ -98,13 +114,24 @@ mark.onclick = () => {
   }
   edit({ completed: done }, true);
 };
-notes.oninput = () => edit({ notes: notes.value });
+const tagged = el("#tagged");
+const tell = () => (tagged.hidden = !/@\s?fede\s?infe/i.test(notes.value));
+tell();
+notes.oninput = () => {
+  tell();
+  edit({ notes: notes.value });
+};
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-vote]"))
+  button.onclick = () => {
+    for (const other of document.querySelectorAll("[data-vote]")) other.setAttribute("aria-pressed", String(other === button));
+    edit({ vote: Number(button.dataset.vote) }, true);
+  };
 answer.oninput = () => edit({ answer: answer.value });
 exercise.onchange = () => edit({ exercise: exercise.checked }, true);
 el("#export").onclick = () => {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
-    new Blob([el("h1").textContent + "\n\nAppunti\n" + notes.value + "\n\nEsercizio\n" + answer.value], {
+    new Blob([el("h1").textContent + "\n\nNote\n" + notes.value + "\n\nEsercizio\n" + answer.value], {
       type: "text/plain;charset=utf-8",
     }),
   );
@@ -117,7 +144,7 @@ if (!signedIn)
     if (confirm("Cancellare appunti, esercizi e progressi delle lezioni gratuite da questo browser?")) {
       pending = {};
       clearTimeout(timer);
-      for (const n of [2, 7]) localStorage.removeItem(prefix + n);
+      for (const n of free) localStorage.removeItem(prefix + n);
       if (video) {
         video.onpause = null;
         video.pause();
@@ -157,8 +184,12 @@ if (video) {
     watched = true;
     edit({ seconds: Math.floor(video.currentTime) }, true);
   };
+  let before = 0;
   video.ontimeupdate = () => {
-    if (watched && Math.abs(video.currentTime - seconds) >= 5) keepTime();
+    const step = video.currentTime - before;
+    before = video.currentTime;
+    if (!video.paused && step > 0 && step < 2.5) played += step;
+    if (watched && Math.abs(video.currentTime - seconds) >= 10) keepTime();
   };
   video.onpause = video.onended = keepTime;
   video.onseeked = () => {
@@ -181,6 +212,7 @@ if (video) {
   };
 }
 const flush = () => {
+  if (signedIn && played >= 1) pending.seconds ??= seconds;
   keepTime();
   void save(true);
 };
@@ -213,6 +245,8 @@ addEventListener("popstate", () => show(true));
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-choice]")) {
   button.onclick = () => {
     const right = button.dataset.choice === "yes";
+    // The server keeps only the first answer: it says whether the lesson was clear.
+    if (signedIn) edit({ quiz: right ? 1 : -1 }, true);
     el("#feedback").textContent = right ? "Esatto!" : "Riprova. Trovi la risposta nella guida.";
     react(el(".quiz [data-mascotte]"), right ? "love" : "oops", 1900);
     if (right && button.getAttribute("aria-pressed") !== "true") burst(button, 26);

@@ -1,0 +1,351 @@
+---
+export const prerender = false;
+import Shell from "../../../../school/admin/Shell.astro";
+import { attention, figures } from "../../../../school/admin/data";
+import { percent, time } from "../../../../school/admin/say";
+import { builtIn, clock, edited, everything, library, modules, tone, url } from "../../../../school/catalog";
+import { existsSync, readFileSync } from "node:fs";
+import { stretch } from "../../../../school/store";
+const l = everything.find((x) => String(x.id) === Astro.params.id);
+if (!l) return Astro.redirect("/school/admin/corso");
+const here = "/school/admin/corso/" + l.id;
+const lib = library();
+const sheet = lib.sheet(l) ?? { guide: "", exercise: "", help: "", quiz: null, downloads: [] };
+const f = figures().get(l.id)!;
+const view = attention(l);
+const missing = lib.missing(l);
+const at = everything.indexOf(l);
+const near = [everything[at - 1], everything[at + 1]];
+const vtt = lib.path(l, "it.vtt");
+const captions = vtt && existsSync(vtt) ? readFileSync(vtt, "utf8") : "";
+const choices = [0, 1, 2, 3].map((i) => sheet.quiz?.choices[i] ?? { text: "", right: false });
+const size = (n: number) => (n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.ceil(n / 1024) + " KB");
+// The line of the attention chart, in a box 100 wide and 100 tall.
+const line = view.points.map((p, i) => `${(i / Math.max(1, view.points.length - 1)) * 100},${100 - p * 100}`).join(" ");
+const votes = f.votes.reduce((a, b) => a + b, 0);
+// The widest fall that is not the closing seconds.
+const falls = view.points.slice(1, -2).map((p, i) => ({ at: (i + 1) * stretch, by: view.points[i] - p }));
+const worst = falls.sort((a, b) => b.by - a.by)[0];
+---
+
+<Shell title={`${l.id}. ${l.title}`} tab="corso" back={["Corso", "/school/admin/corso"]}>
+  <Fragment slot="tools">
+    {near[0] && <a class="quiet" href={"/school/admin/corso/" + near[0].id} aria-label="Lezione prima">←</a>}
+    {near[1] && <a class="quiet" href={"/school/admin/corso/" + near[1].id} aria-label="Lezione dopo">→</a>}
+    <a class="quiet" href={url(l)}>Guardala sul sito</a>
+  </Fragment>
+  {missing.length > 0 && <p class="flash wrong">Manca ancora: {missing.join(", ")}.</p>}
+  <div class="grid wide">
+    <form class="form" id="edit" method="post" action="/api/school/admin">
+      <input type="hidden" name="back" value={here} />
+      <input type="hidden" name="lesson" value={l.id} />
+      <section class="card form">
+        <label>Titolo <input name="title" value={l.title} required maxlength="160" /></label>
+        <div class="row">
+          <label>
+            Modulo
+            <select name="module" data-module>
+              {modules.map((m) => <option value={m} selected={m === l.module}>{m}</option>)}
+              <option value="nuovo">Un modulo nuovo…</option>
+            </select>
+          </label>
+          <label data-new hidden>Nome del modulo <input name="newModule" maxlength="120" placeholder="7. Titolo" /></label>
+        </div>
+        <label>
+          Cosa sai fare alla fine
+          <input name="gain" value={l.gain} maxlength="200" />
+          <small>Una riga sola: la legge anche chi sta decidendo se comprare.</small>
+        </label>
+        <div class="row">
+          <label class="check"><input type="checkbox" name="live" checked={l.live} /><span>Online<small>Chi ha il corso la vede</small></span></label>
+          <label class="check"><input type="checkbox" name="free" checked={l.free} /><span>Gratis<small>La apre chiunque</small></span></label>
+          <label class="check"><input type="checkbox" name="optional" checked={l.optional} /><span>Facoltativa<small>Non serve per l’attestato</small></span></label>
+        </div>
+      </section>
+      <section class="card form">
+        <label>
+          Avviso in cima alla lezione
+          <textarea name="alert" rows="2" maxlength="2000" placeholder="Per quando l’app di Claude cambia: «Dal 10 gennaio il menu si chiama…»">{l.alert}</textarea>
+        </label>
+        <label>
+          Guida
+          <textarea name="guide" rows="20" class="code">{sheet.guide}</textarea>
+          <small>**grassetto**, elenchi con «-» o «1.», e ``` prima e dopo una richiesta per il bottone «Copia».</small>
+        </label>
+        <label>Esercizio <textarea name="exercise" rows="5" class="code">{sheet.exercise}</textarea></label>
+        <label>Se ti blocchi <textarea name="help" rows="6" class="code">{sheet.help}</textarea></label>
+      </section>
+      <section class="card form">
+        <h2>La domanda in fondo</h2>
+        <label>Domanda <input name="question" value={sheet.quiz?.question ?? ""} maxlength="500" /></label>
+        <fieldset>
+          <legend>Risposte. Segna quella giusta.</legend>
+          {choices.map((c, i) => (
+            <div class="line">
+              <input type="radio" name="right" value={i} checked={c.right} aria-label={`La ${i + 1} è giusta`} />
+              <input name={"choice" + i} value={c.text} maxlength="300" aria-label={`Risposta ${i + 1}`} />
+            </div>
+          ))}
+        </fieldset>
+        <label>Perché <textarea name="why" rows="2" maxlength="500">{sheet.quiz?.why ?? ""}</textarea></label>
+      </section>
+      <div class="save">
+        <button class="go" name="action" value="lesson">Salva la lezione</button>
+        <span>Le modifiche sono online appena salvi.</span>
+      </div>
+    </form>
+
+    <div>
+      <section class={"card look " + tone(l)}>
+        {lib.hasVideo(l) ? (
+          <video controls playsinline preload="none" src={`/api/school/media/${l.id}/video.mp4`} poster={`/api/school/media/${l.id}/poster.jpg`}>
+            <track kind="captions" srclang="it" label="Italiano" src={`/api/school/media/${l.id}/it.vtt`} />
+          </video>
+        ) : (
+          <p class="none">Qui va il video.</p>
+        )}
+        <div class="line">
+          <label class="quiet small">
+            {lib.hasVideo(l) ? "Cambia video" : "Carica il video"}
+            <input type="file" accept="video/mp4" data-send="video.mp4" data-lesson={l.id} hidden />
+          </label>
+          <label class="quiet small">
+            Copertina
+            <input type="file" accept="image/jpeg" data-send="poster.jpg" data-lesson={l.id} hidden />
+          </label>
+          <span>{clock(l.seconds)}</span>
+        </div>
+        <p class="progress" id="progress" role="status" hidden></p>
+        <details>
+          <summary>Correggi i sottotitoli</summary>
+          <textarea id="captions" rows="12" class="code" aria-label="Sottotitoli">{captions}</textarea>
+          <p><button type="button" class="quiet small" id="save-captions" data-lesson={l.id}>Salva i sottotitoli</button></p>
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="head"><h2>Fin dove guardano</h2><p>{view.people ? `Su ${view.people} person${view.people > 1 ? "e" : "a"}, quante vedono ogni punto del video.` : "La curva compare appena qualcuno guarda il video."}</p></div>
+        {view.people > 0 && (
+          <>
+            <div class="curve">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0H100M0 50H100M0 100H100" stroke="#ffffff1a" vector-effect="non-scaling-stroke" />
+                <polygon points={`0,100 ${line} 100,100`} fill="var(--gold)" opacity=".12" />
+                <polyline points={line} fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+              </svg>
+              <div class="hits" aria-hidden="true">
+                {view.points.map((p, i) => <span data-tip={`${percent(p)}|da ${clock(i * stretch)} a ${clock(Math.min(l.seconds, (i + 1) * stretch))}`}></span>)}
+              </div>
+            </div>
+            <div class="ends"><span>0:00</span><span>{clock(l.seconds / 2)}</span><span>{clock(l.seconds)}</span></div>
+            {worst && worst.by > 0.08 && <p>Il calo più grande è a <b>{clock(worst.at)}</b>: lì se ne va il {percent(worst.by)}.</p>}
+          </>
+        )}
+      </section>
+
+      <section class="card">
+        <div class="head"><h2>Come va</h2></div>
+        <dl class="facts">
+          <div><dt>Iniziata da</dt><dd>{f.started}</dd></div>
+          <div><dt>Finita da</dt><dd>{f.done}{f.started > 0 && ` · ${percent(f.done / f.started)}`}</dd></div>
+          <div><dt>Minuti visti in tutto</dt><dd>{time(f.watched)}</dd></div>
+          <div><dt>Domanda giusta al primo colpo</dt><dd>{f.answers ? percent(f.right / f.answers) : "–"}</dd></div>
+          <div><dt>«Ti è servita?»</dt><dd>{votes ? `${f.votes[0]} sì, ${f.votes[1]} così così, ${f.votes[2]} poco chiara` : "–"}</dd></div>
+          <div><dt>Domande ricevute</dt><dd>{f.questions}</dd></div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <div class="head"><h2>File da scaricare</h2></div>
+        <ul class="files">
+          {sheet.downloads.map((d) => (
+            <li>
+              <a href={`/api/school/media/${l.id}/${encodeURIComponent(d.name)}`} download>{d.name}<small>{size(d.size)}</small></a>
+              <form method="post" action="/api/school/admin" data-confirm={`Tolgo «${d.name}» dalla lezione?`}>
+                <input type="hidden" name="back" value={here} />
+                <input type="hidden" name="lesson" value={l.id} />
+                <input type="hidden" name="name" value={d.name} />
+                <button class="quiet small" name="action" value="fileRemove">Togli</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <label class="quiet small">
+            Aggiungi un file
+            <input type="file" data-send="" data-lesson={l.id} hidden />
+          </label>
+        </p>
+      </section>
+
+      {(edited(l.id) || !builtIn(l.id)) && (
+        <section class="card">
+          <form class="form" method="post" action="/api/school/admin" data-confirm={builtIn(l.id) ? "Riporto la lezione com’era, video e file compresi? Le tue modifiche si perdono." : "Cancello questa lezione? Non si torna indietro."}>
+            <input type="hidden" name="back" value={here} />
+            <input type="hidden" name="lesson" value={l.id} />
+            <p>{builtIn(l.id) ? "Hai cambiato qualcosa rispetto alla versione caricata dal Mac." : "L’hai creata da qui."}</p>
+            <div><button class="risky" name="action" value="lessonRestore">{builtIn(l.id) ? "Torna all’originale" : "Cancella la lezione"}</button></div>
+          </form>
+        </section>
+      )}
+    </div>
+  </div>
+</Shell>
+<script>
+  import { send } from "../../../../school/admin/upload";
+  const edit = document.querySelector<HTMLFormElement>("#edit")!;
+  const module = edit.querySelector<HTMLSelectElement>("[data-module]")!;
+  module.onchange = () => (edit.querySelector<HTMLElement>("[data-new]")!.hidden = module.value !== "nuovo");
+  // Leaving with words not saved asks first.
+  let changed = false;
+  edit.oninput = () => (changed = true);
+  edit.addEventListener("submit", () => (changed = false));
+  addEventListener("beforeunload", (event) => changed && event.preventDefault());
+
+  const progress = document.querySelector<HTMLElement>("#progress")!;
+  const say = (text: string) => {
+    progress.hidden = false;
+    progress.textContent = text;
+  };
+  async function upload(lesson: string, name: string, file: Blob) {
+    try {
+      await send(lesson, name, file, (share) => say(share < 1 ? `Carico ${name}: ${Math.round(share * 100)}%` : "Controllo il file…"));
+      say("Fatto.");
+      if (!changed) location.reload();
+      else say("Fatto. Salva la lezione per vedere la pagina aggiornata.");
+    } catch (cause) {
+      say(cause instanceof Error ? cause.message : "Non è partito. Riprova.");
+    }
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>("[data-send]"))
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) void upload(input.dataset.lesson!, input.dataset.send || file.name, file);
+      input.value = "";
+    };
+  const captions = document.querySelector<HTMLTextAreaElement>("#captions")!;
+  document.querySelector<HTMLButtonElement>("#save-captions")!.onclick = (event) => {
+    if (!captions.value.startsWith("WEBVTT")) return say("I sottotitoli devono cominciare con WEBVTT.");
+    void upload((event.currentTarget as HTMLElement).dataset.lesson!, "it.vtt", new Blob([captions.value]));
+  };
+</script>
+<style>
+  #edit {
+    align-content: start;
+    gap: 16px;
+  }
+  #edit .card + .card {
+    margin-top: 0;
+  }
+  fieldset {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .line input[type="radio"] {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--gold);
+  }
+  .save {
+    position: sticky;
+    bottom: 14px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 20px 12px 12px;
+    border-radius: 999px;
+    background: #2f2821;
+    box-shadow: 0 12px 34px #0008;
+    color: var(--sub);
+    font-weight: 600;
+  }
+  @media (max-width: 860px) {
+    .save {
+      padding-right: 12px;
+      width: fit-content;
+    }
+    .save span {
+      display: none;
+    }
+  }
+  .look video {
+    width: 100%;
+    aspect-ratio: 16/9;
+    margin-bottom: 14px;
+    border-radius: 16px;
+    background: #080604;
+  }
+  .look label {
+    cursor: pointer;
+  }
+  .progress {
+    margin-top: 12px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  details {
+    margin-top: 10px;
+  }
+  details p {
+    margin-top: 10px;
+  }
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 12px;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .facts {
+    display: grid;
+    gap: 11px;
+    margin: 0;
+  }
+  .facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .facts dt {
+    color: var(--sub);
+  }
+  .facts dd {
+    margin: 0;
+    font-weight: 750;
+    text-align: right;
+  }
+  .files {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+  .files li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .files a {
+    min-width: 0;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .files small {
+    display: block;
+  }
+  label.quiet {
+    cursor: pointer;
+  }
+</style>

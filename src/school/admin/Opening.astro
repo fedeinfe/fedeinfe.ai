@@ -1,0 +1,136 @@
+---
+// The steps before people can buy, in order, with what to press for each.
+import Done from "@lucide/astro/icons/check";
+import { lessons, library } from "../catalog";
+import { opening, sales, seller, store } from "../server";
+import { isLive, keys, newKeyLink } from "../till";
+interface Props {
+  back: string;
+}
+const { back } = Astro.props;
+const db = store();
+const steps = Object.fromEntries(opening().map((s) => [s.key, s.done]));
+const found = keys(db);
+const lib = library();
+const broken = lessons.filter((l) => lib.missing(l).length);
+const tried = db.one<{ refunded: number }>("SELECT refunded FROM orders WHERE kind='prova' ORDER BY paid DESC LIMIT 1");
+const open = sales();
+const ready = Object.values(steps).every(Boolean);
+---
+
+<ol class="steps">
+  <li class:list={{ done: steps.lessons }}>
+    <i>{steps.lessons ? <Done size={18} stroke-width={3.4} /> : 1}</i>
+    <div>
+      <h3>Le lezioni sono online</h3>
+      <p>{steps.lessons ? `Tutte e ${lessons.length}, con video, sottotitoli, scheda e file.` : `Mancano pezzi in ${broken.length} lezioni: ${broken.slice(0, 6).map((l) => l.id).join(", ")}${broken.length > 6 ? "…" : ""}.`}</p>
+    </div>
+  </li>
+  <li class:list={{ done: steps.stripe && steps.live }}>
+    <i>{steps.stripe && steps.live ? <Done size={18} stroke-width={3.4} /> : 2}</i>
+    <div>
+      <h3>Stripe incassa per te</h3>
+      {found && steps.live ? (
+        <p>Collegato. I pagamenti arrivano sul tuo conto Stripe e aprono il corso da soli.</p>
+      ) : (
+        <>
+          <p>
+            {found && !isLive(found.key)
+              ? "Hai collegato una chiave di prova: con quella non entrano soldi veri. Serve quella che comincia con rk_live_."
+              : "Crea la chiave da Stripe: il link apre la pagina coi permessi già scelti. Premi «Crea chiave», copiala e incollala qui. Al resto penso io, webhook compreso."}
+          </p>
+          <p>
+            <a class="quiet small" href={newKeyLink} target="_blank" rel="noopener">
+              Crea la chiave su Stripe
+            </a>
+          </p>
+          <form class="line" method="post" action="/api/school/admin">
+            <input type="hidden" name="back" value={back} />
+            <input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="rk_live_…" aria-label="Chiave di Stripe" required />
+            <button class="go" name="action" value="stripe">
+              Collega
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  </li>
+  <li class:list={{ done: steps.seller }}>
+    <i>{steps.seller ? <Done size={18} stroke-width={3.4} /> : 3}</i>
+    <div>
+      <h3>L’indirizzo dell’attività</h3>
+      <p>La legge lo vuole visibile prima del pagamento. Compare alla cassa, nelle condizioni e nell’email di conferma, solo a vendite aperte.</p>
+      <form class="line" method="post" action="/api/school/admin">
+        <input type="hidden" name="back" value={back} />
+        <input name="seller" maxlength="200" value={seller()} placeholder="Via, numero, CAP e città" aria-label="Indirizzo dell’attività" required />
+        <button class={steps.seller ? "quiet" : "go"} name="action" value="seller">
+          Salva
+        </button>
+      </form>
+    </div>
+  </li>
+  <li class:list={{ done: !!tried }}>
+    <i>{tried ? <Done size={18} stroke-width={3.4} /> : 4}</i>
+    <div>
+      <h3>Un acquisto di prova da 1 €</h3>
+      <p>{tried ? (tried.refunded ? "Fatto e rimborsato." : "Fatto. Il rimborso si fa da Vendite.") : "Paghi davvero un euro con la tua carta, vedi il corso aprirsi e poi te lo ridai da Vendite. Consigliato, non obbligatorio."}</p>
+      {found && !tried && (
+        <a class="quiet small" href="/school/acquista?prova=1">
+          Fai la prova
+        </a>
+      )}
+    </div>
+  </li>
+  <li class:list={{ done: open }}>
+    <i>{open ? <Done size={18} stroke-width={3.4} /> : 5}</i>
+    <div>
+      <h3>{open ? "Le vendite sono aperte" : "Apri le vendite"}</h3>
+      <p>{open ? "Sulla pagina del corso c’è il bottone per comprare." : "Da quel momento sulla pagina compare «Compra il corso» al posto della lista d’attesa."}</p>
+      <form method="post" action="/api/school/admin" data-confirm={open ? "Chiudo le vendite? Chi ha già comprato continua a entrare." : "Apro le vendite? Da adesso chiunque può comprare il corso."}>
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="open" value={open ? "0" : "1"} />
+        <button class={open ? "risky" : "go"} name="action" value="sales" disabled={!open && !ready}>
+          {open ? "Chiudi le vendite" : "Apri le vendite"}
+        </button>
+      </form>
+    </div>
+  </li>
+</ol>
+<style>
+  .steps {
+    display: grid;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 16px;
+  }
+  li > i {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: #ffffff1c;
+    font: 820 1.05rem/1 Archivo, Arial, sans-serif;
+  }
+  li.done > i {
+    background: var(--good);
+    color: var(--ink);
+  }
+  h3 {
+    padding-top: 9px;
+  }
+  p {
+    margin-top: 5px;
+    max-width: 46em;
+  }
+  form,
+  a.small {
+    margin-top: 12px;
+  }
+</style>

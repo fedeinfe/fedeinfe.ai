@@ -4,20 +4,20 @@ import Layout from "../../../school/Layout.astro";
 import Outline from "../../../school/Outline.astro";
 import Meter from "../../../school/Meter.astro";
 import Mascotte from "../../../school/home/Mascotte.astro";
-import { lessons, library, url, allowed, clock, tone as toneOf } from "../../../school/catalog";
-import { student, store, demo, sales } from "../../../school/server";
+import { everything, lessons, library, url, allowed, clock, after, preview, required, tone as toneOf } from "../../../school/catalog";
+import { admin, student, store, sales } from "../../../school/server";
 import { renderMarkdown } from "../../../school/markdown";
-import { quizzes } from "../../../school/quiz";
 import Download from "@lucide/astro/icons/download";
 import Next from "@lucide/astro/icons/arrow-right";
 import Back from "@lucide/astro/icons/arrow-left";
 import Check from "@lucide/astro/icons/check";
 import Replay from "@lucide/astro/icons/rotate-ccw";
 import First from "@lucide/astro/icons/skip-back";
-const l = lessons.find((x) => x.slug === Astro.params.slug);
+const boss = admin(Astro);
+const l = everything.find((x) => x.slug === Astro.params.slug && (x.live || boss));
 if (!l) return Astro.redirect("/school/#programma", 302);
 const user = student(Astro);
-const buy = demo || sales() ? "/school/acquista" : "/school/#lista";
+const buy = sales() ? "/school/acquista" : "/school/#lista";
 if (!allowed(l, user)) return Astro.redirect(user ? buy : "/school/accedi", 302);
 const lib = library();
 const sheet = lib.sheet(l);
@@ -25,36 +25,35 @@ if (!sheet) return Astro.redirect("/school/#lista", 302);
 const media = "/api/school/media/" + l.id + "/";
 const rows = user ? store().progress(user.id) : [];
 const current = rows.find((r) => r.lesson === l.id);
-const done = rows.filter((r) => r.completed).length;
-const next = user?.enrolled ? lessons[l.id] : l.id === 2 && lib.hasVideo(lessons[6]) ? lessons[6] : undefined;
-const [question, right, wrong, other, why] = quizzes[l.id - 1];
-const choices = [wrong, other];
-choices.splice((l.id * 7 + 1) % 3, 0, right);
+const needed = required();
+const done = needed.filter((x) => rows.some((r) => r.lesson === x.id && r.completed)).length;
+const next = user?.enrolled ? after(l) : lessons.find((x) => x.id > l.id && preview(x) && lib.hasVideo(x));
+// The right answer goes to a different place in each lesson, always the same in one.
+const { question = "", why = "", choices: written = [] } = sheet.quiz ?? {};
+const choices = written.filter((c) => !c.right);
+const right = written.find((c) => c.right);
+if (right) choices.splice((l.id * 7 + 1) % written.length, 0, right);
+const asked = user?.enrolled ? store().questions(user.id, l.id) : [];
+if (asked.some((q) => q.replied && !q.read)) store().readReplies(user!.id, l.id);
+if (user) store().seen(user.id);
 const panels = [
   ["guida", "Guida"],
   ["esercizio", "Esercizio"],
   ["file", "File (" + sheet.downloads.length + ")"],
-  ["appunti", "Appunti"],
+  ["note", "Note"],
 ].filter(([id]) => id !== "file" || sheet.downloads.length);
 const hasVideo = lib.hasVideo(l);
 const tone = toneOf(l);
-// What the lesson asks for, said before it starts.
-const plans: Record<string, string> = {
-  Gratis: "Basta Claude gratis",
-  "Gratis; Research chiede Pro": "Claude gratis, per la ricerca serve Pro",
-  "Gratis, fino a 5": "Claude gratis, fino a 5 progetti",
-  Pro: "Serve Claude Pro",
-  "Pro, con una strada gratuita": "Claude Pro o alternativa gratuita",
-};
-const plan = plans[l.plan] ?? "Claude " + l.plan;
-const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), plan].filter(Boolean);
+const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), l.optional && "Facoltativa", !l.live && "Nascosta"].filter(Boolean);
 ---
 
 <Layout title={l.title} tone={tone}>
   <article
     class={"lesson " + tone}
     data-lesson={l.id}
-    data-total={lessons.length}
+    data-total={needed.length}
+    data-counts={l.optional ? "no" : "yes"}
+    data-free={lessons.filter(preview).map((x) => x.id).join()}
     data-auth={user ? "yes" : "no"}
     data-time={current?.seconds || 0}
     data-done={current?.completed ? "yes" : "no"}
@@ -115,9 +114,9 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
               </div>
             </div>
           )}
-          {demo && user?.enrolled && (
+          {boss && (
             <small class="local-badge">
-              Aula di prova · <a href="/school/studio">Stato delle lezioni</a>
+              <a href={"/school/admin/corso/" + l.id}>Modifica la lezione</a>
             </small>
           )}
           <div class="tabs" aria-label="Materiali della lezione">
@@ -128,6 +127,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
             ))}
           </div>
           <section class="pane" id="guida">
+            {l.alert && <div class="prose alert" set:html={renderMarkdown(l.alert)} />}
             <div class="prose" set:html={renderMarkdown(sheet.guide)} />
             <div class="actions">
               <a href="#esercizio" class="button">
@@ -142,7 +142,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
             </div>
           </section>
           <section class="pane" id="esercizio">
-            <h2>{l.id === 22 ? "Prova finale" : "Tocca a te"}</h2>
+            <h2>{after(l) ? "Tocca a te" : "Prova finale"}</h2>
             <div class="prose" set:html={renderMarkdown(sheet.exercise)} />
             <label class="entry">
               La tua risposta
@@ -161,19 +161,21 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
               <summary>Ti serve una mano?</summary>
               <div class="prose" set:html={renderMarkdown(sheet.help)} />
             </details>
-            <div class="quiz">
-              <Mascotte />
-              <h3>{question}</h3>
-              {choices.map((c) => (
-                <button type="button" data-choice={c === right ? "yes" : "no"}>
-                  {c}
-                </button>
-              ))}
-              <p id="feedback" aria-live="polite"></p>
-              <p id="why" hidden>
-                {why}
-              </p>
-            </div>
+            {right && (
+              <div class="quiz">
+                <Mascotte />
+                <h3>{question}</h3>
+                {choices.map((c) => (
+                  <button type="button" data-choice={c.right ? "yes" : "no"}>
+                    {c.text}
+                  </button>
+                ))}
+                <p id="feedback" aria-live="polite"></p>
+                <p id="why" hidden>
+                  {why}
+                </p>
+              </div>
+            )}
           </section>
           {sheet.downloads.length > 0 && (
             <section class="pane" id="file">
@@ -190,17 +192,24 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
               </div>
             </section>
           )}
-          <section class="pane" id="appunti">
-            <h2>I tuoi appunti</h2>
+          <section class="pane" id="note">
+            <h2>Le tue note</h2>
             <label class="entry">
-              Cosa vuoi ricordare?
-              <textarea
-                id="notes"
-                rows="8"
-                maxlength="5000"
-                placeholder="Evita nomi, indirizzi e dati dei clienti."
-              >{current?.notes||""}</textarea>
+              Le leggi solo tu. Per una domanda scrivi @fedeinfe nella nota: la leggo e ti rispondo qui.
+              <textarea id="notes" rows="8" maxlength="5000" placeholder="Cosa vuoi ricordare?">{current?.notes||""}</textarea>
             </label>
+            <p class="tagged" id="tagged" aria-live="polite" hidden>
+              {user?.enrolled ? "Con @fedeinfe questa nota la leggo anch’io. Ti rispondo qui e per email." : "Per scrivermi devi avere il corso: qui la nota resta solo tua."}
+            </p>
+            {asked.filter((q) => q.replied).map((q) => (
+              <article class="reply">
+                <img src="/scuola/federico.webp" alt="" width="52" height="52" />
+                <div>
+                  <b>Federico</b> <time>{new Date(q.replied).toLocaleDateString("it-IT", { day: "numeric", month: "long" })}</time>
+                  <div class="prose" set:html={renderMarkdown(q.reply)} />
+                </div>
+              </article>
+            ))}
             <button type="button" class="plain" id="export">
               <Download size={18} />
               Salva una copia
@@ -219,9 +228,9 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
         </div>
         <aside class="syllabus">
           <h2>
-            <span id="count">{done}</span> su {lessons.length}
+            <span id="count">{done}</span> su {needed.length}
           </h2>
-          <Meter max={lessons.length} value={done} label="Lezioni completate" />
+          <Meter max={needed.length} value={done} label="Lezioni completate" />
           <Outline current={l} user={user} rows={rows} buy={buy} compact />
           {!user?.enrolled && (
             <a href={buy} class="button">
@@ -240,6 +249,16 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
             <Check size={20} stroke-width={3} />
             <span>Segna come fatta</span>
           </button>
+          {user?.enrolled && (
+            <div class="vote" id="vote" role="group" aria-label="Ti è servita?" hidden={!current?.completed}>
+              <span>Ti è servita?</span>
+              {([[3, "Sì"], [2, "Così così"], [1, "Poco chiara"]] as const).map(([value, label]) => (
+                <button type="button" data-vote={value} aria-pressed={current?.vote === value ? "true" : "false"}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {next ? (
           <a class="next" href={url(next)}>
@@ -254,7 +273,7 @@ const facts = [`${l.id} di ${lessons.length}`, hasVideo && clock(l.seconds), pla
         ) : (
           <a class="next" href={user?.enrolled ? "/school/area#attestato" : buy}>
             <small>{user?.enrolled ? "Il corso finisce qui" : "Il corso completo"}</small>
-            <strong>{user?.enrolled ? "Vai al tuo attestato" : `Altre ${lessons.length - 2} lezioni`}</strong>
+            <strong>{user?.enrolled ? "Vai al tuo attestato" : `Altre ${lessons.length - lessons.filter(preview).length} lezioni`}</strong>
             <span>
               <i class="pink">{user?.enrolled ? <Check size={22} stroke-width={3} /> : "+"}</i>
               <Next size={26} />

@@ -5,25 +5,27 @@ import Outline from "../../school/Outline.astro";
 import Path from "../../school/Path.astro";
 import Mascotte from "../../school/home/Mascotte.astro";
 import { student, store, sales, demo, price } from "../../school/server";
-import { lessons, clock, url, resume, library, preview, tone } from "../../school/catalog";
+import { complete as finished, lesson, lessons, clock, url, resume, library, preview, required, tone } from "../../school/catalog";
 import Play from "@lucide/astro/icons/play";
 import Arrow from "@lucide/astro/icons/arrow-right";
 import Down from "@lucide/astro/icons/arrow-down";
 const user = student(Astro);
 if (!user) return Astro.redirect("/school/accedi");
-const rows = store().progress(user.id);
+store().seen(user.id);
+const rows = store().progress(user.id).filter((r) => lesson(r.lesson));
+const replies = store().questions(user.id).filter((q) => q.replied && !q.read && lesson(q.lesson));
 const current = resume(rows, !!user.enrolled);
 const position = rows.find((r) => r.lesson === current.id)?.seconds || 0;
 const done = rows.filter((r) => r.completed).length;
-const complete = done === lessons.length;
-const pending = Astro.url.searchParams.has("pagamento") && !user.enrolled;
-const buy = sales() || demo ? "/school/acquista" : "/school/#lista";
-const left = lessons.length - done;
-const free = new Intl.ListFormat("it").format(lessons.filter(preview).map((l) => String(l.id)));
+const complete = !!user.enrolled && (user.finished > 0 || finished(rows));
+const buy = sales() ? "/school/acquista" : "/school/#lista";
+const left = required().filter((l) => !rows.some((r) => r.lesson === l.id && r.completed)).length;
+const open = lessons.filter(preview).map((l) => String(l.id));
+const free = new Intl.ListFormat("it").format(open);
 const film = library().hasVideo(current);
 const notes = rows.filter((r) => r.notes || r.answer).sort((a, b) => a.lesson - b.lesson);
 const intro = !user.enrolled
-  ? `Puoi guardare gratis le lezioni ${free}.`
+  ? `Puoi guardare gratis ${open.length > 1 ? "le lezioni" : "la lezione"} ${free}.`
   : complete
     ? "Hai finito il corso. L’attestato è tuo."
     : !rows.length
@@ -40,12 +42,13 @@ const intro = !user.enrolled
         {demo && <p class="fine">Demo locale. Nessun acquisto reale.</p>}
         <h1>{user.name ? "Ciao, " + user.name.split(" ")[0] + "." : "Ciao!"}</h1>
         <p class="lead">{intro}</p>
-        {pending && (
-          <p id="payment-pending" class="notice" data-pending>
-            Attendo la conferma del pagamento da Stripe. <a href="/school/area?pagamento=1">Aggiorna</a> o scrivi a info@fedeinfe.ai
-            se il corso non compare.
+        {replies.map((q) => (
+          <p class="answered">
+            <a href={url(lesson(q.lesson)!) + "#note"}>
+              Federico ti ha risposto nella lezione {q.lesson} <Arrow size={18} />
+            </a>
           </p>
-        )}
+        ))}
         {complete ? (
           <a href="/school/attestato" class="button dark">
             Apri l’attestato <Arrow size={20} />
@@ -64,11 +67,11 @@ const intro = !user.enrolled
             </div>
           </article>
         )}
-        {!user.enrolled && !pending && (
+        {!user.enrolled && (
           <a class="plain" href={buy}>
             {buy.includes("#")
               ? "Avvisami quando apre il corso"
-              : (demo ? "Prova l’acquisto" : "Compra il corso") + " · " + price() + " €"}{" "}
+              : "Compra il corso · " + price() + " €"}{" "}
             <Arrow size={18} />
           </a>
         )}
@@ -110,16 +113,16 @@ const intro = !user.enrolled
             )}
           </section>
           <section class="card notes" id="quaderno">
-            <h3>I tuoi appunti</h3>
+            <h3>Le tue note</h3>
             {notes.length ? (
               notes.map((r) => (
-                <a href={url(lessons[r.lesson - 1]) + (r.notes ? "#appunti" : "#esercizio")}>
-                  <span class={tone(lessons[r.lesson - 1])}>{r.lesson}</span>
+                <a href={url(lesson(r.lesson)!) + (r.notes ? "#note" : "#esercizio")}>
+                  <span class={tone(lesson(r.lesson)!)}>{r.lesson}</span>
                   <p>{r.notes || r.answer}</p>
                 </a>
               ))
             ) : (
-              <p>Qui trovi gli appunti di tutte le lezioni.</p>
+              <p>Qui trovi le note di tutte le lezioni.</p>
             )}
           </section>
         </div>
@@ -147,6 +150,11 @@ const intro = !user.enrolled
             Salva il nome
           </button>
         </form>
+        <form class="letters" method="post" action="/api/school/action">
+          <p>{user.muted ? "Non ti mando i messaggi a tutti gli iscritti." : "Ogni tanto scrivo a tutti gli iscritti, per esempio quando c’è una lezione nuova."}</p>
+          {user.muted ? <input type="hidden" name="on" value="1" /> : null}
+          <button class="plain" name="action" value="letters">{user.muted ? "Voglio riceverli" : "Non mandarmeli più"}</button>
+        </form>
         <details open={Astro.url.searchParams.has("errore")}>
           <summary>
             Elimina account <Down size={20} />
@@ -154,7 +162,7 @@ const intro = !user.enrolled
           {Astro.url.searchParams.has("errore") && <p class="notice">L’email non corrisponde a quella del tuo account.</p>}
           <form class="fields" method="post" action="/api/school/action">
             <p>
-              Perderai l’accesso al corso, le risposte e gli appunti. L’operazione è definitiva e non dà diritto a un rimborso.
+              Perderai l’accesso al corso, le risposte e le note. L’operazione è definitiva e non dà diritto a un rimborso.
             </p>
             <label>
               Riscrivi la tua email per confermare
@@ -200,6 +208,17 @@ const intro = !user.enrolled
     inset: 3% 2% auto;
     width: 96%;
     fill: var(--pink);
+  }
+  .answered a {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 18px;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 800;
   }
   .resume {
     display: grid;
@@ -324,6 +343,12 @@ const intro = !user.enrolled
   .account .lead + form {
     margin-top: 26px;
   }
+  .account .letters {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    margin-top: 28px;
+  }
   .account details {
     margin-top: 30px;
     border: 0;
@@ -374,14 +399,3 @@ const intro = !user.enrolled
     }
   }
 </style>
-<script>
-  if (document.querySelector("[data-pending]")) {
-    let tries = 0;
-    const poll = setInterval(async () => {
-      if (++tries >= 10) clearInterval(poll);
-      const r = await fetch("/school/area?pagamento=1");
-      if (r.ok && !new DOMParser().parseFromString(await r.text(), "text/html").getElementById("payment-pending"))
-        location.replace("/school/area");
-    }, 3000);
-  }
-</script>

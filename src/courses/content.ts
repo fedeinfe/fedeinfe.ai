@@ -1,20 +1,23 @@
 export const jsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
-/** The base course costs less for the first people who buy it. The server counts the orders and moves the price. */
+/** The base course costs less for the first people who buy it. The server counts the orders and moves the price. The dashboard can change these three numbers: the server writes them here. */
 export const launch = { seats: 100, price: 79, then: 119 };
 export const basePrice = (sold: number) => (sold < launch.seats ? launch.price : launch.then);
 
 /** Read from socials.fedeinfe.ai on 26 December 2026 and rounded down. Update them together, with the date. */
 export const audience = { followers: "30.000", views: "2,2 milioni", saves: "73.000" };
 
+/** What Anthropic asks in Italy for the plan the exercises need: 21,96 € on the receipts of December 2026. */
+export const claudePro = "22 € al mese, IVA compresa";
+
 export const course = {
   slug: "base",
   title: "Claude per intero",
   level: "Corso base",
   price: launch.price,
-  text: "Usi Claude per mail, preventivi ed Excel. Prima sui file che ti do io, poi su un lavoro tuo.",
-  /** Different files in the lessons, counted on 26 December 2026. Once they are online the page counts them itself. */
-  files: 22,
+  text: "Claude lavora sui file del tuo computer. Tu gli scrivi che cosa ti serve e trovi il lavoro fatto.",
+  /** Different files in the lessons, counted on 1 January 2027. Once they are online the page counts them itself. */
+  files: 36,
 };
 
 export const coming = [
@@ -62,21 +65,34 @@ export const faqs = ({ price, trial, open }: { price: number; trial: boolean; op
   {
     question: "Non sono pratico di computer. Ce la faccio?",
     answer:
-      "Sì. Ti basta saper aprire un file e usare la posta. Nei video ingrandisco ogni clic e sotto trovi tutti i passaggi scritti.",
+      "Sì, se sai aprire un file e mandare una mail. A Claude scrivi in italiano, come a un collega. Nei video vedi dove clicco e sotto trovi i passaggi scritti, con le richieste da copiare.",
+  },
+  {
+    question: "Devo pagare anche Claude?",
+    answer: `Sì. Per gli esercizi serve il piano Pro di Claude: costa ${claudePro}, e lo paghi ad Anthropic, a parte dal corso. Il piano gratuito non basta, perché non ha la scheda Code, quella che lavora sulle tue cartelle.`,
+  },
+  {
+    question: "Mi serve un computer o basta il telefono?",
+    answer:
+      "I video li guardi anche dal telefono. Per gli esercizi serve un computer, Mac o Windows, con l’app Claude. Accedi con la stessa email su tutti e due e riparti dal punto in cui eri.",
   },
   {
     question: "Su YouTube è gratis. Perché dovrei pagare?",
     answer:
-      "Le singole funzioni le trovi gratis, anche nelle mie guide. Nel corso organizzi con Marta una giornata per 40 persone, dai preventivi alla presentazione. Ti do i file e dopo ogni lezione provi tu.",
-  },
-  {
-    question: "Devo pagare anche Claude?",
-    answer:
-      "Le prime 17 lezioni le segui con Claude gratis, tranne la ricerca approfondita della lezione 8. Poi arriva Cowork, la funzione che lavora sui file del computer: serve un abbonamento a Claude, che paghi a parte ad Anthropic. Per la prova finale ti mostro anche come fare gratis.",
+      "Le singole funzioni le trovi gratis, anche nelle mie guide. Qui le impari in ordine, ogni volta su un lavoro vero e con i file per rifarlo. Alla fine Claude ti confronta tre preventivi per rifare un bagno e scrive le domande per i fornitori. Se ti fermi, mi scrivi.",
   },
   {
     question: "Quanto tempo mi serve?",
-    answer: "Per ogni lezione conta circa quattro minuti di video e altri cinque per provare. Ne fai una alla volta, quando vuoi.",
+    answer: "Le lezioni sono brevi e la durata di ognuna è scritta nel programma. Guardi il video, poi provi con i file pronti. Ne fai una alla volta, quando vuoi.",
+  },
+  {
+    question: "E se mi blocco?",
+    answer:
+      "Sotto ogni video c’è la sezione Note. Scrivi la tua domanda con @fedeinfe: la leggo e ti rispondo lì e per email. Gli appunti senza @fedeinfe restano solo tuoi.",
+  },
+  {
+    question: "E se l’app di Claude cambia?",
+    answer: "Succede spesso. Quando un menu cambia parecchio, aggiorno la lezione o ci metto un avviso. Gli aggiornamenti sono compresi nel prezzo.",
   },
   {
     question: "Posso avere un rimborso?",
@@ -102,14 +118,9 @@ export const faqs = ({ price, trial, open }: { price: number; trial: boolean; op
         },
       ]),
   {
-    question: "Posso passare dal telefono al computer?",
-    answer:
-      "Sì. Accedi con la stessa email e riparti dal punto in cui eri, con le tue risposte e i tuoi appunti. Alcuni esercizi, come riordinare una cartella, si fanno sul computer.",
-  },
-  {
     question: "Chi tiene le lezioni?",
     answer:
-      "Io, Federico Infelici. Scelgo gli esempi e preparo le lezioni. Nei video vedi e senti una mia replica creata con l’AI. Il corso è indipendente da Anthropic, l’azienda che ha creato Claude.",
+      "Io, Federico Infelici. Le lezioni le preparo io e alle domande rispondo io. Nei video vedi e senti una mia replica creata con l’AI. Il corso è indipendente da Anthropic, l’azienda che ha creato Claude.",
   },
 ];
 };

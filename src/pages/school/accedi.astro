@@ -2,13 +2,18 @@
 export const prerender = false;
 import Layout from "../../school/Layout.astro";
 import Door from "../../school/Door.astro";
-import { accounts, demo, student } from "../../school/server";
+import { accounts, admin, demo, student } from "../../school/server";
 const q = Astro.url.searchParams;
-const checkout = q.get("next") === "checkout";
-if (student(Astro)) return Astro.redirect(checkout ? "/school/acquista" : "/school/area");
+const next = ["checkout", "admin"].find((place) => place === q.get("next")) ?? "area";
+const checkout = next === "checkout";
+const user = student(Astro);
+// An old sign-in is enough to study, not to open the dashboard.
+if (admin(Astro) || (user && next !== "admin")) return Astro.redirect(next === "admin" && admin(Astro) ? "/school/admin" : checkout ? "/school/acquista" : "/school/area");
+if (user && !user.admin) return Astro.redirect("/school/area");
 const messages: Record<string, string> = {
   link: "Questo link è scaduto o è già stato usato. Richiedine uno nuovo.",
   dati: "Verifica l’email e la presa visione dell’informativa.",
+  gia: "Con questa email il corso ce l’hai già: entra da qui.",
   limite: "Hai richiesto diversi link. Riprova tra mezz’ora.",
   servizio: "Non riesco a inviare il link. Riprova più tardi o scrivi a info@fedeinfe.ai.",
 };
@@ -38,10 +43,10 @@ const messages: Record<string, string> = {
         <p class="lead">{checkout ? "Ti mando un link per continuare senza password." : "Ti mando un link per entrare senza password. Se hai già comprato il corso, usa l’email dell’acquisto."}</p>
         <form class="panel fields" method="post" action="/api/school/action">
           <input type="hidden" name="action" value="request" />
-          <input type="hidden" name="next" value={checkout ? "checkout" : "area"} />
+          <input type="hidden" name="next" value={next} />
           <label>
             La tua email
-            <input type="email" name="email" maxlength="120" autocomplete="email" required placeholder="nome@esempio.it" />
+            <input type="email" name="email" maxlength="120" autocomplete="email" required placeholder="nome@esempio.it" value={demo && next === "admin" ? "admin@school.example" : ""} />
           </label>
           <label class="check">
             <input type="checkbox" required name="privacy" />
@@ -71,6 +76,9 @@ const messages: Record<string, string> = {
       <form method="post" action="/api/school/action" class="demo">
         <button class="plain" name="action" value="demo">
           Esplora da studente con il corso completo →
+        </button>
+        <button class="plain" name="action" value="admin">
+          Apri la dashboard di prova →
         </button>
       </form>
     )}

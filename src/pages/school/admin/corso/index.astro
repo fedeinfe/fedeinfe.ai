@@ -1,0 +1,156 @@
+---
+export const prerender = false;
+import Shell from "../../../../school/admin/Shell.astro";
+import { figures } from "../../../../school/admin/data";
+import { percent } from "../../../../school/admin/say";
+import { builtIn, clock, edited, everything, length, lessons, library, moduleName, modules, moduleTone } from "../../../../school/catalog";
+import Plus from "@lucide/astro/icons/plus";
+const lib = library();
+const stats = figures();
+---
+
+<Shell title="Corso" tab="corso" intro={`«Claude per intero»: ${lessons.length} lezioni online, ${length()} di video.`}>
+  <Fragment slot="tools">
+    <a class="quiet" href="/school/area">Guardalo da studente</a>
+    <button class="go" data-open="new"><Plus size={18} stroke-width={3} /> Nuova lezione</button>
+  </Fragment>
+  {modules.map((m) => (
+    <section class="card">
+      <div class="head">
+        <h2 class="module"><span class={"chip " + moduleTone(m)}>{m.split(".")[0]}</span><span>{moduleName(m)}</span></h2>
+      </div>
+      <div class="list">
+        {everything
+          .filter((l) => l.module === m)
+          .map((l) => {
+            const f = stats.get(l.id)!;
+            const missing = lib.missing(l);
+            return (
+              <a class:list={["row", { hidden: !l.live }]} href={"/school/admin/corso/" + l.id}>
+                {lib.hasVideo(l) && !missing.includes("la copertina") ? <img src={`/api/school/media/${l.id}/poster.jpg`} alt="" width="160" height="90" loading="lazy" /> : <span class="blank">{l.id}</span>}
+                <span class="name">
+                  <b>{l.id}. {l.title}</b>
+                  <small>
+                    {clock(l.seconds)}
+                    {l.free && <span class="tag gold">Gratis</span>}
+                    {l.optional && <span class="tag">Facoltativa</span>}
+                    {!l.live && <span class="tag">Nascosta</span>}
+                    {edited(l.id) && builtIn(l.id) && <span class="tag">Modificata</span>}
+                    {missing.length > 0 && <span class="tag miss">Manca {missing[0]}{missing.length > 1 ? ` e altro` : ""}</span>}
+                  </small>
+                </span>
+                <span class="fig"><b>{f.started}</b><small>iniziata da</small></span>
+                <span class="fig"><b>{f.started ? percent(f.done / f.started) : "–"}</b><small>la finisce</small></span>
+                <span class="fig"><b>{f.seen ? percent(f.seen) : "–"}</b><small>video visto</small></span>
+              </a>
+            );
+          })}
+      </div>
+    </section>
+  ))}
+  <dialog id="new">
+    <h2>Nuova lezione</h2>
+    <p>Nasce nascosta. Scrivi la guida, carica il video e poi la metti online: chi ha il corso la trova da solo.</p>
+    <form class="form" method="post" action="/api/school/admin">
+      <input type="hidden" name="back" value="/school/admin/corso" />
+      <label>Titolo <input name="title" required maxlength="160" /></label>
+      <div class="end">
+        <button type="button" class="quiet" data-close>Chiudi</button>
+        <button class="go" name="action" value="lessonNew">Crea</button>
+      </div>
+    </form>
+  </dialog>
+</Shell>
+<style>
+  .chip {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-right: 6px;
+    border-radius: 11px;
+    background: var(--band);
+    color: var(--on);
+    font-size: 1.05rem;
+  }
+  .list {
+    display: grid;
+    margin-inline: -12px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) repeat(3, 84px);
+    align-items: center;
+    gap: 18px;
+    padding: 9px 12px;
+    border-radius: 18px;
+  }
+  .module {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .module .chip {
+    flex: none;
+  }
+  .row:hover {
+    background: #ffffff0f;
+  }
+  .row img,
+  .blank {
+    width: 112px;
+    aspect-ratio: 16/9;
+    border-radius: 11px;
+    object-fit: cover;
+  }
+  .blank {
+    display: grid;
+    place-items: center;
+    background: #ffffff12;
+    color: var(--muted);
+    font: 820 1.4rem/1 Archivo, Arial, sans-serif;
+  }
+  .row.hidden img {
+    opacity: 0.4;
+  }
+  .name b {
+    display: block;
+    line-height: 1.35;
+  }
+  .name small {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+  }
+  .miss {
+    background: var(--red) !important;
+    color: var(--ink);
+  }
+  .fig {
+    text-align: right;
+  }
+  .fig b {
+    font: 800 1.15rem/1.1 Archivo, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .fig small {
+    display: block;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  @media (max-width: 860px) {
+    .row {
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .row img,
+    .blank {
+      width: 84px;
+    }
+    .fig {
+      display: none;
+    }
+  }
+</style>

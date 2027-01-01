@@ -8,26 +8,33 @@ import Corsi from "./home/Corsi.astro";
 import Lavori from "./home/Lavori.astro";
 import Prova from "./home/Prova.astro";
 import Resta from "./home/Resta.astro";
+import Moduli from "./home/Moduli.astro";
+import Serve from "./home/Serve.astro";
+import Parole from "./home/Parole.astro";
 import Ore from "./home/Ore.astro";
 import Mascotte from "./home/Mascotte.astro";
 import Barra from "./home/Barra.astro";
 import { course, euro, jsonLd, launch } from "../courses/content";
-import { lessons, minutes, url, resume, library } from "./catalog";
-import { student, store, sales, demo, offers } from "./server";
+import { length, lessons, url, resume, library, sample } from "./catalog";
+import { student, store, sales, offers } from "./server";
 import "./home.css";
 const user = student(Astro);
 const rows = user ? store().progress(user.id) : [];
 const open = sales();
 const items = offers();
 const lib = library();
-const trial = lib.hasVideo(lessons[1]);
-const buyable = open || demo;
+const taste = sample();
+const trial = !!taste && lib.hasVideo(taste);
+const buyable = open;
 const enrolled = !!user?.enrolled;
+// The name in the link that brought here goes along to the checkout.
+const given = (Astro.url.searchParams.get("da") ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+const from = given ? "?da=" + given : "";
 // One main button for the whole page: back to the course, buy it or, before the opening, leave the email.
 const buy = enrolled
   ? { href: url(resume(rows, true)), label: "Riprendi il corso" }
   : buyable
-    ? { href: "/school/acquista", label: "Compra il corso" }
+    ? { href: "/school/acquista" + from, label: "Compra il corso" }
     : { href: "#lista", label: "Avvisami quando apre" };
 const { price } = items[0];
 // Some files come back in more than one lesson: count each once. Until every lesson is online the number is the one in content.ts.
@@ -35,7 +42,7 @@ const sheets = lessons.map((l) => lib.sheet(l));
 const files = sheets.every(Boolean) ? new Set(sheets.flatMap((s) => s!.downloads.map((d) => d.name))).size : course.files;
 ---
 
-<Layout title="Corso Claude per il lavoro" publicPage>
+<Layout title="Claude per intero, il corso" publicPage>
   <script
     type="application/ld+json"
     is:inline
@@ -60,14 +67,21 @@ const files = sheets.every(Boolean) ? new Set(sheets.flatMap((s) => s!.downloads
   <Prova />
   <Resta files={files} />
   <section id="programma" class="band">
-    <div class="wrap program">
-      <div>
-        <h2 data-reveal>{lessons.length} lezioni, {minutes} minuti di video.</h2>
-        <p class="lead" data-reveal>Una lezione sta in una pausa caffè. Poi c’è un esercizio per provare subito.</p>
+    <div class="wrap">
+      <h2 data-reveal>{lessons.length} lezioni, {length()} di video.</h2>
+      <p class="lead" data-reveal>Una lezione sta in una pausa caffè. All’ultima, Claude ti confronta tre preventivi per rifare un bagno e scrive le domande per i fornitori.</p>
+      <Moduli />
+      <div class="program">
+        <div>
+          <h3 data-reveal>Tutte le lezioni</h3>
+          <p class="lead" data-reveal>Ogni video ha il suo esercizio, le richieste da copiare e una sezione Note per scrivermi.</p>
+        </div>
+        <Outline user={user} rows={rows} buy="#prezzi" />
       </div>
-      <Outline user={user} rows={rows} buy="#prezzi" />
     </div>
   </section>
+  <Parole />
+  <Serve />
   <Ore />
   <section id="chi" class="band pink">
     <div class="wrap teacher">
@@ -78,7 +92,7 @@ const files = sheets.every(Boolean) ? new Set(sheets.flatMap((s) => s!.downloads
           Scrivo software dal 2014 e ho guidato lo sviluppo dell’app di Carrefour Italia. Oggi con Claude preparo anche i preventivi e i video di{" "}
           <a href="https://www.instagram.com/fedeinfe.ai/">@fedeinfe.ai</a>.
         </p>
-        <p class="lead" data-reveal>In un Reel un clic dura mezzo secondo. Qui mi fermo su ogni passaggio.</p>
+        <p class="lead" data-reveal>In un Reel un clic dura mezzo secondo. Qui vedi il lavoro dall’inizio alla fine, e se ti blocchi mi scrivi.</p>
         <p class="fine">Le lezioni le preparo io. Nei video vedi e senti una mia replica: immagine e voce sono create con l’AI.</p>
       </div>
     </div>
@@ -95,7 +109,7 @@ const files = sheets.every(Boolean) ? new Set(sheets.flatMap((s) => s!.downloads
         <h2 data-reveal>E tu, cosa fai fare a Claude?</h2>
         <p class="lead">
           {buyable
-            ? `${lessons.length} lezioni, ${files} file da riusare e l’attestato. ${euro(price)} una volta sola, aggiornamenti compresi.`
+            ? `${lessons.length} lezioni, ${files} file per provare, le mie risposte e l’attestato. ${euro(price)} una volta sola, aggiornamenti compresi.`
             : "Lasciami l’email e ti avviso il giorno in cui apre il corso."}
         </p>
         {buyable && (

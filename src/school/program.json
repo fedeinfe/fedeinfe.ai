@@ -1,186 +1,204 @@
 [
   {
     "id": 1,
-    "slug": "01-giro-completo",
-    "title": "Cosa sa fare Claude: il giro completo",
-    "module": "1. Conoscere Claude",
-    "plan": "Gratis",
-    "seconds": 303
+    "slug": "01-claude-e-code",
+    "title": "Claude e Code: mappa dell’app e da dove iniziare",
+    "module": "1. Partire con Claude",
+    "seconds": 406,
+    "gain": "Apri una cartella in Code e ti fai dire che cosa c’è nei documenti"
   },
   {
     "id": 2,
-    "slug": "02-chiedere-bene",
-    "title": "Chiedere bene: la richiesta in quattro pezzi",
-    "module": "1. Conoscere Claude",
-    "plan": "Gratis",
-    "seconds": 313
+    "slug": "02-primo-lavoro-sui-file",
+    "title": "Il primo lavoro sui file: dodici documenti in ordine con una richiesta sola",
+    "module": "1. Partire con Claude",
+    "seconds": 304,
+    "gain": "Riordini una cartella di documenti con una richiesta sola",
+    "free": true
   },
   {
     "id": 3,
-    "slug": "03-istruzioni-memoria",
-    "title": "Istruzioni e memoria: Claude ti conosce",
-    "module": "1. Conoscere Claude",
-    "plan": "Gratis",
-    "seconds": 267
+    "slug": "03-documenti-veri",
+    "title": "I tuoi documenti veri: dagli tutto, un interruttore e come torni indietro",
+    "module": "1. Partire con Claude",
+    "seconds": 271,
+    "gain": "Da una fattura vera ricavi una mail pronta da spedire, coi dati già al loro posto"
   },
   {
     "id": 4,
-    "slug": "04-i-tuoi-dati",
-    "title": "I tuoi dati: dove finiscono",
-    "module": "1. Conoscere Claude",
-    "plan": "Gratis",
-    "seconds": 227
+    "slug": "04-chiedere-bene",
+    "title": "Come chiedere bene le cose: i 4 pezzi e il trucco dell’intervista",
+    "module": "2. Chiedere bene e farti capire",
+    "seconds": 410,
+    "gain": "Ottieni una mail difficile già pronta, scrivendo quattro cose o rispondendo a cinque domande"
   },
   {
     "id": 5,
-    "slug": "05-modelli-limiti-piani",
-    "title": "Modelli, limiti e piani",
-    "module": "1. Conoscere Claude",
-    "plan": "Gratis",
-    "seconds": 196
+    "slug": "05-quando-inventa",
+    "title": "Quando Claude inventa: due frasi e si corregge da solo",
+    "module": "2. Chiedere bene e farti capire",
+    "seconds": 253,
+    "gain": "Fai ricontrollare a Claude le sue risposte e sai quali dati ha letto davvero"
   },
   {
     "id": 6,
-    "slug": "06-voce-telefono",
-    "title": "Claude a voce e sul telefono",
-    "module": "1. Conoscere Claude",
-    "plan": "Gratis",
-    "seconds": 259
+    "slug": "06-scrivere-come-te",
+    "title": "Togliere il tono da robot: far scrivere Claude come scrivi tu",
+    "module": "2. Chiedere bene e farti capire",
+    "seconds": 331,
+    "gain": "Fai scrivere a Claude le email col tuo modo di salutare, spiegare e chiudere"
   },
   {
     "id": 7,
-    "slug": "07-documenti-e-foto",
-    "title": "Fargli leggere documenti e foto",
-    "module": "2. Documenti e ricerche",
-    "plan": "Gratis",
-    "seconds": 235
+    "slug": "07-memoria-e-claude-md",
+    "title": "Memoria dell’app e CLAUDE.md: smettere di rispiegare chi sei ogni volta",
+    "module": "2. Chiedere bene e farti capire",
+    "seconds": 422,
+    "gain": "Apri una sessione nuova e Claude sa già chi sei, come lavori e come scrivi"
   },
   {
     "id": 8,
-    "slug": "08-web-e-ricerca",
-    "title": "Cercare sul web e fare una ricerca approfondita",
-    "module": "2. Documenti e ricerche",
-    "plan": "Gratis; Research chiede Pro",
-    "seconds": 229
+    "slug": "08-token-e-limiti",
+    "title": "Token, spazio della chat e limite del piano: tre cose da non confondere",
+    "module": "3. Token, limiti e modelli",
+    "seconds": 476,
+    "gain": "Capisci se è piena la chat o se è finito il limite, e sai che cosa fare"
   },
   {
     "id": 9,
-    "slug": "09-creare-file",
-    "title": "Fargli creare Word, Excel, PDF e presentazioni",
-    "module": "2. Documenti e ricerche",
-    "plan": "Gratis",
-    "seconds": 198
+    "slug": "09-quale-modello",
+    "title": "Quale modello scegliere: Haiku, Sonnet, Opus o Fable",
+    "module": "3. Token, limiti e modelli",
+    "seconds": 249,
+    "gain": "Scegli il modello giusto per ogni lavoro e fai durare di più il limite del piano"
   },
   {
     "id": 10,
-    "slug": "10-artifact",
-    "title": "Gli artifact: pagine e piccoli strumenti",
-    "module": "2. Documenti e ricerche",
-    "plan": "Gratis",
-    "seconds": 211
+    "slug": "10-agenti-rag-benchmark",
+    "title": "Chatbot, Agente AI, RAG e Benchmark: capire cosa fa davvero l’AI",
+    "module": "4. Le parole dell’AI, in italiano",
+    "seconds": 355,
+    "gain": "Fai una domanda a una cartella intera e Claude ti dice la risposta e dove l’ha letta"
   },
   {
     "id": 11,
-    "slug": "11-controllare",
-    "title": "Controllare quello che dice",
-    "module": "2. Documenti e ricerche",
-    "plan": "Gratis",
-    "seconds": 228
+    "slug": "11-github-e-open-source",
+    "title": "GitHub, Repo, Open source, Cloud vs Locale, Chiavi API e Sandbox",
+    "module": "4. Le parole dell’AI, in italiano",
+    "seconds": 350,
+    "gain": "Davanti a un programma gratis su GitHub sai che cosa fa, quanto costa e se fa per te"
   },
   {
     "id": 12,
-    "slug": "12-contesto",
-    "title": "Una conversazione, un argomento: il contesto",
-    "module": "3. Organizzarsi",
-    "plan": "Gratis",
-    "seconds": 205
+    "slug": "12-skill-e-plugin",
+    "title": "Skill vs Plugin: cosa cambia, e come installare, creare e togliere una skill",
+    "module": "4. Le parole dell’AI, in italiano",
+    "seconds": 338,
+    "gain": "Salvi le richieste che ripeti sempre e le richiami scrivendo una barra e un nome"
   },
   {
     "id": 13,
-    "slug": "13-progetti",
-    "title": "I progetti",
-    "module": "3. Organizzarsi",
-    "plan": "Gratis, fino a 5",
-    "seconds": 192
+    "slug": "13-connettori",
+    "title": "MCP (i connettori): collegare Claude alle tue app",
+    "module": "4. Le parole dell’AI, in italiano",
+    "seconds": 288,
+    "gain": "Chiedi a Claude che settimana ti aspetta e gli fai segnare gli impegni in calendario"
   },
   {
     "id": 14,
-    "slug": "14-struttura-progetto",
-    "title": "Come si struttura un progetto vero",
-    "module": "3. Organizzarsi",
-    "plan": "Gratis, fino a 5",
-    "seconds": 218
+    "slug": "14-markdown-e-second-brain",
+    "title": "Markdown (.md), Second Brain e Obsidian: 5 cartelle per mettere ordine",
+    "module": "4. Le parole dell’AI, in italiano",
+    "seconds": 415,
+    "gain": "Butti gli appunti in una cartella e Claude li divide in schede collegate"
   },
   {
     "id": 15,
-    "slug": "15-skill",
-    "title": "Le skill: cosa sono e quali usare",
-    "module": "4. Claude lavora per te",
-    "plan": "Gratis",
-    "seconds": 176
+    "slug": "15-subagent",
+    "title": "I Subagent: mettere al lavoro più Claude insieme",
+    "module": "5. Farlo lavorare da solo",
+    "seconds": 313,
+    "gain": "Fai leggere tre preventivi a tre Claude insieme e scopri quanto costa davvero ognuno"
   },
   {
     "id": 16,
-    "slug": "16-prima-skill",
-    "title": "Crea la tua prima skill",
-    "module": "4. Claude lavora per te",
-    "plan": "Gratis",
-    "seconds": 205
+    "slug": "16-automazioni",
+    "title": "Automazioni vere: ogni lunedì Claude ti prepara la settimana",
+    "module": "5. Farlo lavorare da solo",
+    "seconds": 372,
+    "gain": "Ogni lunedì mattina trovi la settimana già scritta in un file"
   },
   {
     "id": 17,
-    "slug": "17-connettori",
-    "title": "Collegare posta, calendario e Drive",
-    "module": "4. Claude lavora per te",
-    "plan": "Gratis",
-    "seconds": 228
+    "slug": "17-hook",
+    "title": "Approfondimento facoltativo: i controlli automatici (Hook) senza scrivere codice",
+    "module": "5. Farlo lavorare da solo",
+    "seconds": 200,
+    "gain": "Accendi una regola che scatta da sola e la spegni quando vuoi",
+    "optional": true
   },
   {
     "id": 18,
-    "slug": "18-cowork",
-    "title": "Cowork: dargli un lavoro intero",
-    "module": "4. Claude lavora per te",
-    "plan": "Pro",
-    "seconds": 195
+    "slug": "18-vibe-coding",
+    "title": "Vibe coding: costruire un piccolo cruscotto senza scrivere codice",
+    "module": "5. Farlo lavorare da solo",
+    "seconds": 339,
+    "gain": "Ti costruisci una pagina che mostra quanto hai speso in un mese, descrivendola in italiano"
   },
   {
     "id": 19,
-    "slug": "19-cartella-in-ordine",
-    "title": "Una cartella del computer in ordine",
-    "module": "4. Claude lavora per te",
-    "plan": "Pro",
-    "seconds": 185
+    "slug": "19-riunioni",
+    "title": "Caso reale 1 · Riunioni e lavoro: dalla trascrizione alla mail pronta",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 344,
+    "gain": "Trasformi il testo di una riunione in una mail di riepilogo scritta col tuo stile"
   },
   {
     "id": 20,
-    "slug": "20-claude-nel-browser",
-    "title": "Claude nel browser",
-    "module": "4. Claude lavora per te",
-    "plan": "Pro",
-    "seconds": 177
+    "slug": "20-spese-mensili",
+    "title": "Caso reale 2 · Spese mensili: abbonamenti dimenticati e un doppio addebito da farti ridare",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 290,
+    "gain": "Scopri dove vanno i tuoi soldi, quali abbonamenti paghi e quali addebiti sono doppi"
   },
   {
     "id": 21,
-    "slug": "21-attivita-pianificate",
-    "title": "Attività pianificate: ogni lunedì, da sole",
-    "module": "4. Claude lavora per te",
-    "plan": "Pro",
-    "seconds": 183
+    "slug": "21-artifact",
+    "title": "Gli Artifact: il budget di casa sul telefono, e quando ti serve un sito vero",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 377,
+    "gain": "Ti fai una pagina col budget di casa e la aggiorni dal computer e dal telefono"
   },
   {
     "id": 22,
-    "slug": "22-un-lavoro-vero",
-    "title": "Un lavoro vero, dall'inizio alla fine",
-    "module": "5. Tutto insieme",
-    "plan": "Pro, con una strada gratuita",
-    "seconds": 186
+    "slug": "22-contratti",
+    "title": "Caso reale 3 · Contratti e polizze: le clausole che ti costano soldi e le domande prima di firmare",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 319,
+    "gain": "Trovi le clausole che ti costano soldi e arrivi alla firma con cinque domande precise"
   },
   {
     "id": 23,
-    "slug": "23-claude-code",
-    "title": "Claude Code: cos'è e quando serve",
-    "module": "5. Tutto insieme",
-    "plan": "Pro",
-    "seconds": 200
+    "slug": "23-studiare",
+    "title": "Studiare più in fretta: Claude ti fa da tutor",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 322,
+    "gain": "Impari una cosa nuova a piccoli passi, con Claude che ti fa le domande e ti corregge"
+  },
+  {
+    "id": 24,
+    "slug": "24-quando-va-storto",
+    "title": "Quando qualcosa va storto: i 7 intoppi comuni e come ripartire",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 360,
+    "gain": "Quando Claude si blocca riconosci il problema e sai quale mossa fare"
+  },
+  {
+    "id": 25,
+    "slug": "25-prova-finale",
+    "title": "Prova finale autonoma e piano da 30 giorni: scegli il preventivo per rifare il bagno",
+    "module": "6. Casi veri e prova finale",
+    "seconds": 453,
+    "gain": "Confronti tre preventivi, scrivi ai fornitori e scegli sapendo spiegare il perché"
   }
 ]

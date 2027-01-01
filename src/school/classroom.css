@@ -820,3 +820,96 @@ textarea {
     background: none;
   }
 }
+
+/* A notice of Federico above the guide, when something in the app has changed. */
+.prose.alert {
+  margin-bottom: 30px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: var(--gold);
+}
+.prose.alert :is(p, li, strong, a) {
+  color: var(--ink);
+}
+/* The note that reaches Federico, and his answer. */
+.tagged {
+  margin: -12px 0 20px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gold) 18%, #14110f);
+  color: #fff;
+  font-weight: 700;
+}
+.reply {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 22px;
+  padding: 20px 22px;
+  border-radius: 24px;
+  background: var(--panel);
+}
+.reply img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--gold);
+}
+.reply .prose {
+  margin-top: 6px;
+  font-size: 1.04rem;
+}
+.reply time {
+  margin-left: 8px;
+  color: var(--muted);
+}
+.vote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  font-weight: 750;
+}
+.vote span {
+  margin-right: 4px;
+}
+.vote button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--on) 12%, transparent);
+  font-weight: 750;
+}
+.vote button[aria-pressed="true"] {
+  background: var(--on);
+  color: var(--band);
+}
+/* Stays on screen while the admin looks at the site as somebody else. */
+.lens {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 8px 8px 8px 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 12px 40px #0009;
+  font-size: 0.95rem;
+  font-weight: 750;
+  transform: translateX(-50%);
+}
+.lens button {
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 750;
+}

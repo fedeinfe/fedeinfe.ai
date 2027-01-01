@@ -6,7 +6,7 @@ import Check from "@lucide/astro/icons/check";
 import Down from "@lucide/astro/icons/arrow-down";
 import Mascotte from "./Mascotte.astro";
 import { audience, euro, launch } from "../../courses/content";
-import { lessons, url } from "../catalog";
+import { lessons, sample, url } from "../catalog";
 interface Props {
   buy: { href: string; label: string };
   /** The course can be bought now. */
@@ -20,12 +20,12 @@ interface Props {
 }
 const { buy, open, enrolled, trial, price } = Astro.props;
 const jobs = [
+  ["Riordina 12 documenti", "12 file in ordine"],
   ["Confronta 3 preventivi", "Tabella pronta"],
-  ["Riordina 50 file", "3 cartelle in ordine"],
-  ["Rispondi al fornitore", "Mail da rileggere"],
-  ["Prepara il budget in Excel", "Totali che si aggiornano"],
-  ["Chi non mi ha risposto?", "Ecco i nomi"],
-  ["Prepara 4 diapositive", "Presentazione pronta"],
+  ["Scrivi al falegname", "Mail da mandare"],
+  ["Leggi il contratto", "5 domande da fare"],
+  ["Dove vanno i miei soldi?", "File Excel pronto"],
+  ["Prepara la settimana", "Piano del lunedì"],
 ];
 const numbers = [
   [audience.followers, "follower"],
@@ -41,7 +41,7 @@ const numbers = [
         <span><i>Il lavoro</i></span> <span><i>noioso lo fa</i></span> <span><i>Claude.</i></span>
       </h1>
       <p class="lead">
-        In {lessons.length} lezioni brevi impari a dargli mail, Excel, preventivi e presentazioni, e a controllare quello che ti prepara. Parti da zero.
+        Gli dai una cartella del tuo computer e lui ci lavora: mette in ordine, confronta, scrive. In {lessons.length} lezioni impari a farglielo fare, partendo da zero.
       </p>
       <div class="actions">
         <a class="button dark" href={buy.href} data-main>
@@ -49,7 +49,7 @@ const numbers = [
           {open && !enrolled && <> · {euro(price)}</>}
         </a>
         {trial && !enrolled ? (
-          <a class="plain" href={url(lessons[1])} data-free>
+          <a class="plain" href={url(sample()!)} data-free>
             <span class="disc">
               <Play size={17} fill="currentColor" />
             </span>
@@ -61,7 +61,12 @@ const numbers = [
           </a>
         )}
       </div>
-      {!enrolled && <small>{open ? "Entri subito. Paghi una volta sola e il corso resta tuo." : `Costerà ${euro(price)}${price === launch.price ? ` per i primi ${launch.seats} iscritti, poi ${euro(launch.then)}` : ""}. Paghi una volta sola.`}</small>}
+      {!enrolled && (
+        <small>
+          {open ? "Entri subito. Paghi una volta sola e il corso resta tuo." : `Costerà ${euro(price)}${price === launch.price ? ` per i primi ${launch.seats} iscritti, poi ${euro(launch.then)}` : ""}. Paghi una volta sola.`}{" "}
+          Per gli esercizi <a href="#serve">servono un computer e Claude Pro</a>.
+        </small>
+      )}
     </div>
     <div class="scene" data-scene data-jobs={JSON.stringify(jobs)}>
       <svg class="disc-back" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
@@ -236,6 +241,11 @@ const numbers = [
     font-weight: 600;
     color: var(--soft);
   }
+  small a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .scene {
     position: relative;
     animation: land 0.95s 0.12s var(--ease) both;
@@ -359,10 +369,12 @@ const numbers = [
     }
     .scene {
       width: min(86%, 440px);
-      margin: 26px auto 0;
+      margin: 46px auto 0;
     }
+    /* Below the finished job, which would cover it on a narrow screen. */
     .chip:nth-child(1) {
       left: -6%;
+      top: 5%;
     }
     .chip:nth-child(2) {
       left: -9%;
@@ -372,6 +384,7 @@ const numbers = [
     }
     .done {
       right: -6%;
+      top: -11%;
     }
   }
   @media (max-width: 560px) {

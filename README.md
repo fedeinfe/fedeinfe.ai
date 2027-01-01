@@ -69,18 +69,18 @@ The School lives at `/school/`. The existing `/corsi/` URL serves the same catal
 
 ### Preview on the editing Mac
 
-Use Node 24, pnpm, ffmpeg, ffprobe and zip. The course master stays in the content project. The importer takes the **base** directory that contains `lezioni/`, `video/` and `materiali/`. On other machines set `SCHOOL_GIORNATA` to the folder containing the 52 exercise files. The importer reads the master but never changes the films, scripts or queue.
+Use Node 24, pnpm, ffmpeg, ffprobe and zip. The course stays in the content project, out of this public repository. The importer takes its folder and the one with the films, and remembers the last source in `~/.config/fedeinfe-site/school-source`.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm school:import "/path/to/corsi/base"
+pnpm school:import /path/to/course /path/to/films
+node scripts/school-demo.mjs          # invented people and sales; add "vuoto" for the first day
 pnpm school
 ```
 
-- [Home](http://127.0.0.1:4386/school/) opens the catalogue. The free sample opens the second lesson as soon as its film is imported.
-- [Studio](http://127.0.0.1:4386/school/studio) lists the current import. It is local-only. This is a material count, not editorial approval.
-- [Access](http://127.0.0.1:4386/school/accedi) accepts a fictitious address locally. The one-time link opens directly. A simulated purchase is scoped to the local database. No real emails, waiting-list subscriptions or purchases are created by the School demo.
-- `pnpm test` runs the unit tests. With the first two films imported, Chromium for Playwright and the dev server running, `pnpm test:school` runs three independent parts at once in the browser: the sales page on a computer and on a phone, a guest’s lessons and a student’s account. With the import and a fresh `pnpm build`, `pnpm test:release` first checks the built site as it runs before the opening (no database, lessons or sales), then exercises the compiled handler, a stub inbox and signed Stripe test events on loopback, and last rehearses the opening: tiny fake lessons sent with the real command, sales open, checkout, payment and access. Run the browser test separately from builds so the dev server is not reloading.
+- The [home](http://127.0.0.1:4386/school/), [sign-in](http://127.0.0.1:4386/school/accedi) and [dashboard](http://127.0.0.1:4386/school/admin) are all local. Any invented address works, its link opens by itself, purchases are simulated and no email leaves. «Entra come admin» is at the foot of the sign-in page. Stop the server before running `school-demo.mjs`: it makes the database again.
+- `pnpm test` runs the unit tests. `pnpm test:school` uses a browser on the dev server with the demo people: sales page, guest, student and dashboard, all at once.
+- `pnpm test:release` needs the import and a fresh `pnpm build`. Three rehearsals of the built site run with a mailbox and a Stripe that live in memory ([school-stage.mjs](scripts/school-stage.mjs)): without a database, before the opening with the real lessons, and the opening itself, from the key pasted in the dashboard to a refund.
 
 ### The look
 
@@ -95,14 +95,17 @@ On a phone the links of the header are in [Menu.astro](src/school/Menu.astro), a
 - **The computer** ([Mascotte.astro](src/school/home/Mascotte.astro)) has an empty screen. Its faces are pixels in [faces.ts](src/school/home/faces.ts), drawn by [mascotte.ts](src/school/home/mascotte.ts): it blinks, follows the pointer and reacts. In the hero it eats the boring jobs and gives back the finished ones.
 - **The favicon** is the same computer redrawn flat in [favicon.svg](public/favicon.svg), on a 16-pixel grid so it stays sharp in a tab. `favicon.ico`, `favicon-96.png` and `apple-touch-icon.png` are renders of it: redo them when it changes.
 - **Three courses side by side** ([Corsi.astro](src/school/home/Corsi.astro)), right after the hero. The base course says «Parti da qui»: nobody has bought yet, so never write that it is the most popular. The other two are in preparation and lead to the list, with the price of all three and what is missing to get there from the base.
-- **One price first.** The base course is the only thing on sale, so its price is the first amount a visitor reads. Keep other amounts out of the hero and off the big type: a budget in an example gets read as the price of the course.
+- **One price first.** The base course is the only thing on sale, so its price is the first amount a visitor reads. Keep other amounts out of the hero and off the big type: a budget in an example gets read as the price of the course. The Claude Pro plan comes after it, in small type.
 - **One main button**, decided once in `Home.astro`: it leads back to the course, to the checkout or, before the opening, to the list. The local server shows the page as it will be with sales open; `node scripts/school-closed-test.mjs` checks the one before.
-- **The six jobs** in [Lavori.astro](src/school/home/Lavori.astro) show requests and results taken from the lessons. Change them together with the lesson.
+- **The six jobs** in [Lavori.astro](src/school/home/Lavori.astro) show requests, shortened, and results taken from lessons 4, 15, 16, 20, 21 and 22. Change them together with the lesson.
+- **Before and after** ([Prova.astro](src/school/home/Prova.astro)) is the folder of lesson 2, the free one: the real names of its twelve files and what Claude made of them with one request, in 26 seconds. The film of the lesson is next to it.
+- **The modules** ([Moduli.astro](src/school/home/Moduli.astro)) show the `gain` of one lesson each, with a frame of it in `public/scuola/lezioni/<lesson id>.webp`, a 640 px copy of the poster. Posters themselves are served only to students. Redo the copies when those films change.
+- **What it takes** ([Serve.astro](src/school/home/Serve.astro)): a computer and the Claude Pro plan, because the free plan has no Code tab. The price is `claudePro` in `content.ts` and appears in the card of the course, here and in the questions. Say it before people pay.
 - **The signature** drawn on the certificate stays in the browser ([signature.ts](src/school/home/signature.ts)) and comes back on the real one.
-- **Only true claims.** The launch price ends by itself, places left come from the orders, a file used in more lessons counts once (`files` in `content.ts` until every lesson is online), and the audience numbers in `content.ts` were read from socials.fedeinfe.ai on 26 December 2026. Update them with their date. There are no countdowns and no testimonials: add reviews only when students have written them, with their consent.
+- **Only true claims.** The launch price ends by itself, places left come from the orders, a file used in more lessons counts once (`files` in `content.ts` until every lesson is online), and the audience numbers in `content.ts` were read from socials.fedeinfe.ai on 26 December 2026. Update them with their date. There are no countdowns and no invented testimonials: [Parole.astro](src/school/home/Parole.astro) shows only reviews of people who finished, who agreed to it, chosen in the dashboard, and says so. With none the section is not there.
 - **The promises are terms of sale.** The launch price and the upgrade by paying the difference are in `content.ts` and in [privacy.astro](src/pages/school/privacy.astro). Change them together. The upgrade and the checkout of the bundle still have to be built before the other two courses go on sale.
 - **Motion** stops for whoever asks for less of it, and the page reads the same without it.
-- **No refunds, and the page says so** next to the price, in the questions and at checkout. The law allows it for digital content only if the buyer asks to start at once, accepts losing the right of withdrawal and receives an email that confirms both. So the checkout has its own box (`waiver`), Stripe keeps the moment of the consent and the webhook sends the confirmation ([mail.ts](src/school/mail.ts)), asking Stripe to try again until it leaves. The legal guarantee of conformity stays. Do not remove any of these steps.
+- **No refunds, and the page says so** next to the price, in the questions and at checkout. The law allows it for digital content only if the buyer asks to start at once, accepts losing the right of withdrawal and receives an email that confirms both. So the checkout has its own box (`waiver`), the order keeps the moment of the consent and the confirmation ([mail.ts](src/school/mail.ts)) is tried again until it leaves. The legal guarantee of conformity stays. Do not remove any of these steps.
 - **Before the lessons are online** (no film for lesson 2 in `SCHOOL_CONTENT`) the page says the free lesson arrives on opening day, hides the player and sends people to the list.
 
 ### The classroom
@@ -112,11 +115,28 @@ Styles are in [classroom.css](src/school/classroom.css).
 - **Each module has its colour** (`tones` in [catalog.ts](src/school/catalog.ts)). The lesson page, the outline and the map of the lessons all take it from there.
 - **The lights go down with the film** ([lesson.ts](src/school/lesson.ts)): the page darkens while the video plays and comes back at the pause. A right answer and a finished lesson throw pixels ([pixels.ts](src/school/pixels.ts)).
 - **[Path.astro](src/school/Path.astro)** draws the lessons as blocks, each in the colour of its module. **[Door.astro](src/school/Door.astro)** is the frame of the pages with one thing to do: sign in, open the link, pay, confirm the address.
-- The certificate prints on one landscape page.
+- The certificate prints on one landscape page. It asks for every lesson that is not optional, and a lesson added later does not take it back.
+- **A note with `@fedeinfe` is a question.** The films teach it. It reaches the dashboard and, after five quiet minutes, Federico's mailbox. Notes without the tag stay private, and the dashboard says so.
+
+### Buying
+
+One page, no account first: [acquista.astro](src/pages/school/acquista.astro) asks for the email and the two consents, then Stripe takes the payment. [checkout.ts](src/school/checkout.ts) turns a paid session into an order, once, whoever brings the news: Stripe's signed message, the page people come back to, or the round that looks for late payments and refunds every ten minutes. The order and its letters are one transaction. A payment page lasts half an hour, and starting again closes the one before. The browser that paid walks straight in, but only when the address was new: an older account, and any admin, opens with its own link.
+
+Every letter is written down before it leaves ([outbox.ts](src/school/outbox.ts)) and tried again for two days, always with the same words and the same link. Letters to many leave a few a day, because Resend's free plan stops at 100.
+
+### The dashboard
+
+`/school/admin` is for the addresses in `SCHOOL_ADMIN`, when the session comes from a link in their mailbox less than 14 days old. [middleware.ts](src/middleware.ts) guards the pages and the endpoints in one place. That account has the course without an order and never counts in the numbers.
+
+- **Pages** are in [src/pages/school/admin](src/pages/school/admin), what they share is in [src/school/admin](src/school/admin), and every button is an action of [one endpoint](src/pages/api/school/admin/index.ts) that leaves a line in the log.
+- **Changes to the lessons** are kept apart from the import: only the fields that differ, in the `edits` table, and the uploaded files in `content/extra/`, which win over the snapshot. «Torna all’originale» deletes both.
+- **Visits** are counted without cookies: a hash with a salt that lives in memory and changes every day ([middleware.ts](src/middleware.ts)). `?da=name` in a link names where people come from.
+- **Charts** have one colour and a table under each one. The bars, the tooltip and the rest of the style are in [admin.css](src/school/admin/admin.css).
+- A new step of the database goes at the end of `steps` in [store.ts](src/school/store.ts). Never change one that is online.
 
 ### Updating the course
 
-Run the import again when renders change. It creates a new snapshot under `.school-local/content/` by default, checks the duration against the edit timeline, maps word timestamps to WebVTT cues and extracts a poster for each available video. Only the student-facing section of each Markdown file is included. Check the automatic captions before release. Missing videos remain text lessons locally. The public syllabus is [program.json](src/school/program.json), regenerated by the import. Lesson IDs are stable keys for progress. Never reuse an ID for a different lesson.
+Small corrections are quicker from the dashboard. For new films or sheets run the import again: it makes a new snapshot under `.school-local/content/`, checks that every lesson is whole, turns the captions into WebVTT and packs the files of each exercise. The public syllabus, [program.json](src/school/program.json), is written by the import. Lesson IDs are the keys of the progress: never give an old ID to another lesson, and remember that lessons added from the dashboard take the next free one.
 
 The `current` file names a complete import directory. Send approved lessons to the server from the editing Mac:
 
@@ -126,16 +146,17 @@ node scripts/school-publish.mjs 2 7       # only these lessons
 node scripts/school-publish.mjs tutte     # the whole course, needed before sales open
 ```
 
-Each call replaces what is online, so name every lesson that must stay. The command needs the latest import and a deployed `program.json` that matches it. It sends pieces of 8 MB, resumes where it stopped and skips files that have not changed. The new snapshot goes online only when every file has arrived intact, and the server keeps the one before. The password is derived from `RESEND_API_KEY` ([publish.ts](src/school/publish.ts)), so changing that key changes it too. Sending a lesson publishes it: lesson 2 becomes the free one on the sales page at once. Never send the working database or a lesson that has not been approved. The server serves only the allowlisted attachments, video, poster and subtitles after checking access. Lessons 2 and 7 are open to visitors. Downloadable HTML is served as an attachment. The Studio Luce practice form runs in a sandbox with outbound requests and form submissions blocked.
+Each call replaces what is online, so name every lesson that must stay. The command needs the latest import and a deployed `program.json` that matches it. It sends pieces of 8 MB, resumes where it stopped and skips files that have not changed. The new snapshot goes online only when every file has arrived intact, and the server keeps the one before. The password is derived from `RESEND_API_KEY` ([publish.ts](src/school/publish.ts)), so changing that key changes it too. Sending a lesson publishes it: lesson 2 becomes the free one on the sales page at once. Never send the working database or a lesson that has not been approved. The server serves only the allowlisted attachments, video, poster and subtitles after checking access. The free lesson is the one marked `free`.
 
 ### Production settings
 
-- In Coolify add a persistent volume mounted on `/data`, then set `SCHOOL_DB=/data/school.sqlite` and `SCHOOL_CONTENT=/data/content`. The image creates the folders for the Node user. Without the volume every deploy would delete accounts and orders, so never set `SCHOOL_DB` before it. Run one instance and back up SQLite with its online backup API. The isolated demo database, `.school-local/dev.sqlite`, must stay local.
-- The local database and the media tree are excluded from Git and Docker. The whole course takes about 1.5 GB, twice that while a new version is arriving.
-- Set `RESEND_API_KEY` for magic links and the existing waiting list. Do not enable click tracking on the access email. The link carries a fragment, requires confirmation, expires in 15 minutes and is single-use. The account cookie lasts 30 days.
-- Configure Stripe Checkout in EUR, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Subscribe `https://fedeinfe.ai/api/school/stripe` to `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`. Access comes from a signed event for the expected product, amount and account. A return URL cannot grant access. A full refund removes access to that purchase even when webhook deliveries arrive out of order.
-- Sales default to closed. `SCHOOL_SALES=open` requires all credentials, the seller's address and an import matching the deployed syllabus with 23 videos, posters, captions and the files on the manifest. Leave sales closed until release approval, policy review, payment setup and a Stripe sandbox purchase and refund have been completed. Closing sales leaves existing students able to log in. The programming and video courses and the three-course bundle only collect interest while in preparation.
-- Set `SCHOOL_SELLER` to the business address, written as it must appear (street, postcode, town). The law asks a seller to show it before the order (Codice del consumo, art. 49), so sales stay closed without it. It appears at checkout, in the terms and in the confirmation email.
-- [content.ts](src/courses/content.ts) holds the three course prices and the FAQs. The base course costs `launch.price` for the first `launch.seats` orders, then `launch.then`. Refunded orders still count, so the price never goes back. The bundle costs 75% of the sum, rounded once to the nearest cent. Before accepting real payments, check the purchase terms, tax configuration and transactional email capacity.
+- In Coolify the app has a persistent volume on `/data`. `SCHOOL_DB=/data/school.sqlite` and `SCHOOL_CONTENT=/data/content` point inside it. Without the volume every deploy would delete accounts and orders. Run one instance.
+- `SCHOOL_ADMIN` is the address, or the addresses, that open the dashboard.
+- `RESEND_API_KEY` sends the letters and the waiting list. The password of the lesson uploads comes from it. Keep click tracking off: the access link carries a fragment.
+- **Stripe is connected from the dashboard**, in Impostazioni. The link there opens Stripe with the four permissions of a restricted key already chosen; the School checks the key, makes its own webhook and keeps both encrypted ([till.ts](src/school/till.ts), [vault.ts](src/school/vault.ts)). The secret is `/data/school.key`, born with the database and never inside it: a database restored without that file asks to connect Stripe again. `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` on the server still win, if set.
+- **Sales open from the dashboard**, once every lesson is online, Stripe is live and the business address is there: the law asks a seller to show it before the order (Codice del consumo, art. 49). It appears at checkout, in the terms and in the confirmation email. Closing sales leaves students in.
+- Every night the server copies the database to `/data/backups` and keeps fourteen. Impostazioni downloads one on the spot.
+- The whole course takes about 1.5 GB, twice that while a new version is arriving.
+- [content.ts](src/courses/content.ts) holds the three course prices and the FAQs. The base course costs `launch.price` for the first `launch.seats` orders, then `launch.then`. Refunded orders still count, so the price never goes back. The bundle costs 75% of the sum, rounded once to the nearest cent. The dashboard changes the three launch numbers without a deploy.
 
 See [the artwork notes](docs/illustrazioni.md) for the illustration prompts.

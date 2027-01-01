@@ -1,0 +1,190 @@
+---
+// The frame of the dashboard: the sections on the left, on a phone above the page.
+import Home from "@lucide/astro/icons/layout-dashboard";
+import People from "@lucide/astro/icons/users-round";
+import Money from "@lucide/astro/icons/wallet";
+import Course from "@lucide/astro/icons/clapperboard";
+import Stats from "@lucide/astro/icons/chart-no-axes-column";
+import Ask from "@lucide/astro/icons/message-circle-question-mark";
+import Mail from "@lucide/astro/icons/mail";
+import Settings from "@lucide/astro/icons/settings";
+import Out from "@lucide/astro/icons/arrow-up-right";
+import Done from "@lucide/astro/icons/circle-check";
+import Warn from "@lucide/astro/icons/triangle-alert";
+import Wordmark from "../SchoolWordmark.astro";
+import { demo, sales, store } from "../server";
+import "../school.css";
+import "./admin.css";
+interface Props {
+  title: string;
+  tab: "" | "studenti" | "vendite" | "corso" | "statistiche" | "domande" | "email" | "impostazioni";
+  /** One line under the title. */
+  intro?: string;
+  /** Where the arrow above the title goes. */
+  back?: [label: string, href: string];
+}
+const { title, tab, intro, back } = Astro.props;
+// The middleware already turned everybody else away. If it did not run, nothing is shown.
+if (!Astro.locals.admin) throw Error("Not the admin");
+const open = store().one<{ n: number }>("SELECT count(*) n FROM questions WHERE replied=0")!.n;
+const selling = sales();
+const items = [
+  ["", "Panoramica", Home],
+  ["studenti", "Studenti", People],
+  ["vendite", "Vendite", Money],
+  ["corso", "Corso", Course],
+  ["statistiche", "Statistiche", Stats],
+  ["domande", "Domande", Ask],
+  ["email", "Email", Mail],
+  ["impostazioni", "Impostazioni", Settings],
+] as const;
+const said = Astro.url.searchParams.get("fatto");
+const wrong = Astro.url.searchParams.get("errore");
+---
+
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#14110f" />
+    <title>{title} · Dashboard School</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="dash">
+    <a class="skip" href="#main">Salta al contenuto</a>
+    <aside>
+      <a class="logo" href="/school/admin">
+        <Wordmark />
+      </a>
+      <nav aria-label="Dashboard">
+        {items.map(([key, label, Icon]) => (
+          <a href={"/school/admin" + (key && "/" + key)} aria-current={tab === key ? "page" : undefined}>
+            <Icon size={20} stroke-width={2.3} aria-hidden="true" />
+            <span>{label}</span>
+            {key === "domande" && open > 0 && <b aria-label={`${open} senza risposta`}>{open}</b>}
+          </a>
+        ))}
+      </nav>
+      <div class="foot">
+        <a class:list={["shop", { open: selling }]} href="/school/admin/impostazioni#vendite">
+          <i></i>
+          {selling ? "Vendite aperte" : "Vendite chiuse"}
+        </a>
+        <form method="post" action="/api/school/action">
+          <input type="hidden" name="action" value="look" />
+          <p>Guarda il sito come</p>
+          <button name="as" value="visitatore">Visitatore</button>
+          <button name="as" value="iscritto">Chi non ha comprato</button>
+        </form>
+        <a class="site" href="/school/area">La mia aula <Out size={16} /></a>
+        {demo && <small>Dati finti, server locale</small>}
+      </div>
+    </aside>
+    <main id="main">
+      <header>
+        <div>
+          {back && (
+            <a class="back" href={back[1]}>
+              ← {back[0]}
+            </a>
+          )}
+          <h1>{title}</h1>
+          {intro && <p>{intro}</p>}
+        </div>
+        <div class="tools"><slot name="tools" /></div>
+      </header>
+      {(said || wrong) && (
+        <p class:list={["flash", { wrong }]} role={wrong ? "alert" : "status"} data-flash>
+          {wrong ? <Warn size={20} /> : <Done size={20} />}
+          {wrong ?? said}
+        </p>
+      )}
+      <slot />
+    </main>
+    <dialog id="sure">
+      <form method="dialog">
+        <p></p>
+        <div>
+          <button value="no" class="quiet">Lascia stare</button>
+          <button value="yes" class="go">Sì, procedi</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="tip" role="tooltip" hidden></div>
+  </body>
+</html>
+<script>
+  // On a phone the tabs scroll: the open one has to be in sight.
+  const tab = document.querySelector<HTMLElement>(".dash nav [aria-current]");
+  if (tab) tab.parentElement!.scrollLeft = tab.offsetLeft - (tab.parentElement!.clientWidth - tab.offsetWidth) / 2;
+  // The message of the last action leaves the address, so it does not come back with a reload.
+  if (document.querySelector("[data-flash]")) {
+    const url = new URL(location.href);
+    url.searchParams.delete("fatto");
+    url.searchParams.delete("errore");
+    history.replaceState(null, "", url);
+  }
+  // Anything that cannot be undone asks first.
+  const sure = document.querySelector<HTMLDialogElement>("#sure")!;
+  document.addEventListener("submit", (event) => {
+    const form = event.target as HTMLFormElement;
+    const button = (event as SubmitEvent).submitter as HTMLButtonElement | null;
+    const question = button?.dataset.confirm ?? form.dataset.confirm;
+    if (form.method === "dialog") return;
+    if (!question || form.dataset.sure) {
+      if (form.method === "post") queueMicrotask(() => form.setAttribute("aria-busy", "true"));
+      return;
+    }
+    event.preventDefault();
+    sure.querySelector("p")!.textContent = question;
+    sure.returnValue = "no";
+    sure.showModal();
+    sure.onclose = () => {
+      if (sure.returnValue !== "yes") return;
+      form.dataset.sure = "1";
+      form.requestSubmit(button ?? undefined);
+    };
+  });
+  addEventListener("pageshow", () => document.querySelectorAll("[aria-busy]").forEach((form) => form.removeAttribute("aria-busy")));
+  // One small label for every mark of the charts.
+  const tip = document.querySelector<HTMLElement>("#tip")!;
+  const show = (mark: Element) => {
+    const text = (mark as HTMLElement).dataset.tip!;
+    const [first, ...rest] = text.split("|");
+    tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: first }), ...rest.map((line) => Object.assign(document.createElement("span"), { textContent: line })));
+    tip.hidden = false;
+    const at = mark.getBoundingClientRect();
+    const box = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(innerWidth - box.width - 8, at.left + at.width / 2 - box.width / 2)) + "px";
+    tip.style.top = (at.top - box.height - 8 < 8 ? at.bottom + 8 : at.top - box.height - 8) + "px";
+  };
+  for (const [name, on] of [["pointerover", true], ["focusin", true], ["pointerout", false], ["focusout", false], ["scroll", false]] as const)
+    document.addEventListener(
+      name,
+      (event) => {
+        const mark = event.target instanceof Element ? event.target.closest("[data-tip]") : null;
+        if (on && mark) show(mark);
+        else if (!on) tip.hidden = true;
+      },
+      { passive: true, capture: name === "scroll" },
+    );
+  // Panels that open over the page.
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-open]");
+    if (button) document.querySelector<HTMLDialogElement>("#" + button.dataset.open)?.showModal();
+    const close = (event.target as Element).closest<HTMLElement>("[data-close]");
+    if (close) close.closest("dialog")?.close();
+    if (event.target instanceof HTMLDialogElement) event.target.close();
+  });
+  const copy = (button: HTMLElement) => navigator.clipboard.writeText(button.dataset.copy!).then(() => {
+    const was = button.textContent;
+    button.textContent = "Copiato";
+    setTimeout(() => (button.textContent = was), 1500);
+  });
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-copy]");
+    if (button) void copy(button);
+  });
+</script>

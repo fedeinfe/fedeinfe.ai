@@ -17,23 +17,23 @@ test("the upload needs its own password, never the key it comes from", () => {
 });
 
 test("only files of known lessons have a place, always inside the snapshot", () => {
-  assert.equal(place(root, "build-abcdef", "02-chiedere-bene/video.mp4"), join(root, "build-abcdef/02-chiedere-bene/video.mp4"));
-  assert.ok(place(root, "build-abcdef", "14-struttura-progetto/budget (1).xlsx"));
-  assert.ok(place(root, "build-abcdef", "07-documenti-e-foto/preventivo è.pdf"));
-  for (const file of ["../school.sqlite", "02-chiedere-bene/../../x", "02-chiedere-bene/..", "02-chiedere-bene/.env", "02-chiedere-bene/a/b", "02-chiedere-bene/", "99-altro/video.mp4", "current", "02-chiedere-bene/a.part"])
+  assert.equal(place(root, "build-abcdef", "02-primo-lavoro-sui-file/video.mp4"), join(root, "build-abcdef/02-primo-lavoro-sui-file/video.mp4"));
+  assert.ok(place(root, "build-abcdef", "14-markdown-e-second-brain/budget (1).xlsx"));
+  assert.ok(place(root, "build-abcdef", "07-memoria-e-claude-md/preventivo è.pdf"));
+  for (const file of ["../school.sqlite", "02-primo-lavoro-sui-file/../../x", "02-primo-lavoro-sui-file/..", "02-primo-lavoro-sui-file/.env", "02-primo-lavoro-sui-file/a/b", "02-primo-lavoro-sui-file/", "99-altro/video.mp4", "current", "02-primo-lavoro-sui-file/a.part"])
     assert.equal(place(root, "build-abcdef", file), null, file);
   for (const version of ["", "..", "build-", "build-../../x", "altro"]) assert.equal(place(root, version, "index.json"), null, version);
 });
 
 test("pieces resume, a damaged file starts again and an incomplete snapshot stays offline", async () => {
-  const path = place(root, "build-abcdef", "02-chiedere-bene/video.mp4");
+  const path = place(root, "build-abcdef", "02-primo-lavoro-sui-file/video.mp4");
   const text = "prima seconda";
   const put = (offset, body, total = text.length, hash = sum(text)) => receive(path, offset, Buffer.from(body), total, hash);
   assert.deepEqual(arrived(path), { done: false, size: 0 });
   assert.equal(await put(0, "prima "), "more");
   assert.equal(await put(0, "prima "), "gap");
   assert.deepEqual(arrived(path), { done: false, size: 6 });
-  assert.equal(publish(root, "build-abcdef", ["02-chiedere-bene/video.mp4"]), false);
+  assert.equal(publish(root, "build-abcdef", ["02-primo-lavoro-sui-file/video.mp4"]), false);
   assert.equal(await put(6, "guasta!"), "damaged");
   assert.deepEqual(arrived(path), { done: false, size: 0 });
   assert.equal(await put(0, text), "done");
@@ -44,15 +44,15 @@ test("pieces resume, a damaged file starts again and an incomplete snapshot stay
   assert.equal(existsSync(join(root, "current")), false);
   assert.equal(publish(root, "build-abcdef", []), false);
   assert.equal(publish(root, "build-abcdef", ["../x"]), false);
-  assert.equal(publish(root, "build-abcdef", ["02-chiedere-bene/video.mp4"]), true);
+  assert.equal(publish(root, "build-abcdef", ["02-primo-lavoro-sui-file/video.mp4"]), true);
   assert.equal(readFileSync(join(root, "current"), "utf8"), "build-abcdef");
-  mkdirSync(join(root, "build-abcdef/03-istruzioni-memoria"));
-  writeFileSync(join(root, "build-abcdef/03-istruzioni-memoria/video.mp4"), "non approvato");
-  assert.equal(publish(root, "build-abcdef", ["02-chiedere-bene/video.mp4"]), false);
+  mkdirSync(join(root, "build-abcdef/03-documenti-veri"));
+  writeFileSync(join(root, "build-abcdef/03-documenti-veri/video.mp4"), "non approvato");
+  assert.equal(publish(root, "build-abcdef", ["02-primo-lavoro-sui-file/video.mp4"]), false);
 });
 
 test("unchanged files are taken from the lessons online, and only the previous snapshot is kept", async () => {
-  const film = "02-chiedere-bene/video.mp4";
+  const film = "02-primo-lavoro-sui-file/video.mp4";
   const text = readFileSync(place(root, "build-abcdef", film), "utf8");
   for (const version of ["build-second", "build-third0"]) {
     const path = place(root, version, film);

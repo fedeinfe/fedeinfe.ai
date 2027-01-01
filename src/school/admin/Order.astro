@@ -1,0 +1,119 @@
+---
+// One order with what can be done to it.
+import type { Order } from "../store";
+import { euros, kinds, moment } from "./say";
+interface Props {
+  order: Order;
+  back: string;
+  /** The Stripe account takes real money: its pages have no "test" in the address. */
+  live: boolean;
+}
+const { order: o, back, live } = Astro.props;
+const left = o.cents - o.returned;
+const stripe = o.kind === "stripe" || o.kind === "prova";
+const bill = o.invoice ? (JSON.parse(o.invoice) as { name: string; tax: string; address: string; sdi: string }) : undefined;
+---
+
+<article class="order">
+  <p class="top">
+    <b>{o.kind === "regalo" ? "In regalo" : euros(o.cents)}</b>
+    {o.disputed && !o.refunded ? <span class="state contestato">Contestato</span> : o.refunded ? <span class="state rimborsato">{o.kind === "regalo" ? "Tolto" : "Rimborsato"}</span> : <span class="state ok">Aperto</span>}
+  </p>
+  <p>
+    {moment(o.paid)} · {kinds[o.kind]}{o.code && ` · codice ${o.code}`}{o.source && ` · da ${o.source}`}
+    {o.returned > 0 && !o.refunded && <> · restituiti {euros(o.returned)}</>}
+  </p>
+  {o.memo && <p>«{o.memo}»</p>}
+  {o.consent > 0 && o.kind !== "regalo" && <p>Ha rinunciato al recesso il {moment(o.consent)}.</p>}
+  {stripe && o.payment.startsWith("pi_") && (
+    <p>
+      <a href={`https://dashboard.stripe.com/${live ? "" : "test/"}payments/${o.payment}`} target="_blank" rel="noopener">
+        Apri in Stripe
+      </a>
+    </p>
+  )}
+  {bill && (
+    <div class="bill">
+      <h3>Vuole la fattura</h3>
+      <p>
+        {bill.name}<br />
+        {bill.tax}<br />
+        {bill.address}
+        {bill.sdi && (
+          <>
+            <br />
+            SDI o PEC: {bill.sdi}
+          </>
+        )}
+      </p>
+      <form class="line" method="post" action="/api/school/admin">
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="payment" value={o.payment} />
+        <input name="invoiced" value={o.invoiced} placeholder="Numero e data" aria-label="Fattura emessa" maxlength="80" />
+        <button class="quiet" name="action" value="invoiced">{o.invoiced ? "Salva" : "Segna emessa"}</button>
+      </form>
+    </div>
+  )}
+  {!o.refunded &&
+    (stripe ? (
+      left > 0 && (
+        <details>
+          <summary>Rimborsa</summary>
+          <form class="form" method="post" action="/api/school/admin" data-confirm="Restituisco i soldi sulla carta di questa persona? Stripe non rimborsa la sua commissione e non si può annullare.">
+            <input type="hidden" name="back" value={back} />
+            <input type="hidden" name="payment" value={o.payment} />
+            <label>
+              Quanto
+              <input name="euro" inputmode="decimal" value={String(left / 100).replace(".", ",")} />
+              <small>Tutto chiude il corso. Una parte lo lascia aperto.</small>
+            </label>
+            <div>
+              <button class="risky" name="action" value="refund">
+                Rimborsa
+              </button>
+            </div>
+          </form>
+        </details>
+      )
+    ) : (
+      <form class="take" method="post" action="/api/school/admin" data-confirm="Tolgo il corso a questa persona? Progressi e note restano, se glielo ridai li ritrova.">
+        <input type="hidden" name="back" value={back} />
+        <input type="hidden" name="payment" value={o.payment} />
+        <button class="risky small" name="action" value="take">
+          Togli il corso
+        </button>
+      </form>
+    ))}
+</article>
+<style>
+  .order + .order {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hair);
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+  }
+  .top b {
+    font: 840 1.5rem/1.2 Archivo, Arial, sans-serif;
+    letter-spacing: -0.04em;
+  }
+  .order > p {
+    overflow-wrap: anywhere;
+  }
+  .bill {
+    margin-top: 14px;
+    padding: 14px 16px 16px;
+    border-radius: 16px;
+    background: #ffffff10;
+  }
+  .bill form {
+    margin-top: 10px;
+  }
+  .take {
+    margin-top: 12px;
+  }
+</style>

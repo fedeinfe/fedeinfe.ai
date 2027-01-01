@@ -1,0 +1,72 @@
+---
+// What you can do at the end of each module, with a frame of one of its lessons.
+import { lessons, modules, moduleName, moduleTone } from "../catalog";
+// The lessons whose frame is in public/scuola/lezioni, copied from their posters. One for each module.
+const frames = [1, 6, 9, 13, 16, 25];
+const cards = modules.flatMap((module) => {
+  const own = lessons.filter((l) => l.module === module);
+  const shown = own.find((l) => frames.includes(l.id)) ?? own[0];
+  return shown ? [{ name: moduleName(module), tone: moduleTone(module), gain: shown.gain, frame: frames.includes(shown.id) ? shown.id : 0 }] : [];
+});
+---
+
+<ul class="modules" tabindex="0" aria-label="Che cosa sai fare alla fine di ogni modulo">
+  {cards.map((card, i) => (
+    <li class={card.tone} data-reveal style={`--i:${i % 3}`}>
+      {card.frame > 0 && <img src={`/scuola/lezioni/${card.frame}.webp`} alt="" width="640" height="360" loading="lazy" />}
+      <h3>{card.name}</h3>
+      <p>{card.gain}.</p>
+    </li>
+  ))}
+</ul>
+<style>
+  .modules {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(14px, 1.7vw, 24px);
+    margin: clamp(36px, 4.5vw, 60px) 0 clamp(56px, 7vw, 100px);
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 10px 24px;
+    border-radius: 30px;
+    background: var(--band);
+    color: var(--on);
+  }
+  img {
+    width: 100%;
+    border-radius: 21px;
+  }
+  h3 {
+    margin: 20px 12px 0;
+    font: 830 clamp(1.45rem, 2vw, 1.8rem)/1.02 Archivo, Arial, sans-serif;
+    letter-spacing: -0.045em;
+  }
+  .modules p {
+    margin: 9px 12px 0;
+    color: inherit;
+    font-size: 1.04rem;
+    font-weight: 600;
+    line-height: 1.42;
+  }
+  /* On a phone the cards scroll sideways, with the next one peeping in. */
+  @media (max-width: 860px) {
+    .modules {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(82%, 340px);
+      overflow-x: auto;
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    li {
+      scroll-snap-align: start;
+    }
+  }
+</style>
