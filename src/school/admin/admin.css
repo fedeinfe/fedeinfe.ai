@@ -1,4 +1,5 @@
 /* The dashboard: the colours and the letters of the School, quieter. Saffron marks what matters; the rest is dark. */
+@import "../school.css"; /* From here, so that it always comes first. See classroom.css. */
 .dash {
   --card: #211c17;
   --deep: #1a1613;

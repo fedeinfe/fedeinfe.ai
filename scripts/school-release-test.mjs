@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { chromium } from "playwright";
 import lessons from "../src/school/program.json" with { type: "json" };
 import { boss, stage } from "./school-stage.mjs";
 
-const { browser, close, mails } = await stage({ SCHOOL_CONTENT: resolve(".school-local/content") });
+const { browser, close, mails, origin } = await stage({ SCHOOL_CONTENT: resolve(".school-local/content") });
 const db = new DatabaseSync(process.env.SCHOOL_DB);
 const movie = (id) => `/api/school/media/${id}/video.mp4`;
 const head = { method: "HEAD" };
@@ -23,6 +24,19 @@ try {
   for (const file of ["video.mp4", "it.vtt", "poster.jpg"]) assert.equal(await guest.status(`/api/school/media/2/${file}`, head), 200, file);
   assert.equal(await guest.status("/school/lezioni/" + lessons[1].slug), 200);
   for (const path of [movie(1), "/api/school/media/2/lesson.json", "/api/school/media/2/..%2Findex.json", "/.school-local/content/current"]) assert.equal(await guest.status(path, head), 404, path);
+
+  // The build orders the style sheets its own way, so the look is measured here too: the title stays above the screen.
+  const chrome = await chromium.launch();
+  try {
+    for (const width of [1816, 1100, 390]) {
+      const page = await chrome.newPage({ viewport: { width, height: 900 } });
+      await page.goto(origin + "/school/lezioni/" + lessons[1].slug, { waitUntil: "load" });
+      const space = await page.evaluate(() => document.querySelector(".monitor").getBoundingClientRect().top - document.querySelector(".facts").getBoundingClientRect().bottom);
+      assert.ok(space > 20 && space < 60, `the title and the screen are ${space}px apart at ${width}`);
+    }
+  } finally {
+    await chrome.close();
+  }
 
   // Sign-in by email: the link works once, the cookie is not readable by the page.
   assert.ok(!(await guest.submit({ action: "demo" })).headers.has("set-cookie"));

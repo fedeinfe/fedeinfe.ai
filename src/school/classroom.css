@@ -1,4 +1,6 @@
-/* The classroom: where people sign in, watch the lessons and find their work. Colours and bands are in school.css. */
+/* The classroom: where people sign in, watch the lessons and find their work. Colours and bands are in school.css.
+   It comes in from here and not from the page: the build puts files shared by several pages in an order of its own, and these rules must come after. */
+@import "./school.css";
 
 /* The progress bar has one block per lesson. */
 .school-meter {
