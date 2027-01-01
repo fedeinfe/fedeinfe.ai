@@ -103,7 +103,8 @@
   background: var(--good);
 }
 .dash > main {
-  width: min(1180px, 100%);
+  width: min(1560px, 100%);
+  justify-self: center;
   padding: 34px clamp(18px, 3.4vw, 48px) 90px;
   overflow: visible;
 }

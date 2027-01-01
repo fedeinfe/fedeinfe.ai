@@ -37,7 +37,7 @@ const ready = Object.values(steps).every(Boolean);
           <p>
             {found && !isLive(found.key)
               ? "Hai collegato una chiave di prova: con quella non entrano soldi veri. Serve quella che comincia con rk_live_."
-              : "Crea la chiave da Stripe: il link apre la pagina coi permessi già scelti. Premi «Crea chiave», copiala e incollala qui. Al resto penso io, webhook compreso."}
+              : "Crea la chiave da Stripe: il link apre la pagina coi permessi già scelti. Premi «Create key», copiala e incollala qui. Al resto penso io, webhook compreso."}
           </p>
           <p>
             <a class="quiet small" href={newKeyLink} target="_blank" rel="noopener">
